@@ -72,7 +72,11 @@ export function watchResources<T extends KubernetesObject>(
     }
     lastFailure = Date.now();
     // Say it once, not on every retry: a cluster without the Gateway API fails here for good.
-    if (problem !== lastProblem) log("warn", `Can't watch ${plural}, will keep trying`, { namespace, error: problem });
+    if (problem !== lastProblem)
+      log("warn", `Can't watch ${plural}, will keep trying`, {
+        namespace,
+        error: problem,
+      });
     lastProblem = problem;
     if (!tried) {
       tried = true;
@@ -102,7 +106,12 @@ export function watchResources<T extends KubernetesObject>(
 }
 
 export function describeError(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error && typeof error.code === "number") {
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "number"
+  ) {
     return `HTTP ${error.code}`;
   }
   return error instanceof Error ? error.message : String(error);

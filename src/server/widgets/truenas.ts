@@ -17,7 +17,10 @@ export function callTrueNas(
   insecureSkipVerify = false,
 ): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url, { rejectUnauthorized: !insecureSkipVerify, maxPayload: maxSize });
+    const socket = new WebSocket(url, {
+      rejectUnauthorized: !insecureSkipVerify,
+      maxPayload: maxSize,
+    });
     const results = new Map<number, unknown>();
     const send = (id: number, method: string, params: unknown[] = []) =>
       socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
@@ -28,10 +31,18 @@ export function callTrueNas(
       if (error) reject(error);
       else resolve(methods.map((_, index) => results.get(index + 1)));
     };
-    const timer = setTimeout(() => finish(new WidgetError(`No answer within ${timeout / 1000} seconds`)), timeout);
+    const timer = setTimeout(
+      () =>
+        finish(new WidgetError(`No answer within ${timeout / 1000} seconds`)),
+      timeout,
+    );
 
-    socket.on("error", (cause) => finish(new WidgetError(connectionProblem(cause), { cause })));
-    socket.on("close", () => finish(new WidgetError("The connection was closed")));
+    socket.on("error", (cause) =>
+      finish(new WidgetError(connectionProblem(cause), { cause })),
+    );
+    socket.on("close", () =>
+      finish(new WidgetError("The connection was closed")),
+    );
     socket.on("open", () => send(0, "auth.login_with_api_key", [key]));
     socket.on("message", (data) => {
       let answer: Answer | null;
@@ -44,13 +55,20 @@ export function callTrueNas(
       // Events have no id.
       if (answer?.id === undefined) return;
       if (answer.id === 0) {
-        if (answer.result !== true) finish(new WidgetError("The key or password was refused"));
-        else for (const [index, method] of methods.entries()) send(index + 1, method);
+        if (answer.result !== true)
+          finish(new WidgetError("The key or password was refused"));
+        else
+          for (const [index, method] of methods.entries())
+            send(index + 1, method);
         return;
       }
       if (answer.error) {
         // Usually a key whose user lacks the role.
-        finish(new WidgetError("The key may not read this", { cause: new Error(answer.error.message) }));
+        finish(
+          new WidgetError("The key may not read this", {
+            cause: new Error(answer.error.message),
+          }),
+        );
         return;
       }
       results.set(answer.id, answer.result);

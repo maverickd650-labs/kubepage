@@ -1,16 +1,32 @@
 import type { HeaderWidget, Weather as Values } from "../../shared/page";
 import { Glyph } from "./icon";
 
-export function Weather({ label, units, temperature, code, day }: NonNullable<HeaderWidget["weather"]> & Values) {
+export function Weather({
+  label,
+  units,
+  temperature,
+  code,
+  day,
+}: NonNullable<HeaderWidget["weather"]> & Values) {
   const [text, icon] = describeWeather(code, day);
   const unit = units === "imperial" ? "fahrenheit" : "celsius";
-  const degrees = new Intl.NumberFormat(undefined, { style: "unit", unit, maximumFractionDigits: 1 }).format(temperature);
+  const degrees = new Intl.NumberFormat(undefined, {
+    style: "unit",
+    unit,
+    maximumFractionDigits: 1,
+  }).format(temperature);
   return (
     // Open-Meteo's licence asks for a link to it.
-    <a href="https://open-meteo.com/" title="Weather data by Open-Meteo.com" className="flex items-center gap-3">
+    <a
+      href="https://open-meteo.com/"
+      title="Weather data by Open-Meteo.com"
+      className="flex items-center gap-3"
+    >
       <Glyph icon={icon} size={40} />
       <span className="flex flex-col">
-        <span className="text-sm">{label ? `${label}, ${degrees}` : degrees}</span>
+        <span className="text-sm">
+          {label ? `${label}, ${degrees}` : degrees}
+        </span>
         <span className="text-xs">{text}</span>
       </span>
     </a>
@@ -18,10 +34,16 @@ export function Weather({ label, units, temperature, code, day }: NonNullable<He
 }
 
 /** What a WMO weather code means, and its icon. */
-export function describeWeather(code: number, day: boolean): [text: string, icon: string] {
+export function describeWeather(
+  code: number,
+  day: boolean,
+): [text: string, icon: string] {
   const known: Record<number, [string, string]> = {
     0: day ? ["Sunny", "sunny"] : ["Clear", "night"],
-    1: [day ? "Mainly sunny" : "Mainly clear", day ? "partly-cloudy" : "night-partly-cloudy"],
+    1: [
+      day ? "Mainly sunny" : "Mainly clear",
+      day ? "partly-cloudy" : "night-partly-cloudy",
+    ],
     2: ["Partly cloudy", day ? "partly-cloudy" : "night-partly-cloudy"],
     3: ["Overcast", "cloudy"],
     45: ["Fog", "fog"],

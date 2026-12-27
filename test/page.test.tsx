@@ -1,8 +1,23 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Group, HeaderValues, HeaderWidget, Page, PageMessage, Tile, WidgetsMessage } from "../src/shared/page";
+import type {
+  Group,
+  HeaderValues,
+  HeaderWidget,
+  Page,
+  PageMessage,
+  Tile,
+  WidgetsMessage,
+} from "../src/shared/page";
 import { App } from "../src/web/app";
 
 /** Stands in for the server's event stream, which jsdom has no client for. */
@@ -42,33 +57,73 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const send = (event: "page" | "widgets", message: PageMessage | WidgetsMessage) =>
-  act(() => void Events.current.dispatchEvent(new MessageEvent(event, { data: JSON.stringify(message) })));
+const send = (
+  event: "page" | "widgets",
+  message: PageMessage | WidgetsMessage,
+) =>
+  act(
+    () =>
+      void Events.current.dispatchEvent(
+        new MessageEvent(event, { data: JSON.stringify(message) }),
+      ),
+  );
 const sendPage = (page: Partial<Page>) =>
   send("page", {
     dashboard: { namespace: "default", name: "home" },
     page: {
-      title: "Home", theme: "auto", color: "slate", headerStyle: "underlined", header: [], groups: [], bookmarks: [],
-      fullWidth: false, equalHeights: false, quickLaunch: false, ...page,
+      title: "Home",
+      theme: "auto",
+      color: "slate",
+      headerStyle: "underlined",
+      header: [],
+      groups: [],
+      bookmarks: [],
+      fullWidth: false,
+      equalHeights: false,
+      quickLaunch: false,
+      ...page,
     },
   });
-const sendWidgets = (widgets: Partial<WidgetsMessage>) => send("widgets", { tiles: {}, header: {}, monitors: {}, ...widgets });
+const sendWidgets = (widgets: Partial<WidgetsMessage>) =>
+  send("widgets", { tiles: {}, header: {}, monitors: {}, ...widgets });
 const show = (page: Partial<Page>) => {
   render(<App />);
   sendPage(page);
 };
 
-const tile = (name: string, options: Partial<Tile> = {}): Tile => ({ id: `default/${name}`, name, ...options });
-const group = (name: string, tiles: Tile[], options: Partial<Group> = {}): Group => ({
-  name, showName: true, style: "column", columns: 4, tiles, groups: [], links: [], ...options,
+const tile = (name: string, options: Partial<Tile> = {}): Tile => ({
+  id: `default/${name}`,
+  name,
+  ...options,
 });
-const card = (name: string) => within(screen.getByText(name).closest("li") as HTMLElement);
+const group = (
+  name: string,
+  tiles: Tile[],
+  options: Partial<Group> = {},
+): Group => ({
+  name,
+  showName: true,
+  style: "column",
+  columns: 4,
+  tiles,
+  groups: [],
+  links: [],
+  ...options,
+});
+const card = (name: string) =>
+  within(screen.getByText(name).closest("li") as HTMLElement);
 
 it("reloads when the server is upgraded, but not when it only reconnects", () => {
   const reload = vi.fn();
   vi.stubGlobal("location", { reload, hash: "" });
   show({});
-  const version = (data: string) => act(() => void Events.current.dispatchEvent(new MessageEvent("version", { data })));
+  const version = (data: string) =>
+    act(
+      () =>
+        void Events.current.dispatchEvent(
+          new MessageEvent("version", { data }),
+        ),
+    );
   version("one");
   version("one");
   expect(reload).not.toHaveBeenCalled();
@@ -94,7 +149,9 @@ describe("the page", () => {
   it("says which Dashboard to create when there is none", () => {
     render(<App />);
     send("page", { dashboard: { namespace: "web", name: "main" }, page: null });
-    expect(screen.getByRole("main").textContent).toContain("Create a Dashboard named main in the web namespace");
+    expect(screen.getByRole("main").textContent).toContain(
+      "Create a Dashboard named main in the web namespace",
+    );
   });
 
   it("connects again after an error the browser gives up on, and only then", () => {
@@ -144,7 +201,9 @@ describe("the page", () => {
       act(() => void system.dispatchEvent(new Event("change")));
     };
     show({ color: "emerald" });
-    expect(document.documentElement.style.getPropertyValue("--page-500")).toBe("var(--color-emerald-500)");
+    expect(document.documentElement.style.getPropertyValue("--page-500")).toBe(
+      "var(--color-emerald-500)",
+    );
     expect(dark()).toBe(false);
     setSystem(true);
     expect(dark()).toBe(true);
@@ -156,8 +215,15 @@ describe("the page", () => {
   });
 
   it("can have a background, whose address can't add other styles", () => {
-    show({ background: { image: 'https://a.example.com/x"); color: red', opacity: 40 } });
-    const background = document.querySelector<HTMLElement>("main > [aria-hidden]");
+    show({
+      background: {
+        image: 'https://a.example.com/x"); color: red',
+        opacity: 40,
+      },
+    });
+    const background = document.querySelector<HTMLElement>(
+      "main > [aria-hidden]",
+    );
     expect(background?.style.opacity).toBe("0.4");
     expect(background?.style.color).toBe("");
   });
@@ -165,15 +231,30 @@ describe("the page", () => {
 
 describe("tiles", () => {
   it("link to the app only when there is an address", () => {
-    show({ groups: [group("Media", [tile("Plex", { href: "https://plex.example.com/", description: "Films" }), tile("NAS")])] });
+    show({
+      groups: [
+        group("Media", [
+          tile("Plex", {
+            href: "https://plex.example.com/",
+            description: "Films",
+          }),
+          tile("NAS"),
+        ]),
+      ],
+    });
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("https://plex.example.com/");
     expect(link.textContent).toBe("PlexFilms");
   });
 
   it("show numbers in the order of their labels, with a dash until they arrive", () => {
-    show({ groups: [group("Media", [tile("Plex", { labels: ["Streams", "Movies"] })])] });
-    const numbers = () => screen.getAllByRole("definition").map(({ textContent }) => textContent);
+    show({
+      groups: [
+        group("Media", [tile("Plex", { labels: ["Streams", "Movies"] })]),
+      ],
+    });
+    const numbers = () =>
+      screen.getAllByRole("definition").map(({ textContent }) => textContent);
     expect(numbers()).toEqual(["-", "-"]);
     sendWidgets({ tiles: { "default/Plex": { values: [2, null] } } });
     expect(numbers()).toEqual(["2", "-"]);
@@ -183,19 +264,39 @@ describe("tiles", () => {
   });
 
   it("show the pods and the monitor", () => {
-    show({ groups: [group("Media", [tile("A", { pods: "running", monitored: true }), tile("B", { pods: "partial", monitored: true })])] });
+    show({
+      groups: [
+        group("Media", [
+          tile("A", { pods: "running", monitored: true }),
+          tile("B", { pods: "partial", monitored: true }),
+        ]),
+      ],
+    });
     expect(card("A").queryByText(/Site/)).toBeNull();
     sendWidgets({
-      monitors: { "default/A": { values: { up: true, milliseconds: 12 } }, "default/B": { values: { up: false } } },
+      monitors: {
+        "default/A": { values: { up: true, milliseconds: 12 } },
+        "default/B": { values: { up: false } },
+      },
     });
-    const badges = (name: string) => card(name).getAllByText(/^(Pods|Site):/).map((label) => label.parentElement);
-    expect(badges("A").map((badge) => badge?.textContent)).toEqual(["Site: Up", "Pods: running"]);
+    const badges = (name: string) =>
+      card(name)
+        .getAllByText(/^(Pods|Site):/)
+        .map((label) => label.parentElement);
+    expect(badges("A").map((badge) => badge?.textContent)).toEqual([
+      "Site: Up",
+      "Pods: running",
+    ]);
     expect(badges("A")[0]?.title).toBe("12 ms");
-    expect(badges("B").map((badge) => badge?.textContent)).toEqual(["Site: Down", "Pods: partial"]);
+    expect(badges("B").map((badge) => badge?.textContent)).toEqual([
+      "Site: Down",
+      "Pods: partial",
+    ]);
   });
 
   it("leave a gap for an icon that does not load, until the icon changes", () => {
-    const show = (icon: string) => sendPage({ groups: [group("Media", [tile("Plex", { icon })])] });
+    const show = (icon: string) =>
+      sendPage({ groups: [group("Media", [tile("Plex", { icon })])] });
     render(<App />);
     show("plx");
     const image = () => document.querySelector("img");
@@ -208,7 +309,13 @@ describe("tiles", () => {
 
 describe("groups", () => {
   it("fold away", async () => {
-    show({ groups: [group("Media", [tile("Plex", { href: "https://plex.example.com" })], { icon: "mdi-play" })] });
+    show({
+      groups: [
+        group("Media", [tile("Plex", { href: "https://plex.example.com" })], {
+          icon: "mdi-play",
+        }),
+      ],
+    });
     const heading = screen.getByRole("button", { name: "Media" });
     await userEvent.click(heading);
     expect(screen.queryByRole("link")).toBeNull();
@@ -224,8 +331,15 @@ describe("groups", () => {
         group("Unnamed", [], { groups: [inner("Two")], showName: false }),
       ],
     });
-    const headings = screen.getAllByRole("heading").map(({ tagName, textContent }) => [tagName, textContent]);
-    expect(headings).toEqual([["H1", "Home"], ["H2", "Named"], ["H3", "One"], ["H2", "Two"]]);
+    const headings = screen
+      .getAllByRole("heading")
+      .map(({ tagName, textContent }) => [tagName, textContent]);
+    expect(headings).toEqual([
+      ["H1", "Home"],
+      ["H2", "Named"],
+      ["H3", "One"],
+      ["H2", "Two"],
+    ]);
     within(screen.getByRole("region", { name: "Unnamed" })).getByText("in Two");
   });
 });
@@ -237,14 +351,17 @@ describe("tabs", () => {
     group("Tools", [tile("Grafana")], { tab: "Work" }),
   ];
   // By role, which leaves out what is hidden.
-  const shown = () => screen.getAllByRole("listitem").map(({ textContent }) => textContent);
+  const shown = () =>
+    screen.getAllByRole("listitem").map(({ textContent }) => textContent);
 
   it("show their own groups and those without a tab", async () => {
     show({ groups });
     expect(shown()).toEqual(["Always", "Plex"]);
     await userEvent.click(screen.getByRole("button", { name: "Work" }));
     await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
-    expect(screen.getByRole("button", { name: "Work" }).getAttribute("aria-current")).toBe("page");
+    expect(
+      screen.getByRole("button", { name: "Work" }).getAttribute("aria-current"),
+    ).toBe("page");
     expect(window.location.hash).toBe("#Work");
   });
 
@@ -255,53 +372,97 @@ describe("tabs", () => {
     await userEvent.click(screen.getByRole("button", { name: "Work" }));
     await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
     await userEvent.click(screen.getByRole("button", { name: "Fun & games" }));
-    await waitFor(() => expect(heading().getAttribute("aria-expanded")).toBe("false"));
+    await waitFor(() =>
+      expect(heading().getAttribute("aria-expanded")).toBe("false"),
+    );
     expect(shown()).toEqual(["Always"]);
   });
 
-  it.each([["#Work", "Grafana"], ["#work", "Grafana"], ["#Fun%20%26%20games", "Plex"], ["#gone", "Plex"], ["#%", "Plex"]])(
-    "open from the address %s", (hash, name) => {
-      window.location.hash = hash;
-      show({ groups });
-      expect(shown()).toEqual(["Always", name]);
-    },
-  );
+  it.each([
+    ["#Work", "Grafana"],
+    ["#work", "Grafana"],
+    ["#Fun%20%26%20games", "Plex"],
+    ["#gone", "Plex"],
+    ["#%", "Plex"],
+  ])("open from the address %s", (hash, name) => {
+    window.location.hash = hash;
+    show({ groups });
+    expect(shown()).toEqual(["Always", name]);
+  });
 });
 
 it("bookmarks show an abbreviation, an icon or the first two letters, and the host", () => {
   show({
-    bookmarks: [{
-      group: "Dev",
-      links: [
-        { name: "GitHub", href: "https://github.com/x" },
-        { name: "Docs", href: "https://docs.example.com", abbreviation: "K8" },
-        { name: "Chat", href: "https://chat.example.com", icon: "slack" },
-        { name: "Wiki", href: "https://wiki.example.com", icon: "wiki", abbreviation: "WI" },
-      ],
-    }],
+    bookmarks: [
+      {
+        group: "Dev",
+        links: [
+          { name: "GitHub", href: "https://github.com/x" },
+          {
+            name: "Docs",
+            href: "https://docs.example.com",
+            abbreviation: "K8",
+          },
+          { name: "Chat", href: "https://chat.example.com", icon: "slack" },
+          {
+            name: "Wiki",
+            href: "https://wiki.example.com",
+            icon: "wiki",
+            abbreviation: "WI",
+          },
+        ],
+      },
+    ],
   });
-  expect(screen.getAllByRole("link").map(({ textContent }) => textContent)).toEqual([
-    "GIGitHubgithub.com", "K8Docsdocs.example.com", "Chatchat.example.com", "Wikiwiki.example.com",
+  expect(
+    screen.getAllByRole("link").map(({ textContent }) => textContent),
+  ).toEqual([
+    "GIGitHubgithub.com",
+    "K8Docsdocs.example.com",
+    "Chatchat.example.com",
+    "Wikiwiki.example.com",
   ]);
   expect(document.querySelectorAll("img")).toHaveLength(2);
 });
 
 it("bookmarks in a group come after its tiles", () => {
-  show({ groups: [group("Dev", [tile("Gitea")], { links: [{ name: "Docs", href: "https://docs.example.com" }] })] });
-  expect(screen.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Gitea", "DODocsdocs.example.com"]);
+  show({
+    groups: [
+      group("Dev", [tile("Gitea")], {
+        links: [{ name: "Docs", href: "https://docs.example.com" }],
+      }),
+    ],
+  });
+  expect(
+    screen.getAllByRole("listitem").map(({ textContent }) => textContent),
+  ).toEqual(["Gitea", "DODocsdocs.example.com"]);
 });
 
 describe("the header", () => {
   const Gi = 2 ** 30;
-  const usage = { usage: [
-    { name: "home", used: { cpu: 2, memory: 8 * Gi }, total: { cpu: 8, memory: 32 * Gi } },
-    { name: "node-1", used: null, total: { cpu: 8, memory: 32 * Gi } },
-  ] };
+  const usage = {
+    usage: [
+      {
+        name: "home",
+        used: { cpu: 2, memory: 8 * Gi },
+        total: { cpu: 8, memory: 32 * Gi },
+      },
+      { name: "node-1", used: null, total: { cpu: 8, memory: 32 * Gi } },
+    ],
+  };
   const disks = { disks: [{ name: "longhorn", free: 6e11, total: 1e12 }] };
   const weather = { weather: { temperature: 7.5, code: 61, day: true } };
-  const header = [{ cluster: {} }, { longhorn: {} }, { weather: { label: "Town" } }];
+  const header = [
+    { cluster: {} },
+    { longhorn: {} },
+    { weather: { label: "Town" } },
+  ];
   const sendHeader = (...values: HeaderValues[]) =>
-    sendWidgets({ header: Object.fromEntries(values.map((values, index) => [index, { values }])) });
+    sendWidgets({
+      header: Object.fromEntries(
+        values.map((values, index) => [index, { values }]),
+      ),
+    });
 
   it("shows the cluster, Longhorn and the weather once they are known", () => {
     show({ header });
@@ -309,10 +470,20 @@ describe("the header", () => {
     expect(banner.textContent).toBe("");
     sendHeader(usage, disks, weather);
     // Memory is what is free. A node that can't be measured has dashes.
-    expect(banner.textContent).toBe("25%24 GiBhome--node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain");
+    expect(banner.textContent).toBe(
+      "25%24 GiBhome--node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain",
+    );
     screen.getByTitle("Memory of home: 8 GiB of 32 GiB used");
-    expect(screen.getByRole("link").getAttribute("href")).toBe("https://open-meteo.com/");
-    sendPage({ header: [{ cluster: {} }, { longhorn: {} }, { weather: { units: "imperial" } }] });
+    expect(screen.getByRole("link").getAttribute("href")).toBe(
+      "https://open-meteo.com/",
+    );
+    sendPage({
+      header: [
+        { cluster: {} },
+        { longhorn: {} },
+        { weather: { units: "imperial" } },
+      ],
+    });
     expect(banner.textContent).toContain("longhorn7.5°F");
   });
 
@@ -320,7 +491,11 @@ describe("the header", () => {
     show({ header });
     const error = "Can't connect";
     sendWidgets({ header: { 0: { error }, 1: { error }, 2: { error } } });
-    expect(screen.getByRole("banner").textContent).toBe(["Cluster", "Longhorn", "Weather"].map((name) => `${name}: ${error}`).join(""));
+    expect(screen.getByRole("banner").textContent).toBe(
+      ["Cluster", "Longhorn", "Weather"]
+        .map((name) => `${name}: ${error}`)
+        .join(""),
+    );
   });
 
   it("ignores numbers of the widget that was in that place before", () => {
@@ -331,7 +506,10 @@ describe("the header", () => {
 
   it("has a clock that ticks", () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 27, 9, 5, 59) });
-    show({ header: [{ datetime: { locale: "en-GB", dateStyle: "none" } }], headerStyle: "boxedWidgets" });
+    show({
+      header: [{ datetime: { locale: "en-GB", dateStyle: "none" } }],
+      headerStyle: "boxedWidgets",
+    });
     expect(screen.getByRole("time").textContent).toBe("09:05");
     act(() => void vi.advanceTimersByTime(1_000));
     expect(screen.getByRole("time").textContent).toBe("09:06");
@@ -339,7 +517,10 @@ describe("the header", () => {
 });
 
 describe("the search box", () => {
-  const stubSearch = (search: Partial<NonNullable<HeaderWidget["search"]>>, suggestions: string[] = []) => {
+  const stubSearch = (
+    search: Partial<NonNullable<HeaderWidget["search"]>>,
+    suggestions: string[] = [],
+  ) => {
     const open = vi.fn();
     const assign = vi.fn();
     const ask = vi.fn(async (_: string) => Response.json(suggestions));
@@ -349,8 +530,10 @@ describe("the search box", () => {
     vi.stubGlobal("location", { assign, hash: "" });
     return { open, assign, ask };
   };
-  const options = () => screen.queryAllByRole("option").map(({ textContent }) => textContent);
-  const selected = () => screen.queryByRole("option", { selected: true })?.textContent;
+  const options = () =>
+    screen.queryAllByRole("option").map(({ textContent }) => textContent);
+  const selected = () =>
+    screen.queryByRole("option", { selected: true })?.textContent;
 
   it("searches in this tab, but not for nothing", async () => {
     const { assign, ask } = stubSearch({});
@@ -358,21 +541,33 @@ describe("the search box", () => {
     expect(assign).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole("searchbox"), "a & b ");
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(assign).toHaveBeenCalledWith("https://duckduckgo.com/?q=a%20%26%20b");
+    expect(assign).toHaveBeenCalledWith(
+      "https://duckduckgo.com/?q=a%20%26%20b",
+    );
     expect(ask).not.toHaveBeenCalled();
   });
 
   it("can open a new tab, which can't reach back to this page", async () => {
     const { open } = stubSearch({ provider: "google", newTab: true });
     await userEvent.type(screen.getByRole("searchbox"), "x{Enter}");
-    expect(open).toHaveBeenCalledWith("https://www.google.com/search?q=x", "_blank", "noopener");
+    expect(open).toHaveBeenCalledWith(
+      "https://www.google.com/search?q=x",
+      "_blank",
+      "noopener",
+    );
   });
 
   it("asks for suggestions once typing pauses, through the server", async () => {
-    const { ask } = stubSearch({ suggestions: true }, ["kubernetes", "kubectl", "kubectl"]);
+    const { ask } = stubSearch({ suggestions: true }, [
+      "kubernetes",
+      "kubectl",
+      "kubectl",
+    ]);
     await userEvent.type(screen.getByRole("combobox"), "kub");
     await waitFor(() => expect(options()).toEqual(["kubernetes", "kubectl"]));
-    expect(ask.mock.calls.map(([url]) => url)).toEqual(["/api/suggestions?q=kub"]);
+    expect(ask.mock.calls.map(([url]) => url)).toEqual([
+      "/api/suggestions?q=kub",
+    ]);
   });
 
   it("picks a suggestion with the arrow keys, going round through the typed words", async () => {
@@ -386,7 +581,10 @@ describe("the search box", () => {
       seen.push(selected());
     }
     expect(seen).toEqual(["one", "two", undefined, "two"]);
-    expect(document.getElementById(box.getAttribute("aria-activedescendant") ?? "")?.textContent).toBe("two");
+    expect(
+      document.getElementById(box.getAttribute("aria-activedescendant") ?? "")
+        ?.textContent,
+    ).toBe("two");
     await userEvent.type(box, "{Enter}");
     expect(assign).toHaveBeenCalledWith("https://duckduckgo.com/?q=two");
     expect(options()).toEqual([]);
@@ -421,21 +619,52 @@ describe("the search box", () => {
 });
 
 describe("quick launch", () => {
-  const media = group("Media", [
-    tile("Paperless", { href: "https://paper.example.com", description: "Documents" }),
-    tile("Plex", { href: "https://plex.example.com", description: "Films and shows" }),
-    tile("Router"),
-  ], { tab: "Home" });
+  const media = group(
+    "Media",
+    [
+      tile("Paperless", {
+        href: "https://paper.example.com",
+        description: "Documents",
+      }),
+      tile("Plex", {
+        href: "https://plex.example.com",
+        description: "Films and shows",
+      }),
+      tile("Router"),
+    ],
+    { tab: "Home" },
+  );
   const tools = group("Tools", [], {
     tab: "Work",
-    groups: [group("Inner", [tile("Grafana", { href: "https://grafana.example.com" })])],
+    groups: [
+      group("Inner", [
+        tile("Grafana", { href: "https://grafana.example.com" }),
+      ]),
+    ],
     links: [{ name: "GitHub", href: "https://github.com" }],
   });
-  const bookmarks = [{ group: "Read", links: [{ name: "Kubernetes docs", href: "https://kubernetes.io/docs", abbreviation: "K8" }] }];
+  const bookmarks = [
+    {
+      group: "Read",
+      links: [
+        {
+          name: "Kubernetes docs",
+          href: "https://kubernetes.io/docs",
+          abbreviation: "K8",
+        },
+      ],
+    },
+  ];
 
   const start = async (page: Partial<Page> = {}) => {
     // What cmdk uses and jsdom lacks.
-    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+      },
+    );
     Element.prototype.scrollIntoView ??= () => {};
     const assign = vi.fn();
     show({ groups: [media, tools], bookmarks, quickLaunch: true, ...page });
@@ -444,15 +673,20 @@ describe("quick launch", () => {
     await act(() => vi.dynamicImportSettled());
     return assign;
   };
-  const input = () => screen.queryByRole<HTMLInputElement>("combobox", { name: "Quick launch" });
-  const options = () => screen.queryAllByRole("option").map(({ textContent }) => textContent);
+  const input = () =>
+    screen.queryByRole<HTMLInputElement>("combobox", { name: "Quick launch" });
+  const options = () =>
+    screen.queryAllByRole("option").map(({ textContent }) => textContent);
 
   it("opens the best match for what is typed anywhere on the page", async () => {
     const assign = await start();
     expect(input()).toBeNull();
     await userEvent.keyboard("ple");
     expect(input()?.value).toBe("ple");
-    expect(options()).toEqual(["PlexFilms and showsApp", "PaperlessDocumentsApp"]);
+    expect(options()).toEqual([
+      "PlexFilms and showsApp",
+      "PaperlessDocumentsApp",
+    ]);
     await userEvent.keyboard("{Enter}");
     expect(assign.mock.calls).toEqual([["https://plex.example.com"]]);
     expect(input()).toBeNull();
@@ -462,7 +696,11 @@ describe("quick launch", () => {
     const assign = await start();
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(options()).toEqual([
-      "PaperlessDocumentsApp", "PlexFilms and showsApp", "GrafanaApp", "GIGitHubBookmark", "K8Kubernetes docsBookmark",
+      "PaperlessDocumentsApp",
+      "PlexFilms and showsApp",
+      "GrafanaApp",
+      "GIGitHubBookmark",
+      "K8Kubernetes docsBookmark",
     ]);
     await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(assign).toHaveBeenCalledWith("https://grafana.example.com");
@@ -486,7 +724,9 @@ describe("quick launch", () => {
   });
 
   it("searches the web last, the way the search box does", async () => {
-    const assign = await start({ header: [{ search: { suggestions: false } }] });
+    const assign = await start({
+      header: [{ search: { suggestions: false } }],
+    });
     await userEvent.keyboard("ple");
     expect(options().at(-1)).toBe("DuckDuckGo searchSearch");
     await userEvent.keyboard(" jobs{Enter}");

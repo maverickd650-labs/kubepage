@@ -1,7 +1,14 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!chart/templates", "!CHANGELOG.md", "!src/shared/crds.gen.ts"] },
+  "files": {
+    "includes": [
+      "**",
+      "!chart/templates",
+      "!CHANGELOG.md",
+      "!src/shared/crds.gen.ts"
+    ]
+  },
   "formatter": { "useEditorconfig": true },
   "css": { "parser": { "tailwindDirectives": true } }
 }

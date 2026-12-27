@@ -7,7 +7,10 @@ export function Bookmarks({ groups }: { groups: Page["bookmarks"] }) {
   return (
     <div className="-mx-1 mt-6 sm:mt-12 flex flex-wrap">
       {groups.map(({ group, links }) => (
-        <div key={group} className="w-full grow px-1 pt-1 md:w-1/2 lg:w-1/3 xl:w-1/4">
+        <div
+          key={group}
+          className="w-full grow px-1 pt-1 md:w-1/2 lg:w-1/3 xl:w-1/4"
+        >
           <Section name={group}>
             <Links links={links} />
           </Section>
@@ -33,7 +36,10 @@ export function Links({ links, className = "", style }: LinksProps) {
     <ul className={`mb-2 ${className}`} style={style}>
       {links.map((link) => (
         <li key={link.name} className="mb-3">
-          <a href={link.href} className="card-link flex h-8 text-xs font-medium">
+          <a
+            href={link.href}
+            className="card-link flex h-8 text-xs font-medium"
+          >
             <span className="flex w-11 shrink-0 items-center justify-center rounded-l-md bg-page-500/10 text-sm dark:bg-page-900/50">
               <LinkIcon link={link} />
             </span>

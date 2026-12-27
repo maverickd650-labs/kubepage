@@ -1,12 +1,17 @@
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import type { KubeConfig, KubernetesObject } from "@kubernetes/client-node";
-import type { HeaderValues, Monitor, WidgetsMessage, WidgetValue } from "../shared/page";
+import type {
+  HeaderValues,
+  Monitor,
+  WidgetsMessage,
+  WidgetValue,
+} from "../shared/page";
 import { createApp } from "./app";
 import { belongsTo, buildPage, tileId, withoutDashboard } from "./build-page";
 import type { Config } from "./config";
-import { kinds } from "./kinds";
 import { Feed } from "./feed";
+import { kinds } from "./kinds";
 import { resolveTile } from "./resolve-tile";
 import { type Kind, type Watched, watchResources } from "./resources";
 import { SecretStore } from "./secrets";
@@ -31,7 +36,10 @@ export async function startServer(
 ): Promise<RunningServer> {
   const { dashboards, tiles, routes, pods } = kinds(kubeConfig);
   const changed = () => page.schedule();
-  const watch = <T extends KubernetesObject>(kind: Kind<T>, namespaces: string[]) =>
+  const watch = <T extends KubernetesObject>(
+    kind: Kind<T>,
+    namespaces: string[],
+  ) =>
     combine(
       (namespaces.length ? namespaces : [undefined]).map((namespace) =>
         watchResources(kubeConfig, kind, namespace, changed),
@@ -49,15 +57,23 @@ export async function startServer(
   const status = new StatusWriter(kubeConfig, changed);
 
   const secrets = new SecretStore(kubeConfig, changed);
-  const tilePoller = new Poller<WidgetValue[]>(() => widgets.schedule(), request);
-  const headerPoller = new Poller<HeaderValues>(() => widgets.schedule(), request);
+  const tilePoller = new Poller<WidgetValue[]>(
+    () => widgets.schedule(),
+    request,
+  );
+  const headerPoller = new Poller<HeaderValues>(
+    () => widgets.schedule(),
+    request,
+  );
   const monitorPoller = new Poller<Monitor>(() => widgets.schedule());
   const pollers = [tilePoller, headerPoller, monitorPoller];
-  const widgets = new Feed((): WidgetsMessage => ({
-    tiles: tilePoller.states,
-    header: headerPoller.states,
-    monitors: monitorPoller.states,
-  }));
+  const widgets = new Feed(
+    (): WidgetsMessage => ({
+      tiles: tilePoller.states,
+      header: headerPoller.states,
+      monitors: monitorPoller.states,
+    }),
+  );
   const readHeader = headerReader(kubeConfig);
 
   let suggestionsUrl: string | undefined;
@@ -67,8 +83,12 @@ export async function startServer(
     if (!watched.dashboards.read() || !watched.tiles.read()) return undefined;
     if (!watched.routes.tried() || !watched.pods.tried()) return undefined;
 
-    const dashboard = watched.dashboards.list().find(({ metadata }) => metadata?.name === config.dashboard.name);
-    const lost = watched.allDashboards.read() ? withoutDashboard(watched.tiles.list(), watched.allDashboards.list()) : [];
+    const dashboard = watched.dashboards
+      .list()
+      .find(({ metadata }) => metadata?.name === config.dashboard.name);
+    const lost = watched.allDashboards.read()
+      ? withoutDashboard(watched.tiles.list(), watched.allDashboards.list())
+      : [];
     if (!dashboard) {
       for (const poller of pollers) poller.update(new Map());
       secrets.prune();
@@ -86,19 +106,38 @@ export async function startServer(
       .filter((tile) => belongsTo(tile, dashboard))
       .map((tile) => resolveTile(tile, cluster));
     secrets.prune();
-    tilePoller.update(new Map(own.flatMap(({ resource, widget }) => (widget ? [[tileId(resource), widget]] : []))));
+    tilePoller.update(
+      new Map(
+        own.flatMap(({ resource, widget }) =>
+          widget ? [[tileId(resource), widget]] : [],
+        ),
+      ),
+    );
     monitorPoller.update(
       new Map(
         own.flatMap(({ resource }) => {
           const { monitor } = resource.spec;
           if (!monitor) return [];
-          return [[tileId(resource), { fingerprint: JSON.stringify(monitor), read: () => checkAddress(monitor) }]];
+          return [
+            [
+              tileId(resource),
+              {
+                fingerprint: JSON.stringify(monitor),
+                read: () => checkAddress(monitor),
+              },
+            ],
+          ];
         }),
       ),
     );
-    suggestionsUrl = dashboard.spec.header?.find(({ search }) => search?.suggestionsUrl)?.search?.suggestionsUrl;
+    suggestionsUrl = dashboard.spec.header?.find(
+      ({ search }) => search?.suggestionsUrl,
+    )?.search?.suggestionsUrl;
     headerPoller.update(readHeader(dashboard.spec.header));
-    status.update(dashboard, [...own, ...lost.filter(({ resource }) => !belongsTo(resource, dashboard))]);
+    status.update(dashboard, [
+      ...own,
+      ...lost.filter(({ resource }) => !belongsTo(resource, dashboard)),
+    ]);
     return { dashboard: config.dashboard, page: buildPage(dashboard, own) };
   });
 
@@ -108,7 +147,8 @@ export async function startServer(
       widgets,
       suggest: (words) => suggest(suggestionsUrl, words, request),
       onWatched: (watched) => {
-        for (const poller of pollers) watched ? poller.resume() : poller.pause();
+        for (const poller of pollers)
+          watched ? poller.resume() : poller.pause();
       },
     },
     "dist/web",

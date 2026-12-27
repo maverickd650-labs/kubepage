@@ -3,7 +3,10 @@ import type { HeaderWidget } from "../../shared/page";
 
 type Options = NonNullable<HeaderWidget["datetime"]>;
 
-export function formatClock(now: Date, { dateStyle = "long", timeStyle = "short", locale, hour12 }: Options): string {
+export function formatClock(
+  now: Date,
+  { dateStyle = "long", timeStyle = "short", locale, hour12 }: Options,
+): string {
   if (dateStyle === "none" && timeStyle === "none") return "";
   const styles = {
     dateStyle: dateStyle === "none" ? undefined : dateStyle,

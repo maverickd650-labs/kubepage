@@ -13,7 +13,10 @@ export async function checkAddress(
   timeout = 10_000,
 ): Promise<Monitor> {
   const ranges = upCodes.map((code) => String(code).split("-").map(Number));
-  const isUp = (status: number) => ranges.some(([first = 0, last = first]) => first <= status && status <= last);
+  const isUp = (status: number) =>
+    ranges.some(
+      ([first = 0, last = first]) => first <= status && status <= last,
+    );
   let start = performance.now();
   try {
     let status = await statusOf(url, "HEAD", timeout);
@@ -22,7 +25,10 @@ export async function checkAddress(
       start = performance.now();
       status = await statusOf(url, "GET", timeout);
     }
-    return { up: isUp(status), milliseconds: Math.round(performance.now() - start) };
+    return {
+      up: isUp(status),
+      milliseconds: Math.round(performance.now() - start),
+    };
   } catch {
     return { up: false };
   }

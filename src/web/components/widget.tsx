@@ -1,7 +1,13 @@
 import type { WidgetState, WidgetValue } from "../../shared/page";
 
 /** The numbers of an app. Shows a dash for each until they arrive. */
-export function Widget({ labels, state }: { labels: string[]; state: WidgetState | undefined }) {
+export function Widget({
+  labels,
+  state,
+}: {
+  labels: string[];
+  state: WidgetState | undefined;
+}) {
   if (state && "error" in state) {
     return (
       <div className="m-1 flex min-h-11 items-center justify-center rounded-sm bg-rose-900/80 p-1 text-center text-xs font-medium text-rose-50">
@@ -17,7 +23,9 @@ export function Widget({ labels, state }: { labels: string[]; state: WidgetState
           className="m-1 flex flex-1 flex-col-reverse justify-end rounded-sm bg-page-200/50 p-1 text-center dark:bg-page-900/20"
         >
           <dt className="text-xs font-bold uppercase">{label}</dt>
-          <dd className="text-sm font-thin">{formatValue(state?.values[index] ?? null)}</dd>
+          <dd className="text-sm font-thin">
+            {formatValue(state?.values[index] ?? null)}
+          </dd>
         </div>
       ))}
     </dl>
@@ -27,17 +35,30 @@ export function Widget({ labels, state }: { labels: string[]; state: WidgetState
 export function formatValue(value: WidgetValue, locale?: string): string {
   if (value === null) return "-";
   if (typeof value === "string") return value;
-  if (typeof value === "number") return new Intl.NumberFormat(locale).format(value);
+  if (typeof value === "number")
+    return new Intl.NumberFormat(locale).format(value);
   if ("bytes" in value) return formatBytes(value.bytes, locale);
   if ("seconds" in value) return formatDuration(value.seconds, locale);
-  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(value.percent / 100);
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(value.percent / 100);
 }
 
-const byteUnits = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"];
+const byteUnits = [
+  "byte",
+  "kilobyte",
+  "megabyte",
+  "gigabyte",
+  "terabyte",
+  "petabyte",
+];
 
 function formatBytes(bytes: number, locale?: string): string {
   // Rounding up to 1,000 of one unit should read as 1 of the next.
-  const magnitude = Math.floor(Math.log10(Math.max(1, Math.abs(Number(bytes.toPrecision(3))))) / 3);
+  const magnitude = Math.floor(
+    Math.log10(Math.max(1, Math.abs(Number(bytes.toPrecision(3))))) / 3,
+  );
   const power = Math.min(magnitude, byteUnits.length - 1);
   return new Intl.NumberFormat(locale, {
     style: "unit",
@@ -56,7 +77,17 @@ function formatDuration(seconds: number, locale?: string): string {
     [minutes % 60, "minute"],
   ];
   const first = parts.findIndex(([amount]) => amount > 0);
-  return (first === -1 ? parts.slice(-1) : parts.slice(first, first + 2).filter(([amount]) => amount > 0))
-    .map(([amount, unit]) => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(amount))
+  return (
+    first === -1
+      ? parts.slice(-1)
+      : parts.slice(first, first + 2).filter(([amount]) => amount > 0)
+  )
+    .map(([amount, unit]) =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit,
+        unitDisplay: "narrow",
+      }).format(amount),
+    )
     .join(" ");
 }

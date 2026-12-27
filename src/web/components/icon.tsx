@@ -13,17 +13,26 @@ interface ResolvedIcon {
 export function resolveIcon(icon: string): ResolvedIcon {
   if (/^https?:\/\//.test(icon)) return { url: icon, shape: false };
 
-  const [, set, shape = "", color] = /^(mdi|si)-(.*?)(?:-(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}))?$/.exec(icon) ?? [];
+  const [, set, shape = "", color] =
+    /^(mdi|si)-(.*?)(?:-(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}))?$/.exec(icon) ?? [];
   if (set) {
     const path = set === "mdi" ? "@mdi/svg@7/svg" : "simple-icons@16/icons";
-    return { url: `${cdn}/npm/${path}/${encodeURIComponent(shape)}.svg`, shape: true, color };
+    return {
+      url: `${cdn}/npm/${path}/${encodeURIComponent(shape)}.svg`,
+      shape: true,
+      color,
+    };
   }
 
   const selfhst = icon.startsWith("sh-");
   const file = selfhst ? icon.slice(3) : icon;
-  const [, name = file, format = "png"] = /^(.*)\.(png|svg|webp)$/.exec(file) ?? [];
+  const [, name = file, format = "png"] =
+    /^(.*)\.(png|svg|webp)$/.exec(file) ?? [];
   const repository = selfhst ? "selfhst/icons" : "homarr-labs/dashboard-icons";
-  return { url: `${cdn}/gh/${repository}/${format}/${encodeURIComponent(name)}.${format}`, shape: false };
+  return {
+    url: `${cdn}/gh/${repository}/${format}/${encodeURIComponent(name)}.${format}`,
+    shape: false,
+  };
 }
 
 /** A Material Design icon in the colour of the text. */
@@ -32,7 +41,11 @@ export function Glyph({ icon, size }: { icon: string; size: number }) {
     <span
       aria-hidden
       className="block shrink-0 bg-current"
-      style={{ width: size, height: size, mask: `url("${resolveIcon(icon).url}") center / contain no-repeat` }}
+      style={{
+        width: size,
+        height: size,
+        mask: `url("${resolveIcon(icon).url}") center / contain no-repeat`,
+      }}
     />
   );
 }
@@ -46,7 +59,11 @@ export function Icon({ icon, size }: { icon: string; size: number }) {
       <span
         aria-hidden
         className={`block shrink-0 ${color ? "" : "bg-linear-to-b from-page-400 to-page-700"}`}
-        style={{ ...box, backgroundColor: color, mask: `url("${url}") center / contain no-repeat` }}
+        style={{
+          ...box,
+          backgroundColor: color,
+          mask: `url("${url}") center / contain no-repeat`,
+        }}
       />
     );
   }

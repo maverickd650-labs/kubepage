@@ -7,13 +7,37 @@ import { formatValue } from "../src/web/components/widget";
 describe("resolveIcon", () => {
   it.each([
     ["mdi-home", "https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/home.svg", true],
-    ["plex.svg", "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/plex.svg", false],
-    ["plex", "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png", false],
+    [
+      "plex.svg",
+      "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/plex.svg",
+      false,
+    ],
+    [
+      "plex",
+      "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png",
+      false,
+    ],
     ["https://example.com/a.png", "https://example.com/a.png", false],
-    ['mdi-x"); background: url("//evil', "https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/x%22)%3B%20background%3A%20url(%22%2F%2Fevil.svg", true],
-    ["sh-plex", "https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png", false],
-    ["sh-plex.svg", "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/plex.svg", false],
-    ["si-plex", "https://cdn.jsdelivr.net/npm/simple-icons@16/icons/plex.svg", true],
+    [
+      'mdi-x"); background: url("//evil',
+      "https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/x%22)%3B%20background%3A%20url(%22%2F%2Fevil.svg",
+      true,
+    ],
+    [
+      "sh-plex",
+      "https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png",
+      false,
+    ],
+    [
+      "sh-plex.svg",
+      "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/plex.svg",
+      false,
+    ],
+    [
+      "si-plex",
+      "https://cdn.jsdelivr.net/npm/simple-icons@16/icons/plex.svg",
+      true,
+    ],
   ])("%s", (icon, url, shape) => {
     expect(resolveIcon(icon)).toEqual({ url, shape });
   });
@@ -21,33 +45,52 @@ describe("resolveIcon", () => {
     ["si-plex-#e5a00d", "simple-icons@16/icons/plex.svg", "#e5a00d"],
     ["mdi-flask-outline-#fff", "@mdi/svg@7/svg/flask-outline.svg", "#fff"],
   ])("%s", (icon, path, color) => {
-    expect(resolveIcon(icon)).toEqual({ url: `https://cdn.jsdelivr.net/npm/${path}`, shape: true, color });
+    expect(resolveIcon(icon)).toEqual({
+      url: `https://cdn.jsdelivr.net/npm/${path}`,
+      shape: true,
+      color,
+    });
   });
 });
 
 describe("searchAddress", () => {
   it("escapes the words", () => {
-    expect(searchAddress("a & b", {})).toBe("https://duckduckgo.com/?q=a%20%26%20b");
+    expect(searchAddress("a & b", {})).toBe(
+      "https://duckduckgo.com/?q=a%20%26%20b",
+    );
   });
   it("uses the custom address", () => {
-    expect(searchAddress("x", { provider: "custom", url: "https://s.example.com/?q=" })).toBe("https://s.example.com/?q=x");
+    expect(
+      searchAddress("x", {
+        provider: "custom",
+        url: "https://s.example.com/?q=",
+      }),
+    ).toBe("https://s.example.com/?q=x");
   });
 });
 
 describe("formatClock", () => {
   const time = new Date(2026, 11, 27, 9, 5);
   it("follows the locale", () => {
-    expect(formatClock(time, { locale: "en-GB" })).toBe("27 December 2026 at 09:05");
+    expect(formatClock(time, { locale: "en-GB" })).toBe(
+      "27 December 2026 at 09:05",
+    );
   });
   it("falls back to the browser's language when the tag is not valid", () => {
     expect(formatClock(time, { locale: "en-1" })).toBe(formatClock(time, {}));
   });
   it("can be told to use 12 hours", () => {
-    expect(formatClock(time, { locale: "en-GB", dateStyle: "none", hour12: true })).toBe("09:05 am");
+    expect(
+      formatClock(time, { locale: "en-GB", dateStyle: "none", hour12: true }),
+    ).toBe("09:05 am");
   });
   it("can leave out either part", () => {
-    expect(formatClock(time, { locale: "en-GB", dateStyle: "none" })).toBe("09:05");
-    expect(formatClock(time, { dateStyle: "none", timeStyle: "none" })).toBe("");
+    expect(formatClock(time, { locale: "en-GB", dateStyle: "none" })).toBe(
+      "09:05",
+    );
+    expect(formatClock(time, { dateStyle: "none", timeStyle: "none" })).toBe(
+      "",
+    );
   });
 });
 

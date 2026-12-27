@@ -37,7 +37,11 @@ export class Poller<Values> {
 
   /** A widget that is not in here has not been read yet. */
   get states(): Record<string, State<Values>> {
-    return Object.fromEntries([...this.#entries].flatMap(([id, { state }]) => (state ? [[id, state]] : [])));
+    return Object.fromEntries(
+      [...this.#entries].flatMap(([id, { state }]) =>
+        state ? [[id, state]] : [],
+      ),
+    );
   }
 
   update(sources: Map<string, Source<Values>>): void {
@@ -45,12 +49,17 @@ export class Poller<Values> {
     this.#entries = new Map(
       [...sources].map(([id, source]) => {
         const entry = previous.get(id);
-        if (entry?.source.fingerprint === source.fingerprint && !source.problem === !entry.source.problem) {
+        if (
+          entry?.source.fingerprint === source.fingerprint &&
+          !source.problem === !entry.source.problem
+        ) {
           entry.source = source;
           return [id, entry];
         }
         // The reason is in the Tile's status. The page may be open to people who should not read it.
-        const state = source.problem && { error: "Not set up, see the Tile's status" };
+        const state = source.problem && {
+          error: "Not set up, see the Tile's status",
+        };
         return [id, { source, state, readAt: 0 }];
       }),
     );
@@ -61,7 +70,8 @@ export class Poller<Values> {
   resume(): void {
     if (this.#timer) return;
     // Numbers from the last visit would look current.
-    for (const entry of this.#entries.values()) if (!entry.source.problem && isDue(entry)) entry.state = undefined;
+    for (const entry of this.#entries.values())
+      if (!entry.source.problem && isDue(entry)) entry.state = undefined;
     this.#timer = setInterval(() => this.#readDue(), checkInterval);
     this.#readDue();
     this.onChange();
@@ -73,7 +83,8 @@ export class Poller<Values> {
   }
 
   #readDue(): void {
-    for (const [id, entry] of this.#entries) if (isDue(entry)) void this.#read(id, entry);
+    for (const [id, entry] of this.#entries)
+      if (isDue(entry)) void this.#read(id, entry);
   }
 
   async #read(id: string, entry: Entry<Values>): Promise<void> {
@@ -84,10 +95,21 @@ export class Poller<Values> {
     try {
       state = { values: await read(this.request()) };
     } catch (error) {
-      state = { error: error instanceof WidgetError ? error.message : "Unexpected answer" };
-      if (!entry.state || !("error" in entry.state) || entry.state.error !== state.error) {
+      state = {
+        error:
+          error instanceof WidgetError ? error.message : "Unexpected answer",
+      };
+      if (
+        !entry.state ||
+        !("error" in entry.state) ||
+        entry.state.error !== state.error
+      ) {
         const { cause } = error as Error;
-        log("warn", "Can't read a widget", { widget: id, error: state.error, detail: String(cause ?? error) });
+        log("warn", "Can't read a widget", {
+          widget: id,
+          error: state.error,
+          detail: String(cause ?? error),
+        });
       }
     }
     entry.reading = false;
@@ -100,6 +122,7 @@ export class Poller<Values> {
 function isDue<Values>({ source, state, readAt }: Entry<Values>): boolean {
   const { interval = usualInterval } = source;
   // Something read only now and then should not stay broken for that long.
-  const wait = state && "error" in state ? Math.min(interval, usualInterval) : interval;
+  const wait =
+    state && "error" in state ? Math.min(interval, usualInterval) : interval;
   return Date.now() - readAt >= wait;
 }

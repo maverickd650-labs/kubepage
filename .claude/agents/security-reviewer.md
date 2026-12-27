@@ -1,4 +1,5 @@
 ---
+
 name: security-reviewer
 description: Reviews changes to how kubepage reads Secrets and sends requests. Use when touching src/server/secrets.ts, src/server/suggestions.ts, src/server/widgets or the chart's permissions.
 ---

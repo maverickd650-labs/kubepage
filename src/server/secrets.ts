@@ -9,7 +9,10 @@ const retryDelay = 10_000;
 export type Secret = { data: Record<string, string> } | { problem: Problem };
 
 /** Undefined while the Secret has not been read yet. */
-export type SecretReader = (namespace: string, name: string) => Secret | undefined;
+export type SecretReader = (
+  namespace: string,
+  name: string,
+) => Secret | undefined;
 
 interface Entry {
   secret?: Secret;
@@ -66,23 +69,48 @@ export class SecretStore {
     const before = JSON.stringify(entry.secret);
     let delay = retryDelay;
     try {
-      const { data = {} } = await this.#api.readNamespacedSecret({ namespace, name });
-      const decode = ([key, value]: [string, string]) => [key, Buffer.from(value, "base64").toString("utf8")];
-      entry.secret = { data: Object.fromEntries(Object.entries(data).map(decode)) };
+      const { data = {} } = await this.#api.readNamespacedSecret({
+        namespace,
+        name,
+      });
+      const decode = ([key, value]: [string, string]) => [
+        key,
+        Buffer.from(value, "base64").toString("utf8"),
+      ];
+      entry.secret = {
+        data: Object.fromEntries(Object.entries(data).map(decode)),
+      };
       delay = refreshDelay;
     } catch (error) {
       const code = (error as { code?: unknown } | undefined)?.code;
       if (code === 404) {
-        entry.secret = { problem: { reason: "SecretNotFound", message: `There is no Secret named ${name} in namespace ${namespace}.` } };
+        entry.secret = {
+          problem: {
+            reason: "SecretNotFound",
+            message: `There is no Secret named ${name} in namespace ${namespace}.`,
+          },
+        };
       } else if (code === 403) {
-        entry.secret = { problem: { reason: "SecretForbidden", message: `kubepage is not allowed to read Secret ${name} in namespace ${namespace}.` } };
+        entry.secret = {
+          problem: {
+            reason: "SecretForbidden",
+            message: `kubepage is not allowed to read Secret ${name} in namespace ${namespace}.`,
+          },
+        };
       } else {
         // The API server is having trouble. What was read before still counts.
-        log("warn", "Can't read a Secret, will keep trying", { secret: `${namespace}/${name}`, error: describeError(error) });
+        log("warn", "Can't read a Secret, will keep trying", {
+          secret: `${namespace}/${name}`,
+          error: describeError(error),
+        });
       }
     }
-    if (this.#stopped || this.#entries.get(`${namespace}/${name}`) !== entry) return;
-    entry.timer = setTimeout(() => void this.#load(namespace, name, entry), delay);
+    if (this.#stopped || this.#entries.get(`${namespace}/${name}`) !== entry)
+      return;
+    entry.timer = setTimeout(
+      () => void this.#load(namespace, name, entry),
+      delay,
+    );
     if (JSON.stringify(entry.secret) !== before) this.onChange();
   }
 }

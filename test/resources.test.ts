@@ -8,7 +8,8 @@ const informer = vi.hoisted(() => {
     start: vi.fn(async () => {}),
     stop: vi.fn(async () => {}),
     list: () => [],
-    on: (event: string, listener: (error: unknown) => void) => void listeners.set(event, listener),
+    on: (event: string, listener: (error: unknown) => void) =>
+      void listeners.set(event, listener),
     fail: () => listeners.get("error")?.(new Error("connection lost")),
   };
 });
@@ -22,7 +23,11 @@ afterEach(() => {
 
 it("waits longer after each failure, but starts over once a watch has worked for a while", async () => {
   const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const kind = { plural: "tiles", apiPath: "/apis/x/v1", list: async () => ({ items: [] }) };
+  const kind = {
+    plural: "tiles",
+    apiPath: "/apis/x/v1",
+    list: async () => ({ items: [] }),
+  };
   const watched = watchResources({} as KubeConfig, kind, undefined, () => {});
   const retriesWithin = async (time: number) => {
     const before = informer.start.mock.calls.length;

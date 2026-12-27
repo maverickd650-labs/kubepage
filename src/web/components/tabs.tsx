@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 
 /** The chosen tab lives in the address, so it survives a reload and can be linked to. */
-export function useTab(tabs: string[]): [string | undefined, (tab: string) => void] {
+export function useTab(
+  tabs: string[],
+): [string | undefined, (tab: string) => void] {
   const [hash, setHash] = useState(readHash);
   useEffect(() => {
     const update = () => setHash(readHash());
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const current = tabs.find((tab) => tab === hash) ?? tabs.find((tab) => tab.toLowerCase() === hash.toLowerCase()) ?? tabs[0];
+  const current =
+    tabs.find((tab) => tab === hash) ??
+    tabs.find((tab) => tab.toLowerCase() === hash.toLowerCase()) ??
+    tabs[0];
   return [
     current,
     (tab) => {

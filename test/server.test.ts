@@ -2,7 +2,16 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import type { KubeConfig } from "@kubernetes/client-node";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createApp } from "../src/server/app";
 import { readConfig } from "../src/server/config";
 import { Feed } from "../src/server/feed";
@@ -13,8 +22,10 @@ import { requestWithin } from "../src/server/widgets/request";
 import { textOf } from "./text-of";
 
 /** Stands in for the API server where a real one can't be made to fail in the right way. */
-const kubeConfig = (api: object) => ({ makeApiClient: () => api }) as unknown as KubeConfig;
-const httpError = (code: number) => Object.assign(new Error("the answer"), { code });
+const kubeConfig = (api: object) =>
+  ({ makeApiClient: () => api }) as unknown as KubeConfig;
+const httpError = (code: number) =>
+  Object.assign(new Error("the answer"), { code });
 
 let output: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -27,12 +38,23 @@ afterEach(() => {
 
 describe("readConfig", () => {
   it("has defaults for everything", () => {
-    expect(readConfig({})).toEqual({ port: 3000, dashboard: { name: "home", namespace: "default" }, tileNamespaces: [] });
+    expect(readConfig({})).toEqual({
+      port: 3000,
+      dashboard: { name: "home", namespace: "default" },
+      tileNamespaces: [],
+    });
   });
   it("reads the environment", () => {
-    const env = { PORT: "8080", DASHBOARD_NAME: "main", DASHBOARD_NAMESPACE: "web", TILE_NAMESPACES: "a, b,,a" };
+    const env = {
+      PORT: "8080",
+      DASHBOARD_NAME: "main",
+      DASHBOARD_NAMESPACE: "web",
+      TILE_NAMESPACES: "a, b,,a",
+    };
     expect(readConfig(env)).toEqual({
-      port: 8080, dashboard: { name: "main", namespace: "web" }, tileNamespaces: ["a", "b"],
+      port: 8080,
+      dashboard: { name: "main", namespace: "web" },
+      tileNamespaces: ["a", "b"],
     });
   });
   it.each(["http", "-1", "65536", "80.5"])("refuses the port %s", (PORT) => {
@@ -86,7 +108,10 @@ describe("the HTTP server", () => {
     const onWatched = vi.fn();
     const suggest = vi.fn(async (words: string) => [`${words}!`]);
     return {
-      app: createApp({ page, widgets, suggest, onWatched }, relative(process.cwd(), dir)),
+      app: createApp(
+        { page, widgets, suggest, onWatched },
+        relative(process.cwd(), dir),
+      ),
       onWatched,
       change(next: object) {
         current = next;
@@ -98,7 +123,11 @@ describe("the HTTP server", () => {
   it("is alive at once but ready only when the resources have been read", async () => {
     const { app, change } = start();
     const statuses = () =>
-      Promise.all(["/healthz", "/readyz", "/api/page"].map(async (path) => (await app.request(path)).status));
+      Promise.all(
+        ["/healthz", "/readyz", "/api/page"].map(
+          async (path) => (await app.request(path)).status,
+        ),
+      );
     expect(await statuses()).toEqual([200, 503, 503]);
     change({ page: null });
     expect(await statuses()).toEqual([200, 200, 200]);
@@ -110,7 +139,10 @@ describe("the HTTP server", () => {
       const { status, headers } = await app.request(path);
       return [status, headers.get("cache-control")];
     };
-    expect(await caching("/assets/app-1a2b.js")).toEqual([200, "public, max-age=31536000, immutable"]);
+    expect(await caching("/assets/app-1a2b.js")).toEqual([
+      200,
+      "public, max-age=31536000, immutable",
+    ]);
     expect(await caching("/assets/gone.js")).toEqual([404, "no-cache"]);
     expect(await caching("/")).toEqual([200, "no-cache"]);
     expect(await caching("/api/page")).toEqual([200, "no-store"]);
@@ -123,7 +155,9 @@ describe("the HTTP server", () => {
 
   it("passes the words on for suggestions", async () => {
     const { app } = start();
-    expect(await (await app.request("/api/suggestions?q=a%26b")).json()).toEqual(["a&b!"]);
+    expect(
+      await (await app.request("/api/suggestions?q=a%26b")).json(),
+    ).toEqual(["a&b!"]);
     expect(await (await app.request("/api/suggestions")).json()).toEqual(["!"]);
   });
 
@@ -132,11 +166,18 @@ describe("the HTTP server", () => {
     const { app, onWatched, change } = start({ page: 1 });
     const connect = async () => {
       const abort = new AbortController();
-      const reader = textOf(await app.request("/api/events", { signal: abort.signal })).getReader();
-      return { next: async () => (await reader.read()).value, leave: () => reader.cancel() };
+      const reader = textOf(
+        await app.request("/api/events", { signal: abort.signal }),
+      ).getReader();
+      return {
+        next: async () => (await reader.read()).value,
+        leave: () => reader.cancel(),
+      };
     };
     const first = await connect();
-    expect(await first.next()).toMatch(/^event: version\ndata: [0-9a-f]{16}\n\n$/);
+    expect(await first.next()).toMatch(
+      /^event: version\ndata: [0-9a-f]{16}\n\n$/,
+    );
     expect(await first.next()).toBe('event: page\ndata: {"page":1}\n\n');
     expect(await first.next()).toBe('event: widgets\ndata: {"tiles":{}}\n\n');
     change({ page: 2 });
@@ -150,16 +191,23 @@ describe("the HTTP server", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(onWatched.mock.calls).toEqual([[true]]);
     await second.leave();
-    await vi.waitFor(() => expect(onWatched.mock.calls).toEqual([[true], [false]]));
+    await vi.waitFor(() =>
+      expect(onWatched.mock.calls).toEqual([[true], [false]]),
+    );
   });
 });
 
 describe("SecretStore", () => {
-  const encoded = (value: string) => ({ data: { token: Buffer.from(value).toString("base64") } });
+  const encoded = (value: string) => ({
+    data: { token: Buffer.from(value).toString("base64") },
+  });
   const start = () => {
     const get = vi.fn(async (_: object): Promise<object> => encoded("one"));
     const onChange = vi.fn();
-    const store = new SecretStore(kubeConfig({ readNamespacedSecret: get }), onChange);
+    const store = new SecretStore(
+      kubeConfig({ readNamespacedSecret: get }),
+      onChange,
+    );
     return { get, onChange, store, read: () => store.read("apps", "key") };
   };
   beforeEach(() => void vi.useFakeTimers());
@@ -208,11 +256,21 @@ describe("SecretStore", () => {
 });
 
 describe("StatusWriter", () => {
-  const dashboard = (generation = 1) => ({ metadata: { name: "home", namespace: "default", uid: "1", generation }, spec: {} });
+  const dashboard = (generation = 1) => ({
+    metadata: { name: "home", namespace: "default", uid: "1", generation },
+    spec: {},
+  });
   const start = () => {
     const patch = vi.fn(async (_: object) => ({}));
     const again = vi.fn();
-    return { patch, again, writer: new StatusWriter(kubeConfig({ patchNamespacedCustomObjectStatus: patch }), again) };
+    return {
+      patch,
+      again,
+      writer: new StatusWriter(
+        kubeConfig({ patchNamespacedCustomObjectStatus: patch }),
+        again,
+      ),
+    };
   };
   beforeEach(() => void vi.useFakeTimers());
 
@@ -251,8 +309,15 @@ describe("StatusWriter", () => {
 });
 
 describe("the cluster's numbers", () => {
-  const read = (api: object, header = [{ cluster: {} }] as Parameters<ReturnType<typeof headerReader>>[0]) =>
-    headerReader(kubeConfig(api))(header).get("0")?.read?.(requestWithin(1_000));
+  const read = (
+    api: object,
+    header = [{ cluster: {} }] as Parameters<
+      ReturnType<typeof headerReader>
+    >[0],
+  ) =>
+    headerReader(kubeConfig(api))(header)
+      .get("0")
+      ?.read?.(requestWithin(1_000));
   const failing = (error: unknown) => ({
     listNode: async () => ({ items: [] }),
     listClusterCustomObject: async () => Promise.reject(error),
@@ -268,12 +333,16 @@ describe("the cluster's numbers", () => {
   it("are given up on after ten seconds", async () => {
     vi.useFakeTimers();
     const never = () => new Promise(() => {});
-    const answer = expect(read({ listNode: never, listClusterCustomObject: never })).rejects.toThrow("No answer from the API server");
+    const answer = expect(
+      read({ listNode: never, listClusterCustomObject: never }),
+    ).rejects.toThrow("No answer from the API server");
     await vi.advanceTimersByTimeAsync(10_000);
     await answer;
   });
   it("say when the namespace has no Longhorn", async () => {
     const api = { listNamespacedCustomObject: async () => ({ items: [] }) };
-    await expect(read(api, [{ longhorn: { namespace: "other" } }])).rejects.toThrow("No Longhorn nodes in that namespace");
+    await expect(
+      read(api, [{ longhorn: { namespace: "other" } }]),
+    ).rejects.toThrow("No Longhorn nodes in that namespace");
   });
 });
