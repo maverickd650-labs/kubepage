@@ -205,7 +205,7 @@ signed.
 
 ## Run it locally
 
-This uses your current `kubectl` context.
+This uses your current `kubectl` context, and needs Node 26 or later.
 
 ```sh
 kubectl apply --server-side -f config/crds
