@@ -1,0 +1,61 @@
+import WebSocket from "ws";
+import { connectionProblem, WidgetError } from "./request";
+
+const timeout = 10_000;
+const maxPayload = 10 * 1024 * 1024;
+
+interface Answer {
+  id?: number;
+  result?: unknown;
+  error?: { message?: string };
+}
+
+/** Signs in to TrueNAS and calls some of its methods. It has only a WebSocket API for this. */
+export function callTrueNas(
+  url: string,
+  key: string,
+  methods: string[],
+  insecureSkipVerify = false,
+): Promise<unknown[]> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(url, { rejectUnauthorized: !insecureSkipVerify, maxPayload });
+    const results = new Map<number, unknown>();
+    const send = (id: number, method: string, params: unknown[] = []) =>
+      socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+
+    const finish = (error?: Error) => {
+      clearTimeout(timer);
+      socket.terminate();
+      if (error) reject(error);
+      else resolve(methods.map((_, index) => results.get(index + 1)));
+    };
+    const timer = setTimeout(() => finish(new WidgetError(`No answer within ${timeout / 1000} seconds`)), timeout);
+
+    socket.on("error", (cause) => finish(new WidgetError(connectionProblem(cause), { cause })));
+    socket.on("close", () => finish(new WidgetError("The connection was closed")));
+    socket.on("open", () => send(0, "auth.login_with_api_key", [key]));
+    socket.on("message", (data) => {
+      let answer: Answer;
+      try {
+        answer = JSON.parse(String(data));
+      } catch (cause) {
+        finish(new Error("not JSON", { cause }));
+        return;
+      }
+      // Events have no id.
+      if (answer.id === undefined) return;
+      if (answer.id === 0) {
+        if (answer.result !== true) finish(new WidgetError("The key or password was refused"));
+        else methods.forEach((method, index) => send(index + 1, method));
+        return;
+      }
+      if (answer.error) {
+        // Usually a key whose user lacks the role.
+        finish(new WidgetError("The key may not read this", { cause: new Error(answer.error.message) }));
+        return;
+      }
+      results.set(answer.id, answer.result);
+      if (results.size === methods.length) finish();
+    });
+  });
+}

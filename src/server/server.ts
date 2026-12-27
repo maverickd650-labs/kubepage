@@ -1,7 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import type { KubeConfig, KubernetesObject } from "@kubernetes/client-node";
-import type { HeaderValues, WidgetsMessage, WidgetValue } from "../shared/page";
+import type { HeaderValues, Monitor, WidgetsMessage, WidgetValue } from "../shared/page";
 import { createApp } from "./app";
 import { belongsTo, buildPage, tileId } from "./build-page";
 import type { Config } from "./config";
@@ -11,7 +11,9 @@ import { resolveTile } from "./resolve-tile";
 import { type Kind, type Watched, watchResources } from "./resources";
 import { SecretStore } from "./secrets";
 import { StatusWriter } from "./status";
+import { suggest } from "./suggestions";
 import { headerReader } from "./widgets/header";
+import { checkAddress } from "./widgets/monitor";
 import { Poller } from "./widgets/poller";
 import type { Request } from "./widgets/request";
 
@@ -47,9 +49,16 @@ export async function startServer(
   const secrets = new SecretStore(kubeConfig, changed);
   const tilePoller = new Poller<WidgetValue[]>(() => widgets.schedule(), request);
   const headerPoller = new Poller<HeaderValues>(() => widgets.schedule(), request);
-  const pollers = [tilePoller, headerPoller];
-  const widgets = new Feed((): WidgetsMessage => ({ tiles: tilePoller.states, header: headerPoller.states }));
+  const monitorPoller = new Poller<Monitor>(() => widgets.schedule());
+  const pollers = [tilePoller, headerPoller, monitorPoller];
+  const widgets = new Feed((): WidgetsMessage => ({
+    tiles: tilePoller.states,
+    header: headerPoller.states,
+    monitors: monitorPoller.states,
+  }));
   const readHeader = headerReader(kubeConfig);
+
+  let suggestionsUrl: string | undefined;
 
   const page = new Feed(() => {
     // The page can do without routes and pods, but wait for a first answer so links don't flicker at startup.
@@ -72,6 +81,16 @@ export async function startServer(
       .map((tile) => resolveTile(tile, cluster));
     secrets.prune();
     tilePoller.update(new Map(own.flatMap(({ resource, widget }) => (widget ? [[tileId(resource), widget]] : []))));
+    monitorPoller.update(
+      new Map(
+        own.flatMap(({ resource }) => {
+          const { monitor } = resource.spec;
+          if (!monitor) return [];
+          return [[tileId(resource), { fingerprint: monitor.url, read: () => checkAddress(monitor.url) }]];
+        }),
+      ),
+    );
+    suggestionsUrl = dashboard.spec.header?.find(({ search }) => search?.suggestionsUrl)?.search?.suggestionsUrl;
     headerPoller.update(readHeader(dashboard.spec.header));
     status.update(dashboard, own);
     return { dashboard: config.dashboard, page: buildPage(dashboard, own) };
@@ -81,6 +100,7 @@ export async function startServer(
     {
       page,
       widgets,
+      suggest: (words) => suggest(suggestionsUrl, words, request),
       onWatched: (watched) => {
         for (const poller of pollers) watched ? poller.resume() : poller.pause();
       },

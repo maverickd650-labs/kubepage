@@ -76,7 +76,24 @@ function statusProblem(status: number): string | undefined {
   return `HTTP ${status}`;
 }
 
-function connectionProblem(error: Error & { code?: string }): string {
+/** Asks for an address without reading the answer, and accepts any certificate because nothing secret is sent. */
+export function statusOf(url: string, method: "HEAD" | "GET", timeout: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const secure = url.startsWith("https:");
+    const request = (secure ? https : http).request(
+      url,
+      { method, signal: AbortSignal.timeout(timeout), ...(secure && { rejectUnauthorized: false }) },
+      (response) => {
+        resolve(response.statusCode ?? 0);
+        response.destroy();
+      },
+    );
+    request.on("error", reject);
+    request.end();
+  });
+}
+
+export function connectionProblem(error: Error & { code?: string }): string {
   if (/CERT|SELF_SIGNED|UNABLE_TO|ERR_TLS/.test(error.code ?? "")) return "The TLS certificate is not trusted";
   return "Can't connect";
 }

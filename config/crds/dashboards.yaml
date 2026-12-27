@@ -59,6 +59,29 @@ spec:
                   type: string
                   enum: [underlined, boxed, clean, boxedWidgets]
                   default: underlined
+                background:
+                  description: A picture behind the page, over the page's own colour.
+                  type: object
+                  required: [image]
+                  properties:
+                    image:
+                      type: string
+                      pattern: ^https?://
+                      maxLength: 2048
+                    opacity:
+                      description: How strongly the picture shows, in percent.
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      default: 100
+                fullWidth:
+                  description: Use the whole width of a wide window.
+                  type: boolean
+                  default: false
+                equalHeights:
+                  description: Make tiles that are side by side equally high.
+                  type: boolean
+                  default: false
                 header:
                   description: Widgets along the top of the page, left to right.
                   type: array
@@ -84,6 +107,14 @@ spec:
                             type: string
                             pattern: ^https?://
                             maxLength: 2048
+                          suggestionsUrl:
+                            description: >-
+                              Address that gives suggestions while typing, with the words added to it. It has
+                              to answer in the OpenSearch format, as SearXNG's /autocompleter?q= does.
+                              The server asks it, not the browser.
+                            type: string
+                            pattern: ^https?://
+                            maxLength: 2048
                           newTab:
                             description: Open results in a new tab.
                             type: boolean
@@ -99,6 +130,9 @@ spec:
                             type: string
                             enum: [none, short, medium]
                             default: short
+                          hour12:
+                            description: Show am and pm, or 24 hours. The language decides if unset.
+                            type: boolean
                           locale:
                             description: Language tag such as en-GB. The browser's language is used if unset.
                             type: string
@@ -161,11 +195,25 @@ spec:
                   maxItems: 64
                   x-kubernetes-list-type: map
                   x-kubernetes-list-map-keys: [name]
+                  x-kubernetes-validations:
+                    - rule: "self.all(g, !has(g.parent) || self.exists(p, p.name == g.parent && !has(p.parent)))"
+                      message: parent must be another group in this list that has no parent itself
                   items:
                     type: object
                     required: [name]
                     properties:
                       name:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      showName:
+                        description: Set to false to leave out the heading.
+                        type: boolean
+                        default: true
+                      parent:
+                        description: >-
+                          Name of the group to put this one in. That group's columns then count
+                          groups, and its tab applies.
                         type: string
                         minLength: 1
                         maxLength: 100

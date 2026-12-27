@@ -49,18 +49,56 @@ spec:
 | `linkwarden` | Links, collections, tags | Access token |
 | `paperlessngx` | Documents in the inbox and in total | API token |
 | `plex` | Streams, films, shows, albums | `X-Plex-Token` |
-| `stash` | Scenes, images, galleries, performers | API key, if Stash has a login |
+| `stash` | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login |
 | `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported |
 | `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` to a Secret with the `username` and `password` of a server admin |
 | `unifi` | Uptime, internet connection, clients | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed |
 | `cloudflared` | Tunnel status and how long it has been connected | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read |
 | `prometheus` | Scrape targets up, down and in total | Nothing |
+| `prometheusQuery` | The answers to up to four queries of your own | `queries`, each with a `label`, a `query` that gives one number, and a `format` |
+| `homeassistant` | People at home, lights and switches that are on | Long-lived access token of an administrator, which Home Assistant asks for to count these |
+| `truenas` | CPU load, uptime, alerts | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed |
 
 Numbers refresh every 30 seconds, and only while a browser has the page open. A changed Secret is picked
 up within a minute. Keys stay on the server: the browser only gets the numbers, or a short error.
 
 Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
 address they choose, so grant that as you would grant reading the Secrets.
+
+## Monitors
+
+A Tile can show whether an address answers, for things that have no pods or to check the way in:
+
+```yaml
+spec:
+  monitor:
+    url: https://nas.example.com
+```
+
+It is asked every 30 seconds while a page is open. Anything but an error counts as up, and so does being
+asked to sign in. Certificates are not checked, and nothing secret is sent.
+
+## Layout
+
+```yaml
+spec:
+  background:
+    image: https://example.com/hills.jpg   # loaded by the browser
+    opacity: 40                            # how strongly it shows, in percent
+  fullWidth: true
+  equalHeights: true                       # for tiles that are side by side
+  groups:
+    - name: Media
+      showName: false                      # no heading
+      style: row
+      columns: 2                           # two groups side by side
+    - name: Video
+      parent: Media
+    - name: Books
+      parent: Media
+```
+
+Groups go one level deep.
 
 ## Header widgets
 
@@ -76,9 +114,12 @@ spec:
         label: London
         latitude: 51.5
         longitude: -0.13
-    - search: {}
+    - search:
+        suggestionsUrl: https://search.example.com/autocompleter?q=   # optional
     - datetime: {}
 ```
+
+With `suggestionsUrl`, what is typed in the search box goes to that address, by way of the server.
 
 The server asks Open-Meteo for the weather, at most every 15 minutes and only while a page is open. The
 coordinates are not sent to the browser.
@@ -90,7 +131,7 @@ refers to is missing, and the reason says what. It does not turn `False` because
 
 ## Status
 
-Early. The page, header, tabs, themes, bookmarks, HTTPRoute links and pod status work.
+Early. The page, header, tabs, themes, bookmarks, HTTPRoute links, pod status and monitors work.
 Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. A
 container image and a Helm chart are still to come.
 

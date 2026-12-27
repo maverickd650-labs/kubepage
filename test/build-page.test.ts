@@ -26,6 +26,20 @@ describe("buildPage", () => {
     expect(names(page)).toEqual([["Z", "three"], ["B", "two"], ["C", "one"]]);
   });
 
+  it("puts groups inside their parent, and leaves out a parent with nothing in it", () => {
+    const groups = [
+      { name: "Media", showName: false, tab: "Home" },
+      { name: "Books", parent: "Media" },
+      { name: "Video", parent: "Media" },
+      { name: "Empty" },
+      { name: "Also empty", parent: "Empty" },
+    ];
+    const page = buildPage(dashboard({ groups }), [tile("one", { group: "Video" }), tile("two", { group: "Books" })]);
+    expect(names(page)).toEqual([["Media"]]);
+    expect(page.groups[0]).toMatchObject({ showName: false, tab: "Home" });
+    expect(page.groups[0]?.groups.map(({ name, tiles }) => [name, tiles[0]?.name])).toEqual([["Books", "two"], ["Video", "one"]]);
+  });
+
   it("keeps tiles with the same name in different namespaces apart", () => {
     const page = buildPage(dashboard(), [tile("web", {}, "b"), tile("web", {}, "a")]);
     expect(page.groups[0]?.tiles.map(({ id }) => id)).toEqual(["a/web", "b/web"]);

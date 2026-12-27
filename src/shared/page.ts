@@ -9,6 +9,9 @@ export interface Page {
   header: HeaderWidget[];
   groups: Group[];
   bookmarks: NonNullable<DashboardSpec["bookmarks"]>;
+  background?: { image: string; opacity: number };
+  fullWidth: boolean;
+  equalHeights: boolean;
 }
 
 type HeaderSpec = NonNullable<DashboardSpec["header"]>[number];
@@ -20,11 +23,15 @@ export type HeaderWidget = Omit<HeaderSpec, "weather"> & {
 
 export interface Group {
   name: string;
+  /** False to leave out the heading. */
+  showName: boolean;
   icon?: string;
   tab?: string;
   style: "column" | "row";
   columns: number;
   tiles: Tile[];
+  /** Groups inside this one, which come before its tiles. */
+  groups: Group[];
 }
 
 export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
@@ -35,12 +42,19 @@ export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
   pods?: PodStatus;
   /** What each number of the tile's widget means. The numbers come in a WidgetsMessage. */
   labels?: string[];
+  /** True when the tile has a monitor. The answer comes in a WidgetsMessage. */
+  monitored?: true;
+}
+
+export interface Monitor {
+  up: boolean;
+  milliseconds?: number;
 }
 
 export type PodStatus = "running" | "partial" | "down" | "not found";
 
 /** A null is something the app has no answer for. */
-export type WidgetValue = number | string | { bytes: number } | { seconds: number } | null;
+export type WidgetValue = number | string | { bytes: number } | { seconds: number } | { percent: number } | null;
 
 export type State<Values> = { values: Values } | { error: string };
 export type WidgetState = State<WidgetValue[]>;
@@ -74,6 +88,8 @@ export interface Weather {
 export interface WidgetsMessage {
   /** By the id of the tile. */
   tiles: Record<string, WidgetState>;
+  /** By the id of the tile. */
+  monitors: Record<string, State<Monitor>>;
   /** By place in the header. */
   header: Record<string, HeaderState>;
 }

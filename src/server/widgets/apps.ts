@@ -1,6 +1,7 @@
 import type { TileSpec } from "../../shared/crds.gen";
 import type { WidgetValue } from "../../shared/page";
 import { type Request, WidgetError } from "./request";
+import { callTrueNas } from "./truenas";
 
 type Options = Required<NonNullable<TileSpec["widget"]>>;
 
@@ -14,7 +15,7 @@ export interface Secrets {
 
 export interface App<O> {
   /** Shown under the values, in the same order. */
-  labels: string[];
+  labels: string[] | ((options: O) => string[]);
   read(options: O, secrets: Secrets, request: Request): Promise<WidgetValue[]>;
 }
 
@@ -88,14 +89,18 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
   },
 
   stash: {
-    labels: ["Scenes", "Images", "Galleries", "Performers"],
-    async read({ url }, { key }, request) {
+    labels: ({ show = stashDefaults }) => show.map((name) => stashStats[name].label),
+    async read({ url, show = stashDefaults }, { key }, request) {
       const { data } = await request(at(url, "/graphql"), {
         headers: key ? { ApiKey: key } : {},
-        body: { query: "{ stats { scene_count image_count gallery_count performer_count } }" },
+        body: { query: `{ stats { ${show.map((name) => stashStats[name].field).join(" ")} } }` },
       });
-      const { stats } = data;
-      return [stats.scene_count, stats.image_count, stats.gallery_count, stats.performer_count].map(number);
+      return show.map((name) => {
+        const { field, unit } = stashStats[name];
+        const value = number(data.stats[field]);
+        if (unit === "bytes") return { bytes: value };
+        return unit === "seconds" ? { seconds: value } : value;
+      });
     },
   },
 
@@ -173,6 +178,70 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
       return [count("1"), count("0"), count("1") + count("0")];
     },
   },
+
+  homeassistant: {
+    labels: ["People home", "Lights on", "Switches on"],
+    async read({ url }, { key }, request) {
+      const count = (domain: string, state: string) =>
+        `[states.${domain} | selectattr("state", "eq", "${state}") | list | count, states.${domain} | list | count]`;
+      const template = `{{ [${count("person", "home")}, ${count("light", "on")}, ${count("switch", "on")}] | to_json }}`;
+      const counts = await request(at(url, "/api/template"), { ...bearer(key), body: { template } });
+      return counts.map(([some, all]: unknown[]) => `${number(some)} / ${number(all)}`);
+    },
+  },
+
+  truenas: {
+    labels: ["Load", "Uptime", "Alerts"],
+    async read({ url, insecureSkipVerify }, { key }) {
+      const address = at(url, "/api/current").replace(/^http/, "ws");
+      const [info, alerts] = (await callTrueNas(address, key, ["system.info", "alert.list"], insecureSkipVerify)) as any[];
+      return [
+        { percent: (number(info.loadavg[0]) / number(info.cores)) * 100 },
+        { seconds: number(info.uptime_seconds) },
+        number(alerts.filter(({ dismissed }: any) => !dismissed).length),
+      ];
+    },
+  },
+
+  prometheusQuery: {
+    labels: ({ queries }) => queries.map(({ label }) => label),
+    read({ url, queries }, _, request) {
+      return Promise.all(
+        queries.map(async ({ query, format }) => {
+          const { data } = await request(at(url, `/api/v1/query?query=${encodeURIComponent(query)}`));
+          const { resultType, result } = data;
+          if (result.length === 0) return null;
+          // A scalar is one [time, value] pair, a vector is a list of series that each have one.
+          if (resultType === "vector" && result.length > 1) throw new WidgetError("A query gave more than one number");
+          const value = Number(resultType === "vector" ? result[0].value[1] : result[1]);
+          // Dividing by zero, for example.
+          if (!Number.isFinite(value)) return null;
+          if (format === "percent") return { percent: value };
+          if (format === "bytes") return { bytes: value };
+          return format === "duration" ? { seconds: value } : value;
+        }),
+      );
+    },
+  },
+};
+
+type StashStat = NonNullable<Options["stash"]["show"]>[number];
+
+const stashDefaults: StashStat[] = ["scenes", "images", "galleries", "performers"];
+
+const stashStats: Record<StashStat, { label: string; field: string; unit?: "bytes" | "seconds" }> = {
+  scenes: { label: "Scenes", field: "scene_count" },
+  sceneSize: { label: "Scenes size", field: "scenes_size", unit: "bytes" },
+  sceneDuration: { label: "Scenes duration", field: "scenes_duration", unit: "seconds" },
+  images: { label: "Images", field: "image_count" },
+  imageSize: { label: "Images size", field: "images_size", unit: "bytes" },
+  galleries: { label: "Galleries", field: "gallery_count" },
+  performers: { label: "Performers", field: "performer_count" },
+  studios: { label: "Studios", field: "studio_count" },
+  groups: { label: "Groups", field: "group_count" },
+  tags: { label: "Tags", field: "tag_count" },
+  playCount: { label: "Plays", field: "total_play_count" },
+  playDuration: { label: "Time played", field: "total_play_duration", unit: "seconds" },
 };
 
 const at = (url: string, path: string) => url.replace(/\/+$/, "") + path;

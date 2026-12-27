@@ -92,6 +92,12 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ["a place that is not on Earth", dashboard({ header: [{ weather: { latitude: 91, longitude: 0 } }] }, "bad"), "latitude"],
       ["an unknown widget", dashboard({ header: [{ serch: {} }] }, "bad"), "serch"],
       ["custom search without an address", dashboard({ header: [{ search: { provider: "custom" } }] }, "bad"), "set url when provider is custom"],
+      ["a group inside one that is not there", dashboard({ groups: [{ name: "A", parent: "B" }] }, "bad"), "parent must be another group"],
+      ["groups three deep", dashboard({ groups: [{ name: "A" }, { name: "B", parent: "A" }, { name: "C", parent: "B" }] }, "bad"), "parent must be another group"],
+      ["a group inside itself", dashboard({ groups: [{ name: "A", parent: "A" }] }, "bad"), "parent must be another group"],
+      ["a background that is more than there", dashboard({ background: { image: "https://a/b.jpg", opacity: 140 } }, "bad"), "opacity"],
+      ["TrueNAS without encryption", tile("bad", { group: "A", widget: { truenas: { url: "http://nas", apiKeySecretRef: { name: "a", key: "b" } } } }), "url"],
+      ["an unknown Stash number", tile("bad", { group: "A", widget: { stash: { url: "http://a", show: ["scense"] } } }), "show"],
       ["the same group twice", dashboard({ groups: [{ name: "A" }, { name: "A" }] }, "bad"), "duplicate"],
     ])("reject %s", async (_, resource, message) => {
       await expect(api.apply(resource)).rejects.toThrow(message);
@@ -184,6 +190,8 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ).catch(() => {});
 
       await api.apply(tile("numbers", { group: "Home", widget }));
+      await api.apply(tile("site", { group: "Home", monitor: { url: `http://127.0.0.1:${server.port}/api/page` } }));
+      await retry(async () => expect(received).toMatch(/"default\/site":\{"values":\{"up":true,"milliseconds":\d+\}\}/));
       await retry(async () => expect(await tileStatus("numbers")).toEqual(["False", "SecretNotFound", undefined]));
       await retry(async () => expect(received).toContain('"default/numbers":{"error":"Not set up'));
 

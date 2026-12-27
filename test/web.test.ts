@@ -42,6 +42,9 @@ describe("formatClock", () => {
   it("falls back to the browser's language when the tag is not valid", () => {
     expect(formatClock(time, { locale: "en-1" })).toBe(formatClock(time, {}));
   });
+  it("can be told to use 12 hours", () => {
+    expect(formatClock(time, { locale: "en-GB", dateStyle: "none", hour12: true })).toBe("09:05 am");
+  });
   it("can leave out either part", () => {
     expect(formatClock(time, { locale: "en-GB", dateStyle: "none" })).toBe("09:05");
     expect(formatClock(time, { dateStyle: "none", timeStyle: "none" })).toBe("");
@@ -58,6 +61,8 @@ describe("formatValue", () => {
     [{ bytes: 3e12 }, "3 TB"],
     [{ bytes: 1.2345e9 }, "1.23 GB"],
     [{ bytes: 999_999 }, "1 MB"],
+    [{ percent: 7.5 }, "7.5%"],
+    [{ percent: 12.34 }, "12.3%"],
     [{ seconds: 30 }, "0m"],
     [{ seconds: 7_260 }, "2h 1m"],
     [{ seconds: 1_036_800 }, "12d"],
