@@ -10,7 +10,7 @@ const providers = {
   brave: "https://search.brave.com/search?q=",
 };
 
-export function searchAddress(words: string, { provider = "duckduckgo", url }: Options): string {
+export function searchAddress(words: string, { provider = "duckduckgo", url }: Pick<Options, "provider" | "url">): string {
   const prefix = provider === "custom" ? (url ?? "") : providers[provider];
   return prefix + encodeURIComponent(words);
 }
@@ -19,7 +19,7 @@ export function Search(options: Options) {
   const [words, setWords] = useState("");
   const [chosen, setChosen] = useState(-1);
   const [open, setOpen] = useState(false);
-  const suggestions = useSuggestions(options.suggestionsUrl && open ? words : "");
+  const suggestions = useSuggestions(options.suggestions && open ? words : "");
   const id = useId();
   const showing = open && suggestions.length > 0;
 
@@ -67,7 +67,7 @@ export function Search(options: Options) {
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        {...(options.suggestionsUrl && {
+        {...(options.suggestions && {
           role: "combobox",
           "aria-autocomplete": "list",
           "aria-expanded": showing,

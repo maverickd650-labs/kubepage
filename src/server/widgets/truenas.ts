@@ -1,8 +1,7 @@
 import WebSocket from "ws";
-import { connectionProblem, WidgetError } from "./request";
+import { connectionProblem, maxSize, WidgetError } from "./request";
 
 const timeout = 10_000;
-const maxPayload = 10 * 1024 * 1024;
 
 interface Answer {
   id?: number;
@@ -18,7 +17,7 @@ export function callTrueNas(
   insecureSkipVerify = false,
 ): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url, { rejectUnauthorized: !insecureSkipVerify, maxPayload });
+    const socket = new WebSocket(url, { rejectUnauthorized: !insecureSkipVerify, maxPayload: maxSize });
     const results = new Map<number, unknown>();
     const send = (id: number, method: string, params: unknown[] = []) =>
       socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
@@ -35,15 +34,15 @@ export function callTrueNas(
     socket.on("close", () => finish(new WidgetError("The connection was closed")));
     socket.on("open", () => send(0, "auth.login_with_api_key", [key]));
     socket.on("message", (data) => {
-      let answer: Answer;
+      let answer: Answer | null;
       try {
         answer = JSON.parse(String(data));
-      } catch (cause) {
-        finish(new Error("not JSON", { cause }));
+      } catch {
+        finish(new Error("not JSON"));
         return;
       }
       // Events have no id.
-      if (answer.id === undefined) return;
+      if (answer?.id === undefined) return;
       if (answer.id === 0) {
         if (answer.result !== true) finish(new WidgetError("The key or password was refused"));
         else methods.forEach((method, index) => send(index + 1, method));

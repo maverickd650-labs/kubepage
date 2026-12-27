@@ -16,8 +16,11 @@ export interface Page {
 
 type HeaderSpec = NonNullable<DashboardSpec["header"]>[number];
 
-/** As in the Dashboard, but without the coordinates: whoever opens the page need not know them. */
-export type HeaderWidget = Omit<HeaderSpec, "weather"> & {
+type SearchSpec = NonNullable<HeaderSpec["search"]>;
+
+/** As in the Dashboard, but without the coordinates and the address of the suggestions: whoever opens the page need not know them. */
+export type HeaderWidget = Omit<HeaderSpec, "weather" | "search"> & {
+  search?: Omit<SearchSpec, "suggestionsUrl"> & { suggestions: boolean };
   weather?: Pick<NonNullable<HeaderSpec["weather"]>, "label" | "units">;
 };
 

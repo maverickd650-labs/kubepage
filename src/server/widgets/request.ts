@@ -1,7 +1,8 @@
 import http from "node:http";
 import https from "node:https";
 
-const maxSize = 10 * 1024 * 1024;
+/** Parsed JSON can take many times the memory of its text, and the server has little. */
+export const maxSize = 1024 * 1024;
 
 /** A failure whose message is safe to show on the page: it never holds a key or what the app answered. */
 export class WidgetError extends Error {}
@@ -20,11 +21,18 @@ export type Request = (url: string, options?: RequestOptions) => Promise<any>;
 export function requestWithin(timeout: number): Request {
   const signal = AbortSignal.timeout(timeout);
   return async (url, options = {}) => {
+    let answer: string;
     try {
-      return JSON.parse(await send(url, options, signal));
+      answer = await send(url, options, signal);
     } catch (error) {
       if (signal.aborted) throw new WidgetError(`No answer within ${timeout / 1000} seconds`, { cause: error });
       throw error;
+    }
+    try {
+      return JSON.parse(answer);
+    } catch {
+      // The parser's own message quotes the answer, which could hold a key, and errors are logged.
+      throw new Error("not JSON");
     }
   };
 }
@@ -68,6 +76,8 @@ function send(url: string, { headers, body, insecureSkipVerify }: RequestOptions
       },
     );
     request.on("error", (error) => reject(new WidgetError(connectionProblem(error), { cause: error })));
+    // For an answer that switches protocols, which gives neither a response nor an error.
+    request.on("close", () => reject(new WidgetError("Can't connect", { cause: new Error("closed without an answer") })));
     request.end(payload);
   });
 }
@@ -92,6 +102,7 @@ export function statusOf(url: string, method: "HEAD" | "GET", timeout: number): 
       },
     );
     request.on("error", reject);
+    request.on("close", () => reject(new Error("closed without an answer")));
     request.end();
   });
 }

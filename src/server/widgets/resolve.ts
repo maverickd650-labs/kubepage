@@ -28,7 +28,8 @@ export function resolveWidget({ metadata, spec }: TileResource, readSecret: Secr
     if (!secret) return { labels, fingerprint: "" };
     if ("problem" in secret) return { labels, fingerprint: "", problem: secret.problem };
     // Files made with an editor or echo end in a newline, which is never part of the key.
-    const value = secret.data[ref.key]?.trim();
+    // A key such as constructor would otherwise find what every object inherits.
+    const value = Object.hasOwn(secret.data, ref.key) ? secret.data[ref.key]?.trim() : undefined;
     if (!value) {
       const message = `Secret ${ref.name} has no value under the key ${ref.key}.`;
       return { labels, fingerprint: "", problem: { reason: "SecretKeyNotFound", message } };

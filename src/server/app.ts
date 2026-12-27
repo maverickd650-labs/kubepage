@@ -5,6 +5,21 @@ import { streamSSE } from "hono/streaming";
 import type { Feed } from "./feed";
 
 const heartbeat = 20_000;
+/** Each open page takes some memory, so more than this could stop the server for everyone. */
+const maxBrowsers = 500;
+
+const contentSecurityPolicy = {
+  defaultSrc: ["'self'"],
+  // Icons and the background can come from any address.
+  imgSrc: ["https:", "http:", "data:"],
+  // The build puts small font files into the stylesheet.
+  fontSrc: ["'self'", "data:"],
+  styleSrc: ["'self'", "'unsafe-inline'"],
+  objectSrc: ["'none'"],
+  baseUri: ["'none'"],
+  formAction: ["'self'"],
+  frameAncestors: ["'self'"],
+};
 
 export interface Feeds {
   page: Feed;
@@ -19,7 +34,7 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
   let browsers = 0;
   const app = new Hono();
   // HSTS is a choice for whoever terminates TLS.
-  app.use(secureHeaders({ strictTransportSecurity: false }));
+  app.use(secureHeaders({ strictTransportSecurity: false, contentSecurityPolicy }));
 
   app.get("/healthz", (c) => c.text("ok"));
   app.get("/readyz", (c) => (page.latest ? c.text("ok") : c.text("resources not read yet", 503)));
@@ -37,6 +52,8 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
 
   // Sends the page and the widgets' numbers on connect, and each again when it changes.
   app.get("/api/events", (c) => {
+    // The page tries again after a few seconds.
+    if (browsers >= maxBrowsers) return c.json({ error: "too many open pages" }, 503);
     c.header("X-Accel-Buffering", "no");
     return streamSSE(c, async (stream) => {
       const pending = new Map<string, string>();

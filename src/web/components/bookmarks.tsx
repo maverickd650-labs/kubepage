@@ -21,7 +21,7 @@ export function Bookmarks({ groups }: { groups: Page["bookmarks"] }) {
                     </span>
                     <span className="truncate py-2 pl-3">{link.name}</span>
                     <span className="ml-auto truncate p-2 text-page-500 dark:text-page-300">
-                      {new URL(link.href).hostname}
+                      {URL.canParse(link.href) && new URL(link.href).hostname}
                     </span>
                   </a>
                 </li>

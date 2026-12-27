@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Group, HeaderValues, Page, PageMessage, Tile, WidgetsMessage } from "../src/shared/page";
+import type { Group, HeaderValues, HeaderWidget, Page, PageMessage, Tile, WidgetsMessage } from "../src/shared/page";
 import { App } from "../src/web/app";
 
 /** Stands in for the server's event stream, which jsdom has no client for. */
@@ -285,14 +285,13 @@ describe("the header", () => {
 });
 
 describe("the search box", () => {
-  const suggestionsUrl = "https://search.example.com/suggest?q=";
-  const stubSearch = (search: object, suggestions: string[] = []) => {
+  const stubSearch = (search: Partial<NonNullable<HeaderWidget["search"]>>, suggestions: string[] = []) => {
     const open = vi.fn();
     const assign = vi.fn();
     const ask = vi.fn(async (_: string) => Response.json(suggestions));
     vi.stubGlobal("open", open);
     vi.stubGlobal("fetch", ask);
-    show({ header: [{ search }] });
+    show({ header: [{ search: { suggestions: false, ...search } }] });
     vi.stubGlobal("location", { assign, hash: "" });
     return { open, assign, ask };
   };
@@ -316,14 +315,14 @@ describe("the search box", () => {
   });
 
   it("asks for suggestions once typing pauses, through the server", async () => {
-    const { ask } = stubSearch({ suggestionsUrl }, ["kubernetes", "kubectl", "kubectl"]);
+    const { ask } = stubSearch({ suggestions: true }, ["kubernetes", "kubectl", "kubectl"]);
     await userEvent.type(screen.getByRole("combobox"), "kub");
     await waitFor(() => expect(options()).toEqual(["kubernetes", "kubectl"]));
     expect(ask.mock.calls.map(([url]) => url)).toEqual(["/api/suggestions?q=kub"]);
   });
 
   it("picks a suggestion with the arrow keys, going round through the typed words", async () => {
-    const { assign } = stubSearch({ suggestionsUrl }, ["one", "two"]);
+    const { assign } = stubSearch({ suggestions: true }, ["one", "two"]);
     const box = screen.getByRole("combobox");
     await userEvent.type(box, "o");
     await waitFor(() => expect(options()).toHaveLength(2));
@@ -340,7 +339,7 @@ describe("the search box", () => {
   });
 
   it("picks a suggestion with a click, and closes the list with Escape or by leaving", async () => {
-    const { assign } = stubSearch({ suggestionsUrl }, ["one", "two"]);
+    const { assign } = stubSearch({ suggestions: true }, ["one", "two"]);
     const box = screen.getByRole("combobox");
     const listed = () => waitFor(() => expect(options()).toHaveLength(2));
     await userEvent.type(box, "o");
@@ -358,7 +357,7 @@ describe("the search box", () => {
   });
 
   it("still searches when there are no suggestions to get", async () => {
-    const { assign, ask } = stubSearch({ suggestionsUrl });
+    const { assign, ask } = stubSearch({ suggestions: true });
     ask.mockRejectedValue(new Error("away"));
     await userEvent.type(screen.getByRole("combobox"), "x");
     await waitFor(() => expect(ask).toHaveBeenCalled());
