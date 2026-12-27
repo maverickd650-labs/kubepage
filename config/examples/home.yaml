@@ -1,0 +1,32 @@
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Dashboard
+metadata:
+  name: home
+  namespace: default
+spec:
+  title: Home
+  theme: dark
+  header:
+    - search:
+        provider: duckduckgo
+    - datetime: {}
+  groups:
+    - name: Media
+      style: row
+      columns: 3
+    - name: Home
+    - name: Observability
+  bookmarks:
+    - group: Developer
+      links:
+        - name: GitHub
+          icon: mdi-github
+          href: https://github.com
+        - name: Kubernetes docs
+          abbreviation: K8
+          href: https://kubernetes.io/docs
+    - group: Reading
+      links:
+        - name: Hacker News
+          abbreviation: HN
+          href: https://news.ycombinator.com
