@@ -101,6 +101,9 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ["a background that is more than there", dashboard({ background: { image: "https://a/b.jpg", opacity: 140 } }, "bad"), "opacity"],
       ["TrueNAS without encryption", tile("bad", { group: "A", widget: { truenas: { url: "http://nas", apiKeySecretRef: { name: "a", key: "b" } } } }), "url"],
       ["a namespace that can't exist", tile("bad", { group: "A", widget: { mealie: { url: "http://a", apiKeySecretRef: { name: "a", key: "b", namespace: "A/b" } } } }), "namespace"],
+      ["a status code that does not exist", tile("bad", { group: "A", monitor: { url: "http://a", upCodes: [42] } }), "upCodes"],
+      ["a range that is not one", tile("bad", { group: "A", monitor: { url: "http://a", upCodes: ["2xx"] } }), "upCodes"],
+      ["a range that ends before it starts", tile("bad", { group: "A", monitor: { url: "http://a", upCodes: [404, "299-200"] } }), "a range starts with its lowest code"],
       ["an unknown Stash number", tile("bad", { group: "A", widget: { stash: { url: "http://a", show: ["scense"] } } }), "show"],
       ["the same group twice", dashboard({ groups: [{ name: "A" }, { name: "A" }] }, "bad"), "duplicate"],
     ])("reject %s", async (_, resource, message) => {
@@ -212,7 +215,7 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ).catch(() => {});
 
       await api.apply(tile("numbers", { group: "Home", widget: widget({}) }));
-      await api.apply(tile("site", { group: "Home", monitor: { url: `http://127.0.0.1:${server.port}/api/page` } }));
+      await api.apply(tile("site", { group: "Home", monitor: { url: `http://127.0.0.1:${server.port}/api/page`, upCodes: ["200-299", 304] } }));
       await retry(async () => expect(received).toMatch(/"default\/site":\{"values":\{"up":true,"milliseconds":\d+\}\}/));
       await retry(async () => expect(await tileStatus("numbers")).toEqual(["False", "SecretNotFound", undefined]));
       await retry(async () => expect(received).toContain('"default/numbers":{"error":"Not set up'));

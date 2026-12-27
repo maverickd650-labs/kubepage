@@ -1,14 +1,19 @@
+import type { TileSpec } from "../../shared/crds.gen";
 import type { Monitor } from "../../shared/page";
 import { statusOf } from "./request";
 
 /**
- * Asks for the address and says whether something answered.
+ * Asks for the address and says whether it answered with one of the codes that count as up.
  *
- * An app that wants a sign-in is up, and so is one that turns the check away: with 400, such as a port
- * that expects HTTPS, or with 429, such as SearXNG when it keeps bots out. One that can't be reached,
- * has no such page or reports an error is down.
+ * By default that includes a sign-in, and an answer that turns the check away: 400, such as from a port
+ * that expects HTTPS, and 429, such as from SearXNG when it keeps bots out.
  */
-export async function checkAddress(url: string, timeout = 10_000): Promise<Monitor> {
+export async function checkAddress(
+  { url, upCodes = ["200-403", 429] }: NonNullable<TileSpec["monitor"]>,
+  timeout = 10_000,
+): Promise<Monitor> {
+  const ranges = upCodes.map((code) => String(code).split("-").map(Number));
+  const isUp = (status: number) => ranges.some(([first = 0, last = first]) => first <= status && status <= last);
   let start = performance.now();
   try {
     let status = await statusOf(url, "HEAD", timeout);
@@ -22,5 +27,3 @@ export async function checkAddress(url: string, timeout = 10_000): Promise<Monit
     return { up: false };
   }
 }
-
-const isUp = (status: number) => status <= 403 || status === 429;

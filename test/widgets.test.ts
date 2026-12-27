@@ -187,7 +187,7 @@ describe("a request", () => {
   it("gives up on an app that switches protocols", async () => {
     using app = await answering(101, { Connection: "Upgrade", Upgrade: "x" });
     await expect(requestWithin(2_000)(app.url)).rejects.toThrow("Can't connect");
-    expect(await checkAddress(app.url)).toEqual({ up: false });
+    expect(await checkAddress({ url: app.url })).toEqual({ up: false });
   });
   it("does not repeat an answer that is not JSON, which could hold the key", async () => {
     using app = await answering(200);
@@ -227,7 +227,7 @@ describe("an app with its own certificate", () => {
     expect(await requestWithin(2_000)(url, { insecureSkipVerify: true })).toEqual([1]);
   });
   it("counts as up for a monitor, which sends nothing secret", async () => {
-    expect(await checkAddress(url)).toMatchObject({ up: true });
+    expect(await checkAddress({ url })).toMatchObject({ up: true });
   });
 });
 
@@ -293,19 +293,23 @@ describe("a monitor", () => {
 
   it.each([[200, true], [302, true], [400, true], [401, true], [403, true], [404, false], [429, true], [503, false]])("HTTP %i", async (status, up) => {
     using site = await answering(() => status);
-    expect(await checkAddress(site.url)).toEqual({ up, milliseconds: expect.any(Number) });
+    expect(await checkAddress({ url: site.url })).toEqual({ up, milliseconds: expect.any(Number) });
+  });
+  it.each([[404, true], [200, false], [500, true], [503, true], [505, false]])("HTTP %i with codes of its own", async (status, up) => {
+    using site = await answering(() => status);
+    expect(await checkAddress({ url: site.url, upCodes: [404, "500-504"] })).toMatchObject({ up });
   });
   it("asks again for a site that does not know HEAD", async () => {
     using site = await answering((method) => (method === "HEAD" ? 405 : 200));
-    expect(await checkAddress(site.url)).toMatchObject({ up: true });
+    expect(await checkAddress({ url: site.url })).toMatchObject({ up: true });
   });
   it("reports only the time of the request that counted", async () => {
     using site = await answering((method) => (method === "HEAD" ? 405 : 200), 300);
-    const { milliseconds } = await checkAddress(site.url);
+    const { milliseconds } = await checkAddress({ url: site.url });
     expect(milliseconds).toBeLessThan(200);
   });
   it("is down when nothing is there", async () => {
-    expect(await checkAddress("http://127.0.0.1:1")).toEqual({ up: false });
+    expect(await checkAddress({ url: "http://127.0.0.1:1" })).toEqual({ up: false });
   });
 });
 

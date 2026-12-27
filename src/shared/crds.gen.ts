@@ -509,8 +509,12 @@ export interface TileSpec {
    */
   monitor?: {
     /**
-     * Counts as up if it answers with a status up to 403, or with 429. TLS certificates are not checked.
+     * The address to ask. TLS certificates are not checked.
      */
     url: string;
+    /**
+     * The HTTP status codes that count as up, such as 404 or 200-299. The default includes asking to sign in (401, 403) and turning the check away (400, 429).
+     */
+    upCodes?: (number | string)[];
   };
 }
