@@ -55,6 +55,8 @@ export function Icon({ icon, size }: { icon: string; size: number }) {
     <img
       src={url}
       alt=""
+      // Not before its tab is chosen.
+      loading="lazy"
       className="shrink-0 object-contain"
       style={box}
       onError={() => setFailed(url)}

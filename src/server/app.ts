@@ -106,7 +106,7 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
     // Browsers would otherwise keep the page for a while, and with it the scripts from before an upgrade.
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-cache");
   });
-  app.use("*", serveStatic({ root: webRoot }));
+  app.use("*", serveStatic({ root: webRoot, precompressed: true }));
   return app;
 }
 

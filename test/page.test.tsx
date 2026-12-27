@@ -236,7 +236,8 @@ describe("tabs", () => {
     group("Media", [tile("Plex")], { tab: "Fun & games" }),
     group("Tools", [tile("Grafana")], { tab: "Work" }),
   ];
-  const shown = () => ["Always", "Plex", "Grafana"].filter((name) => screen.queryByText(name));
+  // By role, which leaves out what is hidden.
+  const shown = () => screen.getAllByRole("listitem").map(({ textContent }) => textContent);
 
   it("show their own groups and those without a tab", async () => {
     show({ groups });
@@ -245,6 +246,17 @@ describe("tabs", () => {
     await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
     expect(screen.getByRole("button", { name: "Work" }).getAttribute("aria-current")).toBe("page");
     expect(window.location.hash).toBe("#Work");
+  });
+
+  it("keep a group folded while another tab shows", async () => {
+    show({ groups });
+    const heading = () => screen.getByRole("button", { name: "Media" });
+    await userEvent.click(heading());
+    await userEvent.click(screen.getByRole("button", { name: "Work" }));
+    await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
+    await userEvent.click(screen.getByRole("button", { name: "Fun & games" }));
+    await waitFor(() => expect(heading().getAttribute("aria-expanded")).toBe("false"));
+    expect(shown()).toEqual(["Always"]);
   });
 
   it.each([["#Work", "Grafana"], ["#Fun%20%26%20games", "Plex"], ["#gone", "Plex"], ["#%", "Plex"]])(
