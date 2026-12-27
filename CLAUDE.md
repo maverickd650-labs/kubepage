@@ -1,7 +1,7 @@
 # kubepage
 
 Tasks are in `.mise/config.toml`, and CI runs the same ones: `mise run lint-fix`, `typecheck`, `test`, `build`,
-`helm-lint` and `test-e2e` (needs Docker). Run the first three after changing code.
+`helm-lint` and `test-e2e` (needs Docker). Run the first three after changing code. `lint-fix` also formats it.
 
 - Fields are declared in `config/crds/*.yaml`. `src/shared/crds.gen.ts` is generated from them with
   `mise run generate`; never edit it by hand.

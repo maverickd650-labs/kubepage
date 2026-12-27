@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
 import type { TileSpec } from "../../shared/crds.gen";
 import type { WidgetValue } from "../../shared/page";
 import { type Request, WidgetError } from "./request";

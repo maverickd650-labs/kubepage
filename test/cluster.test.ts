@@ -9,6 +9,7 @@ import type { TileResource } from "../src/server/kinds";
 import { type RunningServer, startServer } from "../src/server/server";
 import { ApiServer, binaries, retry } from "./api-server";
 import { startMockApps } from "./mock-apps";
+import { textOf } from "./text-of";
 
 const apiVersion = "kubepage.maverickd650.dev/v1alpha1";
 const dashboard = (spec: object, name = "home") => ({
@@ -147,8 +148,8 @@ describe.skipIf(!binaries)("with a real API server", () => {
 
   it("pushes a change to an open browser", async () => {
     const abort = new AbortController();
-    const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
-    const reader = body!.pipeThrough(new TextDecoderStream()).getReader();
+    const response = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
+    const reader = textOf(response).getReader();
     // The version comes first, if the web page has been built.
     let first = "";
     while (!first.includes("event: page")) first += (await reader.read()).value;
@@ -209,9 +210,9 @@ describe.skipIf(!binaries)("with a real API server", () => {
     });
     let received = "";
     try {
-      const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
-      void body!.pipeThrough(new TextDecoderStream()).pipeTo(
-        new WritableStream({ write: (chunk) => void (received += chunk) }),
+      const response = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
+      void textOf(response).pipeTo(
+        new WritableStream({ write: (chunk) => { received += chunk; } }),
       ).catch(() => {});
 
       await api.apply(tile("numbers", { group: "Home", widget: widget({}) }));
@@ -248,9 +249,9 @@ describe.skipIf(!binaries)("with a real API server", () => {
     const node = { apiVersion: "v1", kind: "Node", metadata: { name: "node-1" } };
     let received = "";
     try {
-      const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
-      void body!.pipeThrough(new TextDecoderStream()).pipeTo(
-        new WritableStream({ write: (chunk) => void (received += chunk) }),
+      const response = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
+      void textOf(response).pipeTo(
+        new WritableStream({ write: (chunk) => { received += chunk; } }),
       ).catch(() => {});
 
       // Neither metrics-server nor Longhorn is there yet.

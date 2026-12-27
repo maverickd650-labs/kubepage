@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
 import http from "node:http";
 import https from "node:https";
 

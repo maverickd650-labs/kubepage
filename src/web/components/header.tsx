@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noArrayIndexKey: the order is that of the Dashboard and names can repeat, so the place is the identity
 import type { HeaderState, HeaderWidget, Page, WidgetsMessage } from "../../shared/page";
 import { Clock } from "./clock";
 import { Glyph } from "./icon";

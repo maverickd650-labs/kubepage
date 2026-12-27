@@ -1,3 +1,7 @@
+// biome-ignore-all lint/a11y/useSemanticElements: a form with the role search needs no element around it
+// biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the suggestions are a combobox's listbox, which HTML has no element for
+// biome-ignore-all lint/a11y/useFocusableInteractive: the focus stays in the combobox, and aria-activedescendant names the option
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: the combobox handles the keys
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import type { HeaderWidget } from "../../shared/page";
 

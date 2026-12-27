@@ -10,6 +10,7 @@ import { SecretStore } from "../src/server/secrets";
 import { StatusWriter } from "../src/server/status";
 import { headerReader } from "../src/server/widgets/header";
 import { requestWithin } from "../src/server/widgets/request";
+import { textOf } from "./text-of";
 
 /** Stands in for the API server where a real one can't be made to fail in the right way. */
 const kubeConfig = (api: object) => ({ makeApiClient: () => api }) as unknown as KubeConfig;
@@ -131,8 +132,7 @@ describe("the HTTP server", () => {
     const { app, onWatched, change } = start({ page: 1 });
     const connect = async () => {
       const abort = new AbortController();
-      const { body } = await app.request("/api/events", { signal: abort.signal });
-      const reader = body!.pipeThrough(new TextDecoderStream()).getReader();
+      const reader = textOf(await app.request("/api/events", { signal: abort.signal })).getReader();
       return { next: async () => (await reader.read()).value, leave: () => reader.cancel() };
     };
     const first = await connect();

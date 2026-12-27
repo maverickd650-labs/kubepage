@@ -32,12 +32,12 @@ depends = ["deps"]
 run = "npm run generate"
 
 [tasks.lint]
-description = "Run the linter"
+description = "Check the lint rules, formatting and import order"
 depends = ["deps"]
 run = "npm run lint"
 
 [tasks.lint-fix]
-description = "Run the linter and apply its safe fixes"
+description = "Format the code, sort its imports and apply the safe lint fixes"
 depends = ["deps"]
 run = "npm run lint -- --write"
 
