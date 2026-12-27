@@ -170,7 +170,7 @@ export interface DashboardSpec {
        */
       icon?: string;
       /**
-       * Letters to show in place of an icon.
+       * Letters to show when there is no icon.
        */
       abbreviation?: string;
     }[];

@@ -130,11 +130,11 @@ describe("each app", () => {
       });
 
     it("UniFi has no gateway", async () => {
-      expect(await answer("unifi", { "/health": { data: [{ subsystem: "wlan", num_user: 3 }] } })).toEqual([null, null, 0, 3]);
+      expect(await answer("unifi", { "/health": { data: [{ subsystem: "wlan", num_user: 3 }] } })).toEqual([null, null, null, 3]);
     });
     it("UniFi has lost its internet connection", async () => {
       const wan = { subsystem: "wan", status: "error", "gw_system-stats": { uptime: "60" } };
-      expect(await answer("unifi", { "/health": { data: [wan] } })).toEqual([{ seconds: 60 }, "Down", 0, 0]);
+      expect(await answer("unifi", { "/health": { data: [wan] } })).toEqual([{ seconds: 60 }, "Down", null, null]);
     });
     it("Paperless-ngx has no inbox tag", async () => {
       expect(await answer("paperlessngx", { "/statistics/": { documents_total: 5, documents_inbox: null } })).toEqual([null, 5]);

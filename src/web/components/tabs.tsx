@@ -8,7 +8,7 @@ export function useTab(tabs: string[]): [string | undefined, (tab: string) => vo
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  const current = tabs.find((tab) => tab === hash) ?? tabs[0];
+  const current = tabs.find((tab) => tab === hash) ?? tabs.find((tab) => tab.toLowerCase() === hash.toLowerCase()) ?? tabs[0];
   return [
     current,
     (tab) => {
