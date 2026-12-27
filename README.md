@@ -63,7 +63,8 @@ Numbers refresh every 30 seconds, and only while a browser has the page open. A 
 up within a minute. Keys stay on the server: the browser only gets the numbers, or a short error.
 
 Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
-address they choose, so grant that as you would grant reading the Secrets.
+address they choose, so grant that as you would grant reading the Secrets. They can also have it send requests to
+any address it can reach, inside the cluster too, and learn whether something answers.
 
 ## Monitors
 
@@ -141,6 +142,9 @@ release is still to come.
 helm install kubepage oci://ghcr.io/maverickd650-labs/charts/kubepage \
   --namespace default --set 'secretNamespaces={default}'
 ```
+
+kubepage has no login: whoever can reach it sees the page. Put it behind a gateway that asks for one if that
+matters.
 
 The page appears once there is a Dashboard named `home` in the same namespace. The chart gives kubepage the
 permissions listed [below](#permissions). List each namespace that has app widgets under `secretNamespaces`:

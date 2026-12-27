@@ -76,7 +76,12 @@ describe("weather", () => {
   it("keeps the coordinates from the browser", () => {
     const weather = { latitude: -33.9, longitude: 18.4, label: "Town" };
     const page = buildPage({ metadata: { name: "home" }, spec: { header: [{ weather }, { search: {} }] } }, []);
-    expect(page.header).toEqual([{ weather: { label: "Town" } }, { search: {} }]);
+    expect(page.header).toEqual([{ weather: { label: "Town" } }, { search: { suggestions: false } }]);
+  });
+  it("keeps the address of the suggestions from the browser", () => {
+    const search = { suggestionsUrl: "http://search.internal/?key=secret&q=", newTab: true };
+    const page = buildPage({ metadata: { name: "home" }, spec: { header: [{ search }] } }, []);
+    expect(page.header).toEqual([{ search: { suggestions: true, newTab: true } }]);
   });
 
   it("has words for a code it does not know", () => {

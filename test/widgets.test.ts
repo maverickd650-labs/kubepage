@@ -1,11 +1,14 @@
+import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { WebSocketServer } from "ws";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
+import { callTrueNas } from "../src/server/widgets/truenas";
 import { resolveWidget } from "../src/server/widgets/resolve";
 import type { TileSpec } from "../src/shared/crds.gen";
 import { mockApps, startMockApps } from "./mock-apps";
@@ -107,10 +110,24 @@ describe("each app", () => {
   );
 });
 
+describe("TrueNAS", () => {
+  it.each(["null", "[]", "1", "no JSON"])("can answer %s without stopping the server", async (text) => {
+    const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+    await once(server, "listening");
+    server.on("connection", (socket) => {
+      socket.send(text);
+      setTimeout(() => socket.close(), 50);
+    });
+    const url = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await expect(callTrueNas(url, "key", ["system.info"])).rejects.toThrow(/^(not JSON|The connection was closed)$/);
+    server.close();
+  });
+});
+
 describe("a request", () => {
-  const answering = async (status: number, headers: Record<string, string> = {}, wait = 0) => {
+  const answering = async (status: number, headers: Record<string, string> = {}, wait = 0, body = "<html>") => {
     const server = createServer((_, response) => {
-      setTimeout(() => response.writeHead(status, headers).end("<html>"), wait).unref();
+      setTimeout(() => response.writeHead(status, headers).end(body), wait).unref();
     }).listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -134,6 +151,19 @@ describe("a request", () => {
   it("gives up on an app that does not answer", async () => {
     using app = await answering(200, {}, 5_000);
     await expect(requestWithin(200)(app.url)).rejects.toThrow("No answer within 0.2 seconds");
+  });
+  it("gives up on an app that switches protocols", async () => {
+    using app = await answering(101, { Connection: "Upgrade", Upgrade: "x" });
+    await expect(requestWithin(2_000)(app.url)).rejects.toThrow("Can't connect");
+    expect(await checkAddress(app.url)).toEqual({ up: false });
+  });
+  it("does not repeat an answer that is not JSON, which could hold the key", async () => {
+    using app = await answering(200);
+    await expect(requestWithin(2_000)(app.url)).rejects.toThrow(/^not JSON$/);
+  });
+  it("does not read an answer that is too large", async () => {
+    using app = await answering(200, {}, 0, `[${"{},".repeat(400_000)}{}]`);
+    await expect(requestWithin(2_000)(app.url)).rejects.toThrow();
   });
   it("reports an app that is not there", async () => {
     await expect(requestWithin(2_000)("http://127.0.0.1:1")).rejects.toThrow("Can't connect");
@@ -175,6 +205,15 @@ describe("search suggestions", () => {
     expect(ask).not.toHaveBeenCalled();
     expect(await suggest(url, "a", () => ask as Request)).toEqual([]);
   });
+  it("are not asked for by any number of visitors at once", async () => {
+    const ask = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return ["a", ["a b"]];
+    });
+    await Promise.all(Array.from({ length: 50 }, () => suggest(url, "a", () => ask as Request)));
+    expect(ask).toHaveBeenCalledTimes(10);
+    expect(await suggest(url, "a", () => ask as Request)).toEqual(["a b"]);
+  });
 });
 
 describe("the Secret", () => {
@@ -188,6 +227,10 @@ describe("the Secret", () => {
       reason: "SecretKeyNotFound",
       message: "Secret app has no value under the key token.",
     });
+  });
+  it.each(["constructor", "__proto__", "toString"])("is not searched for what every object has, such as %s", (key) => {
+    const widget = { mealie: { ...mealie, apiKeySecretRef: { name: "app", key } } };
+    expect(resolve(widget, { data: { other: "x" } })?.problem?.reason).toBe("SecretKeyNotFound");
   });
   it("is not needed where it is optional", () => {
     expect(resolve({ stash: { url: "http://stash" } }, undefined)?.read).toBeDefined();

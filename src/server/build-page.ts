@@ -44,9 +44,12 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
     theme: spec.theme ?? "auto",
     color: spec.color ?? "slate",
     headerStyle: spec.headerStyle ?? "underlined",
-    header: (spec.header ?? []).map(({ weather, ...widget }) =>
-      weather ? { weather: { label: weather.label, units: weather.units } } : widget,
-    ),
+    header: (spec.header ?? []).map(({ weather, search, ...widget }) => {
+      if (weather) return { weather: { label: weather.label, units: weather.units } };
+      if (!search) return widget;
+      const { suggestionsUrl, ...options } = search;
+      return { search: { ...options, suggestions: suggestionsUrl !== undefined } };
+    }),
     groups: [...groups.values()].filter(
       (group) => !parents.get(group.name) && (group.tiles.length > 0 || group.groups.length > 0),
     ),

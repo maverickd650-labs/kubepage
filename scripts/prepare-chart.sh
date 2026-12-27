@@ -5,6 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../chart"
 
 [[ "${1:-}" == --offline ]] || helm dependency build .
+# Checked here because helm trusts whatever the registry has under the version in Chart.yaml. After changing
+# that version, put the sha256 of the new charts/common-*.tgz here.
+echo "f997b3af4b25bf3139f4c62f1ff26fe6577e6bf9517091a44d0e321934248b9a  $(echo charts/common-*.tgz)" |
+  shasum -a 256 --check --quiet
 tar -xzOf charts/common-*.tgz common/values.schema.json | jq '
   del(."$id")
   | .properties.common = { type: "object" }
