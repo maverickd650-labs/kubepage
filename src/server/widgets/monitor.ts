@@ -4,7 +4,8 @@ import { statusOf } from "./request";
 /**
  * Asks for the address and says whether something answered.
  *
- * A page that wants a sign-in is up. One that can't be reached or reports an error is down.
+ * An app that wants a sign-in is up, and so is one that refuses the request itself (400), such as a
+ * port that expects HTTPS. One that can't be reached, has no such page or reports an error is down.
  */
 export async function checkAddress(url: string, timeout = 10_000): Promise<Monitor> {
   let start = performance.now();
@@ -21,4 +22,4 @@ export async function checkAddress(url: string, timeout = 10_000): Promise<Monit
   }
 }
 
-const isUp = (status: number) => status < 400 || status === 401 || status === 403;
+const isUp = (status: number) => status <= 403;

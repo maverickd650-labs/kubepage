@@ -81,8 +81,8 @@ spec:
     url: https://nas.example.com
 ```
 
-It is asked every 30 seconds while a page is open. Anything but an error counts as up, and so does being
-asked to sign in. Certificates are not checked, and nothing secret is sent.
+It is asked every 30 seconds while a page is open. Any answer up to 403 counts as up, so also being
+asked to sign in, and 404 or a server error as down. Certificates are not checked, and nothing secret is sent.
 
 ## Layout
 
