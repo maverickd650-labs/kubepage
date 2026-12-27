@@ -110,6 +110,7 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
       const all = await request(at(url, "/api/settings/sources"), bearer(key));
       if (source !== undefined && !Object.hasOwn(all, source)) throw new WidgetError("The key can't see that source");
       const sources: any[] = source === undefined ? Object.values(all) : [all[source]];
+      if (sources.length === 0) throw new WidgetError("The key can't see any source");
       // "used" would be the size of the indexed files, not of everything on the disk.
       const used = sum(sources.map(({ usedAlt }) => usedAlt));
       const total = sum(sources.map(({ total }) => total));
