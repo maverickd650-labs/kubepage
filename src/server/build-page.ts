@@ -77,6 +77,7 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
     background: spec.background && { image: spec.background.image, opacity: spec.background.opacity ?? 100 },
     fullWidth: spec.fullWidth ?? false,
     equalHeights: spec.equalHeights ?? false,
+    quickLaunch: spec.quickLaunch ?? true,
   };
 }
 

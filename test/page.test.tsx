@@ -49,7 +49,7 @@ const sendPage = (page: Partial<Page>) =>
     dashboard: { namespace: "default", name: "home" },
     page: {
       title: "Home", theme: "auto", color: "slate", headerStyle: "underlined", header: [], groups: [], bookmarks: [],
-      fullWidth: false, equalHeights: false, ...page,
+      fullWidth: false, equalHeights: false, quickLaunch: false, ...page,
     },
   });
 const sendWidgets = (widgets: Partial<WidgetsMessage>) => send("widgets", { tiles: {}, header: {}, monitors: {}, ...widgets });
@@ -416,5 +416,92 @@ describe("the search box", () => {
     await waitFor(() => expect(ask).toHaveBeenCalled());
     await userEvent.type(screen.getByRole("combobox"), "{Enter}");
     expect(assign).toHaveBeenCalledWith("https://duckduckgo.com/?q=x");
+  });
+});
+
+describe("quick launch", () => {
+  const media = group("Media", [
+    tile("Paperless", { href: "https://paper.example.com", description: "Documents" }),
+    tile("Plex", { href: "https://plex.example.com", description: "Films and shows" }),
+    tile("Router"),
+  ], { tab: "Home" });
+  const tools = group("Tools", [], {
+    tab: "Work",
+    groups: [group("Inner", [tile("Grafana", { href: "https://grafana.example.com" })])],
+    links: [{ name: "GitHub", href: "https://github.com" }],
+  });
+  const bookmarks = [{ group: "Read", links: [{ name: "Kubernetes docs", href: "https://kubernetes.io/docs", abbreviation: "K8" }] }];
+
+  const start = async (page: Partial<Page> = {}) => {
+    // What cmdk uses and jsdom lacks.
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} });
+    Element.prototype.scrollIntoView ??= () => {};
+    const assign = vi.fn();
+    show({ groups: [media, tools], bookmarks, quickLaunch: true, ...page });
+    vi.stubGlobal("location", { assign, hash: "" });
+    // It is loaded apart from the page, and shows nothing until it opens.
+    await act(() => vi.dynamicImportSettled());
+    return assign;
+  };
+  const input = () => screen.queryByRole<HTMLInputElement>("combobox", { name: "Quick launch" });
+  const options = () => screen.queryAllByRole("option").map(({ textContent }) => textContent);
+
+  it("opens the best match for what is typed anywhere on the page", async () => {
+    const assign = await start();
+    expect(input()).toBeNull();
+    await userEvent.keyboard("ple");
+    expect(input()?.value).toBe("ple");
+    expect(options()).toEqual(["PlexFilms and showsApp", "PaperlessDocumentsApp"]);
+    await userEvent.keyboard("{Enter}");
+    expect(assign.mock.calls).toEqual([["https://plex.example.com"]]);
+    expect(input()).toBeNull();
+  });
+
+  it("opens with Ctrl+K and lists what has an address, on every tab", async () => {
+    const assign = await start();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(options()).toEqual([
+      "PaperlessDocumentsApp", "PlexFilms and showsApp", "GrafanaApp", "GIGitHubBookmark", "K8Kubernetes docsBookmark",
+    ]);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    expect(assign).toHaveBeenCalledWith("https://grafana.example.com");
+  });
+
+  it("finds descriptions too, and says when there is nothing", async () => {
+    await start();
+    await userEvent.keyboard("shows");
+    expect(options()).toEqual(["PlexFilms and showsApp"]);
+    await userEvent.keyboard("xyz");
+    expect(options()).toEqual([]);
+    screen.getByText("Nothing found");
+  });
+
+  it("starts again after Escape", async () => {
+    await start();
+    await userEvent.keyboard("ple{Escape}");
+    expect(input()).toBeNull();
+    await userEvent.keyboard("g");
+    expect(input()?.value).toBe("g");
+  });
+
+  it("searches the web last, the way the search box does", async () => {
+    const assign = await start({ header: [{ search: { suggestions: false } }] });
+    await userEvent.keyboard("ple");
+    expect(options().at(-1)).toBe("DuckDuckGo searchSearch");
+    await userEvent.keyboard(" jobs{Enter}");
+    expect(assign).toHaveBeenCalledWith("https://duckduckgo.com/?q=ple%20jobs");
+  });
+
+  it("leaves shortcuts, the space bar and typing in the search box alone", async () => {
+    await start({ header: [{ search: { suggestions: false } }] });
+    await userEvent.keyboard("{Control>}a{/Control}{Alt>}a{/Alt} {ArrowDown}");
+    await userEvent.type(screen.getByRole("searchbox"), "ple");
+    expect(input()).toBeNull();
+  });
+
+  it("can be turned off", async () => {
+    await start({ quickLaunch: false });
+    await userEvent.keyboard("ple{Control>}k{/Control}");
+    expect(input()).toBeNull();
   });
 });

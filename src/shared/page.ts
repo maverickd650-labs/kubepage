@@ -13,6 +13,7 @@ export interface Page {
   background?: { image: string; opacity: number };
   fullWidth: boolean;
   equalHeights: boolean;
+  quickLaunch: boolean;
 }
 
 type HeaderSpec = NonNullable<DashboardSpec["header"]>[number];

@@ -55,6 +55,10 @@ export interface DashboardSpec {
    */
   equalHeights?: boolean;
   /**
+   * Typing anywhere on the page, or Ctrl+K, finds a tile or bookmark to open. It can also search the web, if the header has a search box.
+   */
+  quickLaunch?: boolean;
+  /**
    * Widgets along the top of the page, left to right.
    *
    * Items: Set exactly one widget.
