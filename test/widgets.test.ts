@@ -291,7 +291,7 @@ describe("a monitor", () => {
     return { url, [Symbol.dispose]: () => void server.close() };
   };
 
-  it.each([[200, true], [302, true], [400, true], [401, true], [403, true], [404, false], [503, false]])("HTTP %i", async (status, up) => {
+  it.each([[200, true], [302, true], [400, true], [401, true], [403, true], [404, false], [429, true], [503, false]])("HTTP %i", async (status, up) => {
     using site = await answering(() => status);
     expect(await checkAddress(site.url)).toEqual({ up, milliseconds: expect.any(Number) });
   });

@@ -533,7 +533,7 @@ spec:
                   properties:
                     url:
                       description: >-
-                        Counts as up if it answers with a status up to 403, so also when it asks to sign in.
+                        Counts as up if it answers with a status up to 403, or with 429.
                         TLS certificates are not checked.
                       type: string
                       pattern: ^https?://

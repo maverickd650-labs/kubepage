@@ -509,7 +509,7 @@ export interface TileSpec {
    */
   monitor?: {
     /**
-     * Counts as up if it answers with a status up to 403, so also when it asks to sign in. TLS certificates are not checked.
+     * Counts as up if it answers with a status up to 403, or with 429. TLS certificates are not checked.
      */
     url: string;
   };
