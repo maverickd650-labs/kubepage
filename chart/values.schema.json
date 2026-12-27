@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": { "type": "object" },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "repository": { "type": "string", "minLength": 1 }, "tag": { "type": "string" } }
+    },
+    "imagePullSecrets": { "$ref": "#/definitions/names" },
+    "replicas": { "type": "integer", "minimum": 0 },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string", "minLength": 1 }, "namespace": { "type": "string" } }
+    },
+    "tileNamespaces": { "$ref": "#/definitions/names" },
+    "secretNamespaces": { "$ref": "#/definitions/names" },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "httpRoutes": { "type": "boolean" },
+        "pods": { "type": "boolean" },
+        "nodes": { "type": "boolean" }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "hostnames": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "parentRefs": { "type": "array", "items": { "type": "object", "required": ["name"] } }
+      },
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": { "properties": { "parentRefs": { "minItems": 1 } } }
+    },
+    "resources": { "type": "object" },
+    "podAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
+    "nodeSelector": { "type": "object", "additionalProperties": { "type": "string" } },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" }
+  },
+  "definitions": {
+    "names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+  }
+}

@@ -1,0 +1,48 @@
+image:
+  repository: ghcr.io/maverickd650-labs/kubepage
+  # The chart's own version if empty. May have a digest, as in 1.0.0@sha256:…
+  tag: ""
+# Names of Secrets that can pull the image.
+imagePullSecrets: []
+
+replicas: 1
+
+dashboard:
+  name: home
+  # The release's namespace if empty.
+  namespace: ""
+
+# Where to read Tiles from. Empty means every namespace.
+tileNamespaces: []
+
+# Namespaces whose Secrets kubepage may read, for the keys of app widgets. They have to exist.
+# It may read every Secret in them.
+secretNamespaces: []
+
+# What else it may read. Without one of these, the page only lacks what depends on it.
+permissions:
+  httpRoutes: true # links from routeRef
+  pods: true # pod status from podLabels
+  nodes: true # the cluster and longhorn header widgets
+
+service:
+  port: 3000
+
+# An HTTPRoute to reach the page.
+route:
+  enabled: false
+  hostnames: []
+  # As in the HTTPRoute, for example [{name: internal, namespace: network}]
+  parentRefs: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
