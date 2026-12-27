@@ -26,7 +26,10 @@ export interface ResolvedTile {
   pending?: boolean;
 }
 
-export function resolveTile(resource: TileResource, cluster: Cluster): ResolvedTile {
+export function resolveTile(
+  resource: TileResource,
+  cluster: Cluster,
+): ResolvedTile {
   const { href, problem } = resolveLink(resource, cluster.routes);
   const widget = resolveWidget(resource, cluster.readSecret);
   return {
@@ -46,20 +49,45 @@ function resolveLink(
   if (!spec.routeRef) return { href: spec.href };
   const { name, path = "/", scheme = "https" } = spec.routeRef;
   if (!routes) {
-    return { problem: { reason: "RoutesUnavailable", message: "HTTPRoutes can't be read. Check the Gateway API is installed and kubepage may list them." } };
+    return {
+      problem: {
+        reason: "RoutesUnavailable",
+        message:
+          "HTTPRoutes can't be read. Check the Gateway API is installed and kubepage may list them.",
+      },
+    };
   }
-  const route = routes.find((route) => route.metadata?.name === name && route.metadata.namespace === metadata?.namespace);
+  const route = routes.find(
+    (route) =>
+      route.metadata?.name === name &&
+      route.metadata.namespace === metadata?.namespace,
+  );
   if (!route) {
-    return { problem: { reason: "RouteNotFound", message: `There is no HTTPRoute named ${name} in this namespace.` } };
+    return {
+      problem: {
+        reason: "RouteNotFound",
+        message: `There is no HTTPRoute named ${name} in this namespace.`,
+      },
+    };
   }
-  const hostname = route.spec?.hostnames?.find((hostname) => !hostname.startsWith("*"));
+  const hostname = route.spec?.hostnames?.find(
+    (hostname) => !hostname.startsWith("*"),
+  );
   if (!hostname) {
-    return { problem: { reason: "RouteHasNoHostname", message: `HTTPRoute ${name} has no exact hostname to link to. Set href instead.` } };
+    return {
+      problem: {
+        reason: "RouteHasNoHostname",
+        message: `HTTPRoute ${name} has no exact hostname to link to. Set href instead.`,
+      },
+    };
   }
   return { href: `${scheme}://${hostname}${path}` };
 }
 
-function podStatus({ metadata, spec }: TileResource, pods: Pod[] | undefined): PodStatus | undefined {
+function podStatus(
+  { metadata, spec }: TileResource,
+  pods: Pod[] | undefined,
+): PodStatus | undefined {
   if (!spec.podLabels || !pods) return undefined;
   const wanted = Object.entries(spec.podLabels);
   const labelled = pods.filter(
@@ -74,7 +102,9 @@ function podStatus({ metadata, spec }: TileResource, pods: Pod[] | undefined): P
   const matching = current.length > 0 ? current : labelled;
   if (matching.length === 0) return "not found";
   const ready = matching.filter((pod) =>
-    pod.status?.conditions?.some(({ type, status }) => type === "Ready" && status === "True"),
+    pod.status?.conditions?.some(
+      ({ type, status }) => type === "Ready" && status === "True",
+    ),
   );
   if (ready.length === matching.length) return "running";
   return ready.length > 0 ? "partial" : "down";

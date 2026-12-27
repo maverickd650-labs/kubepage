@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import type { PageMessage, WidgetsMessage } from "../shared/page";
 
 /** The current page and its widgets' numbers, kept up to date by the server while someone can see them. */
-export function usePage(): { message: PageMessage | undefined; widgets: WidgetsMessage } {
+export function usePage(): {
+  message: PageMessage | undefined;
+  widgets: WidgetsMessage;
+} {
   const [message, setMessage] = useState<PageMessage>();
-  const [widgets, setWidgets] = useState<WidgetsMessage>({ tiles: {}, header: {}, monitors: {} });
+  const [widgets, setWidgets] = useState<WidgetsMessage>({
+    tiles: {},
+    header: {},
+    monitors: {},
+  });
 
   useEffect(() => {
     let source: EventSource | undefined;
@@ -18,11 +25,16 @@ export function usePage(): { message: PageMessage | undefined; widgets: WidgetsM
         if (version && version !== event.data) window.location.reload();
         version = event.data;
       });
-      opened.addEventListener("page", (event) => setMessage(JSON.parse(event.data)));
-      opened.addEventListener("widgets", (event) => setWidgets(JSON.parse(event.data)));
+      opened.addEventListener("page", (event) =>
+        setMessage(JSON.parse(event.data)),
+      );
+      opened.addEventListener("widgets", (event) =>
+        setWidgets(JSON.parse(event.data)),
+      );
       opened.onerror = () => {
         // The browser reconnects by itself after a dropped connection, but gives up on an HTTP error.
-        if (opened.readyState === EventSource.CLOSED) retry = setTimeout(connect, 5_000);
+        if (opened.readyState === EventSource.CLOSED)
+          retry = setTimeout(connect, 5_000);
       };
     };
     const disconnect = () => {

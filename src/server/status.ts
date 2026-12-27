@@ -1,5 +1,16 @@
-import { CustomObjectsApi, type KubeConfig, PatchStrategy, setHeaderOptions } from "@kubernetes/client-node";
-import { type DashboardResource, type Status, type TileResource, group, version } from "./kinds";
+import {
+  CustomObjectsApi,
+  type KubeConfig,
+  PatchStrategy,
+  setHeaderOptions,
+} from "@kubernetes/client-node";
+import {
+  type DashboardResource,
+  group,
+  type Status,
+  type TileResource,
+  version,
+} from "./kinds";
 import { log } from "./log";
 import type { Problem, ResolvedTile } from "./resolve-tile";
 import { describeError } from "./resources";
@@ -28,7 +39,10 @@ export class StatusWriter {
     this.#api = kubeConfig.makeApiClient(CustomObjectsApi);
   }
 
-  update(dashboard: DashboardResource | undefined, tiles: ResolvedTile[]): void {
+  update(
+    dashboard: DashboardResource | undefined,
+    tiles: ResolvedTile[],
+  ): void {
     if (dashboard) this.#write("dashboards", dashboard, {});
     for (const { resource, href, problem, pending } of tiles) {
       if (!pending) this.#write("tiles", resource, { href, problem });
@@ -40,7 +54,11 @@ export class StatusWriter {
     clearTimeout(this.#timer);
   }
 
-  #write(plural: string, resource: DashboardResource | TileResource, result: { href?: string; problem?: Problem }): void {
+  #write(
+    plural: string,
+    resource: DashboardResource | TileResource,
+    result: { href?: string; problem?: Problem },
+  ): void {
     const status = nextStatus(resource, result, new Date());
     if (!status || this.#stopped) return;
     const key = resource.metadata?.uid ?? "";
@@ -51,13 +69,21 @@ export class StatusWriter {
       this.#tryAgainIn(minInterval);
       return;
     }
-    for (const [other, time] of this.#lastWrite) if (now - time > minInterval) this.#lastWrite.delete(other);
+    for (const [other, time] of this.#lastWrite)
+      if (now - time > minInterval) this.#lastWrite.delete(other);
     this.#lastWrite.set(key, now);
 
     const { name = "", namespace = "" } = resource.metadata ?? {};
     this.#api
       .patchNamespacedCustomObjectStatus(
-        { group, version, namespace, plural, name, body: { status: { ...status, href: status.href ?? null } } },
+        {
+          group,
+          version,
+          namespace,
+          plural,
+          name,
+          body: { status: { ...status, href: status.href ?? null } },
+        },
         setHeaderOptions("Content-Type", PatchStrategy.MergePatch),
       )
       .then(() => {
@@ -68,7 +94,10 @@ export class StatusWriter {
         if (error?.code === 404 || this.#stopped) return;
         if (!this.#failing) {
           const resource = `${plural}/${namespace}/${name}`;
-          log("warn", "Can't write status, will keep trying", { resource, error: describeError(error) });
+          log("warn", "Can't write status, will keep trying", {
+            resource,
+            error: describeError(error),
+          });
         }
         this.#failing = true;
         this.#tryAgainIn(retryDelay);
@@ -92,7 +121,10 @@ export function nextStatus(
   const generation = metadata?.generation;
   const previous = current?.conditions?.find(({ type }) => type === "Ready");
   const status = problem ? "False" : "True";
-  const { reason, message } = problem ?? { reason: "Shown", message: "Shown on the page." };
+  const { reason, message } = problem ?? {
+    reason: "Shown",
+    message: "Shown on the page.",
+  };
   if (
     previous?.status === status &&
     previous.reason === reason &&
@@ -103,10 +135,22 @@ export function nextStatus(
   ) {
     return undefined;
   }
-  const lastTransitionTime = previous?.status === status ? previous.lastTransitionTime : now.toISOString();
+  const lastTransitionTime =
+    previous?.status === status
+      ? previous.lastTransitionTime
+      : now.toISOString();
   return {
     href,
     observedGeneration: generation,
-    conditions: [{ type: "Ready", status, reason, message, lastTransitionTime, observedGeneration: generation }],
+    conditions: [
+      {
+        type: "Ready",
+        status,
+        reason,
+        message,
+        lastTransitionTime,
+        observedGeneration: generation,
+      },
+    ],
   };
 }

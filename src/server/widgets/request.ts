@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
 import http from "node:http";
 import https from "node:https";
 
@@ -25,7 +26,10 @@ export function requestWithin(timeout: number): Request {
     try {
       answer = await send(url, options, signal);
     } catch (error) {
-      if (signal.aborted) throw new WidgetError(`No answer within ${timeout / 1000} seconds`, { cause: error });
+      if (signal.aborted)
+        throw new WidgetError(`No answer within ${timeout / 1000} seconds`, {
+          cause: error,
+        });
       throw error;
     }
     try {
@@ -38,7 +42,11 @@ export function requestWithin(timeout: number): Request {
 }
 
 // Not fetch(), which can't accept a self-signed certificate and would follow redirects with the key attached.
-function send(url: string, { headers, body, insecureSkipVerify }: RequestOptions, signal: AbortSignal): Promise<string> {
+function send(
+  url: string,
+  { headers, body, insecureSkipVerify }: RequestOptions,
+  signal: AbortSignal,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const secure = url.startsWith("https:");
@@ -48,7 +56,10 @@ function send(url: string, { headers, body, insecureSkipVerify }: RequestOptions
         method: payload ? "POST" : "GET",
         headers: {
           Accept: "application/json",
-          ...(payload && { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) }),
+          ...(payload && {
+            "Content-Type": "application/json",
+            "Content-Length": Buffer.byteLength(payload),
+          }),
           ...headers,
         },
         signal,
@@ -71,31 +82,52 @@ function send(url: string, { headers, body, insecureSkipVerify }: RequestOptions
             response.destroy();
           }
         });
-        response.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+        response.on("end", () =>
+          resolve(Buffer.concat(chunks).toString("utf8")),
+        );
         response.on("error", reject);
       },
     );
-    request.on("error", (error) => reject(new WidgetError(connectionProblem(error), { cause: error })));
+    request.on("error", (error) =>
+      reject(new WidgetError(connectionProblem(error), { cause: error })),
+    );
     // For an answer that switches protocols, which gives neither a response nor an error.
-    request.on("close", () => reject(new WidgetError("Can't connect", { cause: new Error("closed without an answer") })));
+    request.on("close", () =>
+      reject(
+        new WidgetError("Can't connect", {
+          cause: new Error("closed without an answer"),
+        }),
+      ),
+    );
     request.end(payload);
   });
 }
 
 function statusProblem(status: number): string | undefined {
   if (status >= 200 && status < 300) return undefined;
-  if (status >= 300 && status < 400) return "Redirected elsewhere, check the url";
-  if (status === 401 || status === 403) return "The key or password was refused";
+  if (status >= 300 && status < 400)
+    return "Redirected elsewhere, check the url";
+  if (status === 401 || status === 403)
+    return "The key or password was refused";
   return `HTTP ${status}`;
 }
 
-/** Asks for an address without reading the answer, and accepts any certificate because nothing secret is sent. */
-export function statusOf(url: string, method: "HEAD" | "GET", timeout: number): Promise<number> {
+/** Asks for an address without reading the answer. */
+export function statusOf(
+  url: string,
+  method: "HEAD" | "GET",
+  timeout: number,
+  insecureSkipVerify = false,
+): Promise<number> {
   return new Promise((resolve, reject) => {
     const secure = url.startsWith("https:");
     const request = (secure ? https : http).request(
       url,
-      { method, signal: AbortSignal.timeout(timeout), ...(secure && { rejectUnauthorized: false }) },
+      {
+        method,
+        signal: AbortSignal.timeout(timeout),
+        ...(secure && { rejectUnauthorized: !insecureSkipVerify }),
+      },
       (response) => {
         resolve(response.statusCode ?? 0);
         response.destroy();
@@ -107,7 +139,12 @@ export function statusOf(url: string, method: "HEAD" | "GET", timeout: number): 
   });
 }
 
-export function connectionProblem(error: Error & { code?: string }): string {
-  if (/CERT|SELF_SIGNED|UNABLE_TO|ERR_TLS/.test(error.code ?? "")) return "The TLS certificate is not trusted";
+/** Whether a connection failed because of the TLS certificate, such as one that is self-signed or has expired. */
+export function isUntrusted(error: Error & { code?: string }): boolean {
+  return /CERT|SELF_SIGNED|UNABLE_TO|ERR_TLS/.test(error.code ?? "");
+}
+
+export function connectionProblem(error: Error): string {
+  if (isUntrusted(error)) return "The TLS certificate is not trusted";
   return "Can't connect";
 }

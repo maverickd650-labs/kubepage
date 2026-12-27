@@ -1,40 +1,14 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!chart/templates", "!src/shared/crds.gen.ts", "!**/*.css", "!**/*.svg"] },
-  "formatter": { "enabled": false },
-  "assist": { "enabled": false },
-  "linter": { "rules": { "preset": "recommended" } },
-  "overrides": [
-    {
-      "includes": ["src/server/widgets/**"],
-      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
-    },
-    {
-      "includes": ["src/web/components/header.tsx"],
-      "linter": { "rules": { "suspicious": { "noArrayIndexKey": "off" } } }
-    },
-    {
-      "includes": ["src/web/components/search.tsx"],
-      "linter": {
-        "rules": {
-          "a11y": {
-            "noNoninteractiveElementToInteractiveRole": "off",
-            "useFocusableInteractive": "off",
-            "useKeyWithClickEvents": "off",
-            "useSemanticElements": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["test/**"],
-      "linter": {
-        "rules": {
-          "style": { "noNonNullAssertion": "off" },
-          "suspicious": { "noAssignInExpressions": "off" }
-        }
-      }
-    }
-  ]
+  "files": {
+    "includes": [
+      "**",
+      "!chart/templates",
+      "!CHANGELOG.md",
+      "!src/shared/crds.gen.ts"
+    ]
+  },
+  "formatter": { "useEditorconfig": true },
+  "css": { "parser": { "tailwindDirectives": true } }
 }

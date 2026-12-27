@@ -11,13 +11,18 @@ const precompress = (): Plugin => ({
   name: "precompress",
   apply: "build",
   async writeBundle({ dir = "" }, bundle) {
-    const files = Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name));
+    const files = Object.keys(bundle).filter((name) =>
+      /\.(js|css)$/.test(name),
+    );
     await Promise.all(
       files.map(async (name) => {
         const path = join(dir, name);
         const content = await readFile(path);
         await writeFile(`${path}.br`, await promisify(brotliCompress)(content));
-        await writeFile(`${path}.gz`, await promisify(gzip)(content, { level: 9 }));
+        await writeFile(
+          `${path}.gz`,
+          await promisify(gzip)(content, { level: 9 }),
+        );
       }),
     );
   },

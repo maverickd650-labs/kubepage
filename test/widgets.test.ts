@@ -5,15 +5,23 @@ import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { WebSocketServer } from "ws";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
-import { callTrueNas } from "../src/server/widgets/truenas";
 import { resolveWidget } from "../src/server/widgets/resolve";
+import { callTrueNas } from "../src/server/widgets/truenas";
 import type { TileSpec } from "../src/shared/crds.gen";
 import { mockApps, startMockApps } from "./mock-apps";
 
@@ -23,15 +31,29 @@ beforeAll(async () => {
 });
 afterAll(() => void mock.server.close());
 
-const cloudflare = "https://api.cloudflare.com";
+const cloudflare = "https://api.cloudflare.com/";
 const request: Request = (url, options) =>
-  requestWithin(2_000)(url.startsWith(cloudflare) ? url.replace(cloudflare, `${mock.url}/cloudflared`) : url, options);
+  requestWithin(2_000)(
+    url.startsWith(cloudflare)
+      ? url.replace(cloudflare, `${mock.url}/cloudflared/`)
+      : url,
+    options,
+  );
 
 type Widget = NonNullable<TileSpec["widget"]>;
 const resolve = (widget: Widget, secret: Secret | undefined) =>
-  resolveWidget({ metadata: { name: "app", namespace: "apps" }, spec: { group: "A", widget } }, () => secret);
+  resolveWidget(
+    {
+      metadata: { name: "app", namespace: "apps" },
+      spec: { group: "A", widget },
+    },
+    () => secret,
+  );
 const apiKeySecretRef = { name: "app", key: "token" };
-const tunnel = { accountId: "0123456789abcdef0123456789abcdef", tunnelId: "01234567-89ab-cdef-0123-456789abcdef" };
+const tunnel = {
+  accountId: "0123456789abcdef0123456789abcdef",
+  tunnelId: "01234567-89ab-cdef-0123-456789abcdef",
+};
 
 const all = (url: string): Required<Widget> => ({
   mealie: { url: `${url}/mealie/`, apiKeySecretRef },
@@ -59,11 +81,18 @@ const all = (url: string): Required<Widget> => ({
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
-  data: name === "grafana" ? { username: "admin", password: "grafana-password\n" } : { token: `${name}-key\n` },
+  data:
+    name === "grafana"
+      ? { username: "admin", password: "grafana-password\n" }
+      : { token: `${name}-key\n` },
 });
 
 describe("each app", () => {
-  const read = (name: keyof Widget, options: object = {}, secret = secretFor(name)) => {
+  const read = (
+    name: keyof Widget,
+    options: object = {},
+    secret = secretFor(name),
+  ) => {
     const widget = { [name]: { ...all(mock.url)[name], ...options } } as Widget;
     return resolve(widget, secret)?.read?.(request);
   };
@@ -85,7 +114,9 @@ describe("each app", () => {
     ["prometheusQuery", [148, { percent: 12.34 }, { bytes: 3e12 }, null]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
-    expect(resolve({ [name]: all("http://x")[name] }, secretFor(name))?.labels).toHaveLength(values.length);
+    expect(
+      resolve({ [name]: all("http://x")[name] }, secretFor(name))?.labels,
+    ).toHaveLength(values.length);
   });
 
   it("covers every widget a Tile can have", () => {
@@ -93,75 +124,145 @@ describe("each app", () => {
   });
 
   it("follows the optional settings", async () => {
-    expect(await read("grafana", { alertmanager: "alertmanager" })).toEqual([57, 4, 23, 2]);
-    expect(await read("filebrowser", { source: "documents" })).toEqual([{ bytes: 1e12 }, { bytes: 1e12 }, { bytes: 2e12 }]);
-    const show = ["sceneDuration", "scenes", "sceneSize"];
-    expect(await read("stash", { show })).toEqual([{ seconds: 3_100_000 }, 2100, { bytes: 4.2e12 }]);
-    expect(resolve({ stash: { url: "http://x", show } } as Widget, undefined)?.labels).toEqual([
-      "Scenes duration", "Scenes", "Scenes size",
+    expect(await read("grafana", { alertmanager: "alertmanager" })).toEqual([
+      57, 4, 23, 2,
     ]);
-    await expect(read("filebrowser", { source: "other" })).rejects.toThrow("The key can't see that source");
+    expect(await read("filebrowser", { source: "documents" })).toEqual([
+      { bytes: 1e12 },
+      { bytes: 1e12 },
+      { bytes: 2e12 },
+    ]);
+    const show = ["sceneDuration", "scenes", "sceneSize"];
+    expect(await read("stash", { show })).toEqual([
+      { seconds: 3_100_000 },
+      2100,
+      { bytes: 4.2e12 },
+    ]);
+    expect(
+      resolve({ stash: { url: "http://x", show } } as Widget, undefined)
+        ?.labels,
+    ).toEqual(["Scenes duration", "Scenes", "Scenes size"]);
+    await expect(read("filebrowser", { source: "other" })).rejects.toThrow(
+      "The key can't see that source",
+    );
   });
 
   it("does not pick one of several answers to a Prometheus query", async () => {
-    await expect(read("prometheusQuery", { queries: [{ label: "Up", query: "up" }] })).rejects.toThrow("more than one number");
+    await expect(
+      read("prometheusQuery", { queries: [{ label: "Up", query: "up" }] }),
+    ).rejects.toThrow("more than one number");
   });
 
-  it.each(Object.keys(mockApps).filter((name) => !name.startsWith("prometheus")) as (keyof Widget)[])(
-    "%s says when its key is refused",
-    async (name) => {
-      const wrong = { data: { token: "wrong", username: "admin", password: "wrong" } };
-      await expect(read(name, {}, wrong)).rejects.toThrow("The key or password was refused");
-    },
-  );
+  it.each(
+    Object.keys(mockApps).filter(
+      (name) => !name.startsWith("prometheus"),
+    ) as (keyof Widget)[],
+  )("%s says when its key is refused", async (name) => {
+    const wrong = {
+      data: { token: "wrong", username: "admin", password: "wrong" },
+    };
+    await expect(read(name, {}, wrong)).rejects.toThrow(
+      "The key or password was refused",
+    );
+  });
 
   // TrueNAS does not answer over HTTP. It has its own tests below.
-  it.each(Object.keys(mockApps).filter((name) => name !== "truenas") as (keyof Widget)[])(
+  it.each(
+    Object.keys(mockApps).filter(
+      (name) => name !== "truenas",
+    ) as (keyof Widget)[],
+  )(
     "%s shows a problem rather than wrong numbers when the answer has changed",
     async (name) => {
       const widget = { [name]: all("http://app")[name] } as Widget;
-      await expect(resolve(widget, secretFor(name))?.read?.(async () => ({}))).rejects.toThrow();
+      await expect(
+        resolve(widget, secretFor(name))?.read?.(async () => ({})),
+      ).rejects.toThrow();
     },
   );
 
   describe("without everything the app can have", () => {
     const answer = (name: keyof Widget, answers: Record<string, unknown>) =>
-      resolve({ [name]: all("http://app")[name] } as Widget, secretFor(name))?.read?.(async (url) => {
+      resolve(
+        { [name]: all("http://app")[name] } as Widget,
+        secretFor(name),
+      )?.read?.(async (url) => {
         const { pathname } = new URL(url);
-        return Object.entries(answers).find(([end]) => pathname.endsWith(end))?.[1];
+        return Object.entries(answers).find(([end]) =>
+          pathname.endsWith(end),
+        )?.[1];
       });
 
     it("UniFi has no gateway", async () => {
-      expect(await answer("unifi", { "/health": { data: [{ subsystem: "wlan", num_user: 3 }] } })).toEqual([null, null, null, 3]);
+      expect(
+        await answer("unifi", {
+          "/health": { data: [{ subsystem: "wlan", num_user: 3 }] },
+        }),
+      ).toEqual([null, null, null, 3]);
     });
     it("UniFi has lost its internet connection", async () => {
-      const wan = { subsystem: "wan", status: "error", "gw_system-stats": { uptime: "60" } };
-      expect(await answer("unifi", { "/health": { data: [wan] } })).toEqual([{ seconds: 60 }, "Down", null, null]);
+      const wan = {
+        subsystem: "wan",
+        status: "error",
+        "gw_system-stats": { uptime: "60" },
+      };
+      expect(await answer("unifi", { "/health": { data: [wan] } })).toEqual([
+        { seconds: 60 },
+        "Down",
+        null,
+        null,
+      ]);
     });
     it("Paperless-ngx has no inbox tag", async () => {
-      expect(await answer("paperlessngx", { "/statistics/": { documents_total: 5, documents_inbox: null } })).toEqual([null, 5]);
+      expect(
+        await answer("paperlessngx", {
+          "/statistics/": { documents_total: 5, documents_inbox: null },
+        }),
+      ).toEqual([null, 5]);
     });
     it("Plex has no libraries", async () => {
-      const answers = { "/sessions": { MediaContainer: { size: 0 } }, "/sections": { MediaContainer: {} } };
+      const answers = {
+        "/sessions": { MediaContainer: { size: 0 } },
+        "/sections": { MediaContainer: {} },
+      };
       expect(await answer("plex", answers)).toEqual([0, 0, 0, 0]);
     });
     it("the tunnel never connected", async () => {
       const { tunnelId } = tunnel;
-      expect(await answer("cloudflared", { [tunnelId]: { result: { status: "inactive", conns_active_at: null } } })).toEqual(["Inactive", null]);
-      await expect(answer("cloudflared", { [tunnelId]: { result: { status: "new" } } })).rejects.toThrow("unknown status");
+      expect(
+        await answer("cloudflared", {
+          [tunnelId]: { result: { status: "inactive", conns_active_at: null } },
+        }),
+      ).toEqual(["Inactive", null]);
+      await expect(
+        answer("cloudflared", { [tunnelId]: { result: { status: "new" } } }),
+      ).rejects.toThrow("unknown status");
     });
     it("a Prometheus query divides by zero", async () => {
       const result = [{ metric: {}, value: [0, "NaN"] }];
       const answers = { "/query": { data: { resultType: "vector", result } } };
-      expect(await answer("prometheusQuery", answers)).toEqual([null, null, null, null]);
+      expect(await answer("prometheusQuery", answers)).toEqual([
+        null,
+        null,
+        null,
+        null,
+      ]);
     });
   });
 });
 
 describe("a request", () => {
-  const answering = async (status: number, headers: Record<string, string> = {}, wait = 0, body = "<html>") => {
+  const answering = async (
+    status: number,
+    headers: Record<string, string> = {},
+    wait = 0,
+    body = "<html>",
+  ) => {
     const server = createServer((_, response) => {
-      setTimeout(() => response.writeHead(status, headers).end(body), wait).unref();
+      setTimeout(
+        () => response.writeHead(status, headers).end(body),
+        wait,
+      ).unref();
     }).listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -176,7 +277,9 @@ describe("a request", () => {
 
   it("does not follow a redirect, which would carry the key along", async () => {
     using app = await answering(302, { Location: `${mock.url}/mealie` });
-    await expect(requestWithin(2_000)(app.url)).rejects.toThrow("Redirected elsewhere");
+    await expect(requestWithin(2_000)(app.url)).rejects.toThrow(
+      "Redirected elsewhere",
+    );
   });
   it("reports an HTTP error", async () => {
     using app = await answering(503);
@@ -184,11 +287,15 @@ describe("a request", () => {
   });
   it("gives up on an app that does not answer", async () => {
     using app = await answering(200, {}, 5_000);
-    await expect(requestWithin(200)(app.url)).rejects.toThrow("No answer within 0.2 seconds");
+    await expect(requestWithin(200)(app.url)).rejects.toThrow(
+      "No answer within 0.2 seconds",
+    );
   });
   it("gives up on an app that switches protocols", async () => {
     using app = await answering(101, { Connection: "Upgrade", Upgrade: "x" });
-    await expect(requestWithin(2_000)(app.url)).rejects.toThrow("Can't connect");
+    await expect(requestWithin(2_000)(app.url)).rejects.toThrow(
+      "Can't connect",
+    );
     expect(await checkAddress({ url: app.url })).toEqual({ up: false });
   });
   it("does not repeat an answer that is not JSON, which could hold the key", async () => {
@@ -200,7 +307,9 @@ describe("a request", () => {
     await expect(requestWithin(5_000)(app.url)).rejects.toThrow("too large");
   });
   it("reports an app that is not there", async () => {
-    await expect(requestWithin(2_000)("http://127.0.0.1:1")).rejects.toThrow("Can't connect");
+    await expect(requestWithin(2_000)("http://127.0.0.1:1")).rejects.toThrow(
+      "Can't connect",
+    );
   });
 });
 
@@ -211,12 +320,34 @@ describe("an app with its own certificate", () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "kubepage-tls-"));
     const [key, cert] = [join(dir, "key.pem"), join(dir, "cert.pem")];
-    execFileSync("openssl", [
-      "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
-      "-subj", "/CN=localhost", "-days", "1", "-keyout", key, "-out", cert,
-    ], { stdio: "ignore" });
-    server = createTlsServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_, response) => response.end("[1]"));
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "ec",
+        "-pkeyopt",
+        "ec_paramgen_curve:prime256v1",
+        "-nodes",
+        "-subj",
+        "/CN=localhost",
+        "-days",
+        "1",
+        "-keyout",
+        key,
+        "-out",
+        cert,
+      ],
+      { stdio: "ignore" },
+    );
+    server = createTlsServer(
+      { key: readFileSync(key), cert: readFileSync(cert) },
+      (_, response) => response.end("[1]"),
+    );
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     url = `https://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(() => {
@@ -225,11 +356,18 @@ describe("an app with its own certificate", () => {
   });
 
   it("is refused unless the Tile allows it, so a key can't go to an impostor", async () => {
-    await expect(requestWithin(2_000)(url)).rejects.toThrow("The TLS certificate is not trusted");
-    expect(await requestWithin(2_000)(url, { insecureSkipVerify: true })).toEqual([1]);
+    await expect(requestWithin(2_000)(url)).rejects.toThrow(
+      "The TLS certificate is not trusted",
+    );
+    expect(
+      await requestWithin(2_000)(url, { insecureSkipVerify: true }),
+    ).toEqual([1]);
   });
-  it("counts as up for a monitor, which sends nothing secret", async () => {
-    expect(await checkAddress({ url })).toMatchObject({ up: true });
+  it("is down for a monitor, which says why, unless the Tile allows it", async () => {
+    expect(await checkAddress({ url })).toEqual({ up: false, untrusted: true });
+    expect(await checkAddress({ url, insecureSkipVerify: true })).toMatchObject(
+      { up: true },
+    );
   });
 });
 
@@ -241,7 +379,8 @@ describe("TrueNAS", () => {
     server.on("connection", (socket) =>
       socket.on("message", (data) => {
         const { id } = JSON.parse(String(data));
-        const answer = id === 0 ? JSON.stringify({ id, result: true }) : reply(id);
+        const answer =
+          id === 0 ? JSON.stringify({ id, result: true }) : reply(id);
         if (answer === undefined) socket.close();
         else socket.send(answer);
       }),
@@ -255,27 +394,42 @@ describe("TrueNAS", () => {
 
   it.each([
     ["closes the connection", () => undefined, "The connection was closed"],
-    ["does not let the key read this", (id: number) => JSON.stringify({ id, error: { message: "no role" } }), "The key may not read this"],
+    [
+      "does not let the key read this",
+      (id: number) => JSON.stringify({ id, error: { message: "no role" } }),
+      "The key may not read this",
+    ],
     ["answers with something else", () => "<html>", "not JSON"],
   ])("%s", async (_, reply, message) => {
     using nas = await answering(reply);
-    await expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow(message);
+    await expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow(
+      message,
+    );
   });
-  it.each(["null", "[]", "1"])("sends %s, which must not stop the server", async (text) => {
-    using nas = await answering(() => text);
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const answer = expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow("No answer within 10 seconds");
-    await vi.advanceTimersByTimeAsync(10_000);
-    await answer;
-    vi.useRealTimers();
-  });
+  it.each(["null", "[]", "1"])(
+    "sends %s, which must not stop the server",
+    async (text) => {
+      using nas = await answering(() => text);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const answer = expect(
+        callTrueNas(nas.url, "key", ["system.info"]),
+      ).rejects.toThrow("No answer within 10 seconds");
+      await vi.advanceTimersByTimeAsync(10_000);
+      await answer;
+      vi.useRealTimers();
+    },
+  );
   it("is not there", async () => {
-    await expect(callTrueNas("ws://127.0.0.1:1", "key", ["system.info"])).rejects.toThrow("Can't connect");
+    await expect(
+      callTrueNas("ws://127.0.0.1:1", "key", ["system.info"]),
+    ).rejects.toThrow("Can't connect");
   });
   it("does not answer", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     using nas = await answering(() => event);
-    const answer = expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow("No answer within 10 seconds");
+    const answer = expect(
+      callTrueNas(nas.url, "key", ["system.info"]),
+    ).rejects.toThrow("No answer within 10 seconds");
     await vi.advanceTimersByTimeAsync(10_000);
     await answer;
     vi.useRealTimers();
@@ -283,35 +437,68 @@ describe("TrueNAS", () => {
 });
 
 describe("a monitor", () => {
-  const answering = async (answer: (method: string) => number, headDelay = 0) => {
+  const answering = async (
+    answer: (method: string) => number,
+    headDelay = 0,
+  ) => {
     const server = createServer((request, response) => {
       const { method = "" } = request;
-      setTimeout(() => response.writeHead(answer(method)).end(), method === "HEAD" ? headDelay : 0);
+      setTimeout(
+        () => response.writeHead(answer(method)).end(),
+        method === "HEAD" ? headDelay : 0,
+      );
     });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     return { url, [Symbol.dispose]: () => void server.close() };
   };
 
-  it.each([[200, true], [302, true], [400, true], [401, true], [403, true], [404, false], [429, true], [503, false]])("HTTP %i", async (status, up) => {
+  it.each([
+    [200, true],
+    [302, true],
+    [400, true],
+    [401, true],
+    [403, true],
+    [404, false],
+    [429, true],
+    [503, false],
+  ])("HTTP %i", async (status, up) => {
     using site = await answering(() => status);
-    expect(await checkAddress({ url: site.url })).toEqual({ up, milliseconds: expect.any(Number) });
+    expect(await checkAddress({ url: site.url })).toEqual({
+      up,
+      milliseconds: expect.any(Number),
+    });
   });
-  it.each([[404, true], [200, false], [500, true], [503, true], [505, false]])("HTTP %i with codes of its own", async (status, up) => {
+  it.each([
+    [404, true],
+    [200, false],
+    [500, true],
+    [503, true],
+    [505, false],
+  ])("HTTP %i with codes of its own", async (status, up) => {
     using site = await answering(() => status);
-    expect(await checkAddress({ url: site.url, upCodes: [404, "500-504"] })).toMatchObject({ up });
+    expect(
+      await checkAddress({ url: site.url, upCodes: [404, "500-504"] }),
+    ).toMatchObject({ up });
   });
   it("asks again for a site that does not know HEAD", async () => {
     using site = await answering((method) => (method === "HEAD" ? 405 : 200));
     expect(await checkAddress({ url: site.url })).toMatchObject({ up: true });
   });
   it("reports only the time of the request that counted", async () => {
-    using site = await answering((method) => (method === "HEAD" ? 405 : 200), 300);
+    using site = await answering(
+      (method) => (method === "HEAD" ? 405 : 200),
+      300,
+    );
     const { milliseconds } = await checkAddress({ url: site.url });
     expect(milliseconds).toBeLessThan(200);
   });
   it("is down when nothing is there", async () => {
-    expect(await checkAddress({ url: "http://127.0.0.1:1" })).toEqual({ up: false });
+    expect(await checkAddress({ url: "http://127.0.0.1:1" })).toEqual({
+      up: false,
+    });
   });
 });
 
@@ -319,7 +506,10 @@ describe("search suggestions", () => {
   const url = "http://search/?q=";
   it("come from the address in the Dashboard, with the words escaped", async () => {
     const ask = vi.fn(async () => ["a&b", ["a&b c", 1, "a&b d"]]);
-    expect(await suggest(url, "a&b", () => ask as Request)).toEqual(["a&b c", "a&b d"]);
+    expect(await suggest(url, "a&b", () => ask as Request)).toEqual([
+      "a&b c",
+      "a&b d",
+    ]);
     expect(ask).toHaveBeenCalledWith("http://search/?q=a%26b");
   });
   it("are left out when there is no address or no useful answer", async () => {
@@ -334,7 +524,9 @@ describe("search suggestions", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       return ["a", ["a b"]];
     });
-    await Promise.all(Array.from({ length: 50 }, () => suggest(url, "a", () => ask as Request)));
+    await Promise.all(
+      Array.from({ length: 50 }, () => suggest(url, "a", () => ask as Request)),
+    );
     expect(ask).toHaveBeenCalledTimes(10);
     expect(await suggest(url, "a", () => ask as Request)).toEqual(["a b"]);
   });
@@ -352,30 +544,65 @@ describe("the Secret", () => {
       message: "Secret app has no value under the key token.",
     });
   });
-  it.each(["constructor", "__proto__", "toString"])("is not searched for what every object has, such as %s", (key) => {
-    const widget = { mealie: { ...mealie, apiKeySecretRef: { name: "app", key } } };
-    expect(resolve(widget, { data: { other: "x" } })?.problem?.reason).toBe("SecretKeyNotFound");
-  });
+  it.each(["constructor", "__proto__", "toString"])(
+    "is not searched for what every object has, such as %s",
+    (key) => {
+      const widget = {
+        mealie: { ...mealie, apiKeySecretRef: { name: "app", key } },
+      };
+      expect(resolve(widget, { data: { other: "x" } })?.problem?.reason).toBe(
+        "SecretKeyNotFound",
+      );
+    },
+  );
   it("is in the Tile's namespace unless the Tile names another", () => {
-    const readSecret = vi.fn((namespace: string, _: string) => ({ data: { token: namespace, username: "a", password: "b" } }));
+    const readSecret = vi.fn((namespace: string, _: string) => ({
+      data: { token: namespace, username: "a", password: "b" },
+    }));
     const read = (widget: Widget) => {
-      resolveWidget({ metadata: { name: "app", namespace: "apps" }, spec: { group: "A", widget } }, readSecret);
+      resolveWidget(
+        {
+          metadata: { name: "app", namespace: "apps" },
+          spec: { group: "A", widget },
+        },
+        readSecret,
+      );
       return readSecret.mock.lastCall;
     };
     const { grafana } = all("http://app");
     expect(read({ mealie })).toEqual(["apps", "app"]);
-    expect(read({ mealie: { ...mealie, apiKeySecretRef: { ...apiKeySecretRef, namespace: "keys" } } })).toEqual(["keys", "app"]);
+    expect(
+      read({
+        mealie: {
+          ...mealie,
+          apiKeySecretRef: { ...apiKeySecretRef, namespace: "keys" },
+        },
+      }),
+    ).toEqual(["keys", "app"]);
     expect(read({ grafana })).toEqual(["apps", "app"]);
-    expect(read({ grafana: { ...grafana, credentialsSecretRef: { name: "app", namespace: "keys" } } })).toEqual(["keys", "app"]);
+    expect(
+      read({
+        grafana: {
+          ...grafana,
+          credentialsSecretRef: { name: "app", namespace: "keys" },
+        },
+      }),
+    ).toEqual(["keys", "app"]);
   });
   it("is not needed where it is optional", () => {
-    expect(resolve({ stash: { url: "http://stash" } }, undefined)?.read).toBeDefined();
+    expect(
+      resolve({ stash: { url: "http://stash" } }, undefined)?.read,
+    ).toBeDefined();
   });
 });
 
 describe("Poller", () => {
   afterEach(() => void vi.useRealTimers());
-  const widget = (fingerprint: string, read: () => Promise<number[]>) => ({ labels: ["A"], fingerprint, read });
+  const widget = (fingerprint: string, read: () => Promise<number[]>) => ({
+    labels: ["A"],
+    fingerprint,
+    read,
+  });
   const settle = () => vi.advanceTimersByTimeAsync(0);
 
   it("reads only while someone is watching", async () => {
@@ -406,7 +633,9 @@ describe("Poller", () => {
     const output = vi.spyOn(console, "log").mockImplementation(() => {});
     const read = vi.fn(async () => [1]).mockRejectedValueOnce(new Error("no"));
     const poller = new Poller(() => {});
-    poller.update(new Map([["a", { fingerprint: "1", read, interval: 900_000 }]]));
+    poller.update(
+      new Map([["a", { fingerprint: "1", read, interval: 900_000 }]]),
+    );
     poller.resume();
     await vi.advanceTimersByTimeAsync(45_000);
     expect(read).toHaveBeenCalledTimes(2);
@@ -425,7 +654,14 @@ describe("Poller", () => {
     let finishOld = (_: number[]) => {};
     const poller = new Poller(() => {});
     poller.resume();
-    poller.update(new Map([["a", widget("old", () => new Promise((resolve) => (finishOld = resolve)))]]));
+    poller.update(
+      new Map([
+        [
+          "a",
+          widget("old", () => new Promise((resolve) => (finishOld = resolve))),
+        ],
+      ]),
+    );
     poller.update(new Map([["a", widget("new", async () => [2])]]));
     await settle();
     finishOld([1]);
@@ -440,7 +676,12 @@ describe("Poller", () => {
     const poller = new Poller(() => {});
     poller.resume();
     poller.update(
-      new Map([["a", widget("1", async () => Promise.reject(new Error("secret detail")))]]),
+      new Map([
+        [
+          "a",
+          widget("1", async () => Promise.reject(new Error("secret detail"))),
+        ],
+      ]),
     );
     await settle();
     expect(poller.states).toEqual({ a: { error: "Unexpected answer" } });

@@ -15,22 +15,50 @@ export const mockApps: Record<string, MockApp> = {
   mealie: {
     auth: ["authorization", "Bearer mealie-key"],
     paths: {
-      "/api/households/statistics": { totalRecipes: 412, totalUsers: 2, totalCategories: 18, totalTags: 64, totalTools: 9 },
+      "/api/households/statistics": {
+        totalRecipes: 412,
+        totalUsers: 2,
+        totalCategories: 18,
+        totalTags: 64,
+        totalTools: 9,
+      },
     },
   },
   linkwarden: {
     auth: ["authorization", "Bearer linkwarden-key"],
     paths: {
-      "/api/v1/collections": { response: [{ id: 1, _count: { links: 1200 } }, { id: 2, _count: { links: 34 } }] },
+      "/api/v1/collections": {
+        response: [
+          { id: 1, _count: { links: 1200 } },
+          { id: 2, _count: { links: 34 } },
+        ],
+      },
       "/api/v1/tags": ({ url }: { url: URL }) =>
         url.searchParams.get("cursor") === "50"
-          ? { data: { tags: Array.from({ length: 7 }, (_, id) => ({ id })), nextCursor: null } }
-          : { data: { tags: Array.from({ length: 50 }, (_, id) => ({ id })), nextCursor: 50 } },
+          ? {
+              data: {
+                tags: Array.from({ length: 7 }, (_, id) => ({ id })),
+                nextCursor: null,
+              },
+            }
+          : {
+              data: {
+                tags: Array.from({ length: 50 }, (_, id) => ({ id })),
+                nextCursor: 50,
+              },
+            },
     },
   },
   paperlessngx: {
     auth: ["authorization", "Token paperlessngx-key"],
-    paths: { "/api/statistics/": { documents_total: 1893, documents_inbox: 3, inbox_tag: 1, character_count: 1 } },
+    paths: {
+      "/api/statistics/": {
+        documents_total: 1893,
+        documents_inbox: 3,
+        inbox_tag: 1,
+        character_count: 1,
+      },
+    },
   },
   plex: {
     auth: ["x-plex-token", "plex-key"],
@@ -47,11 +75,16 @@ export const mockApps: Record<string, MockApp> = {
           ],
         },
       },
-      "/library/sections/1/all": { MediaContainer: { size: 0, totalSize: 800 } },
+      "/library/sections/1/all": {
+        MediaContainer: { size: 0, totalSize: 800 },
+      },
       "/library/sections/2/all": { MediaContainer: { size: 0, totalSize: 42 } },
       "/library/sections/3/all": { MediaContainer: { size: 0, totalSize: 97 } },
       "/library/sections/4/all": ({ url }: { url: URL }) => ({
-        MediaContainer: { size: 0, totalSize: url.searchParams.get("type") === "9" ? 310 : 85 },
+        MediaContainer: {
+          size: 0,
+          totalSize: url.searchParams.get("type") === "9" ? 310 : 85,
+        },
       }),
     },
   },
@@ -60,11 +93,21 @@ export const mockApps: Record<string, MockApp> = {
     paths: {
       "/graphql": ({ body }: { body: string }) => {
         const stats = {
-          scene_count: 2100, image_count: 15000, gallery_count: 120, performer_count: 340,
-          scenes_size: 4.2e12, scenes_duration: 3_100_000,
+          scene_count: 2100,
+          image_count: 15000,
+          gallery_count: 120,
+          performer_count: 340,
+          scenes_size: 4.2e12,
+          scenes_duration: 3_100_000,
         };
-        const asked = JSON.parse(body).query.match(/\w+_\w+/g) as (keyof typeof stats)[];
-        return { data: { stats: Object.fromEntries(asked.map((name) => [name, stats[name]])) } };
+        const asked = JSON.parse(body).query.match(
+          /\w+_\w+/g,
+        ) as (keyof typeof stats)[];
+        return {
+          data: {
+            stats: Object.fromEntries(asked.map((name) => [name, stats[name]])),
+          },
+        };
       },
     },
   },
@@ -80,23 +123,71 @@ export const mockApps: Record<string, MockApp> = {
   pocketid: {
     auth: ["x-api-key", "pocketid-key"],
     paths: {
-      "/api/admin/users": { data: [{}], pagination: { totalPages: 5, totalItems: 5, currentPage: 1, itemsPerPage: 1 } },
-      "/api/admin/user-groups": { data: [{}], pagination: { totalPages: 3, totalItems: 3, currentPage: 1, itemsPerPage: 1 } },
-      "/api/admin/clients": { data: [{}], pagination: { totalPages: 14, totalItems: 14, currentPage: 1, itemsPerPage: 1 } },
+      "/api/admin/users": {
+        data: [{}],
+        pagination: {
+          totalPages: 5,
+          totalItems: 5,
+          currentPage: 1,
+          itemsPerPage: 1,
+        },
+      },
+      "/api/admin/user-groups": {
+        data: [{}],
+        pagination: {
+          totalPages: 3,
+          totalItems: 3,
+          currentPage: 1,
+          itemsPerPage: 1,
+        },
+      },
+      "/api/admin/clients": {
+        data: [{}],
+        pagination: {
+          totalPages: 14,
+          totalItems: 14,
+          currentPage: 1,
+          itemsPerPage: 1,
+        },
+      },
       "/api/admin/audit-logs": ({ url }: { url: URL }) => {
         const day = Date.now() - Date.parse(url.searchParams.get("from") ?? "");
-        const signIns = url.searchParams.getAll("filters[event]").join() === "SIGN_IN,TOKEN_SIGN_IN,REMOTE_SIGN_IN";
-        const totalItems = signIns && Math.abs(day - 86_400_000) < 60_000 ? 9 : 250;
-        return { data: [{}], pagination: { totalPages: totalItems, totalItems, currentPage: 1, itemsPerPage: 1 } };
+        const signIns =
+          url.searchParams.getAll("filters[event]").join() ===
+          "SIGN_IN,TOKEN_SIGN_IN,REMOTE_SIGN_IN";
+        const totalItems =
+          signIns && Math.abs(day - 86_400_000) < 60_000 ? 9 : 250;
+        return {
+          data: [{}],
+          pagination: {
+            totalPages: totalItems,
+            totalItems,
+            currentPage: 1,
+            itemsPerPage: 1,
+          },
+        };
       },
     },
   },
   grafana: {
-    auth: ["authorization", `Basic ${Buffer.from("admin:grafana-password").toString("base64")}`],
+    auth: [
+      "authorization",
+      `Basic ${Buffer.from("admin:grafana-password").toString("base64")}`,
+    ],
     paths: {
-      "/api/admin/stats": { dashboards: 57, datasources: 4, alerts: 23, users: 2 },
-      "/api/alertmanager/grafana/api/v2/alerts": [{ status: { state: "active" } }],
-      "/api/alertmanager/alertmanager/api/v2/alerts": [{ status: { state: "active" } }, { status: { state: "active" } }],
+      "/api/admin/stats": {
+        dashboards: 57,
+        datasources: 4,
+        alerts: 23,
+        users: 2,
+      },
+      "/api/alertmanager/grafana/api/v2/alerts": [
+        { status: { state: "active" } },
+      ],
+      "/api/alertmanager/alertmanager/api/v2/alerts": [
+        { status: { state: "active" } },
+        { status: { state: "active" } },
+      ],
     },
   },
   unifi: {
@@ -106,7 +197,11 @@ export const mockApps: Record<string, MockApp> = {
         meta: { rc: "ok" },
         data: [
           { subsystem: "wlan", num_user: 31, num_adopted: 3, status: "ok" },
-          { subsystem: "wan", status: "ok", "gw_system-stats": { cpu: "3", mem: "60", uptime: "1036800" } },
+          {
+            subsystem: "wan",
+            status: "ok",
+            "gw_system-stats": { cpu: "3", mem: "60", uptime: "1036800" },
+          },
           { subsystem: "www", status: "ok", uptime: 86400 },
           { subsystem: "lan", num_user: 12, num_adopted: 4, status: "ok" },
         ],
@@ -116,12 +211,17 @@ export const mockApps: Record<string, MockApp> = {
   cloudflared: {
     auth: ["authorization", "Bearer cloudflared-key"],
     paths: {
-      "/client/v4/accounts/0123456789abcdef0123456789abcdef/cfd_tunnel/01234567-89ab-cdef-0123-456789abcdef": () => ({
-        success: true,
-        errors: [],
-        messages: [],
-        result: { name: "home", status: "healthy", conns_active_at: new Date(Date.now() - 7_200_000).toISOString() },
-      }),
+      "/client/v4/accounts/0123456789abcdef0123456789abcdef/cfd_tunnel/01234567-89ab-cdef-0123-456789abcdef":
+        () => ({
+          success: true,
+          errors: [],
+          messages: [],
+          result: {
+            name: "home",
+            status: "healthy",
+            conns_active_at: new Date(Date.now() - 7_200_000).toISOString(),
+          },
+        }),
     },
   },
   prometheus: {
@@ -141,23 +241,44 @@ export const mockApps: Record<string, MockApp> = {
   },
   homeassistant: {
     auth: ["authorization", "Bearer homeassistant-key"],
-    paths: { "/api/template": [[2, 3], [4, 21], [7, 12]] },
+    paths: {
+      "/api/template": [
+        [2, 3],
+        [4, 21],
+        [7, 12],
+      ],
+    },
   },
   truenas: { paths: {} },
   prometheusQuery: {
     paths: {
       "/api/v1/query": ({ url }: { url: URL }) => {
         const answers: Record<string, unknown> = {
-          "count(up)": { resultType: "vector", result: [{ metric: {}, value: [1766750000, "148"] }] },
-          "scalar(cpu)": { resultType: "scalar", result: [1766750000, "12.34"] },
-          "free_bytes": { resultType: "vector", result: [{ metric: {}, value: [1766750000, "3e12"] }] },
-          "nothing": { resultType: "vector", result: [] },
-          "up": {
+          "count(up)": {
             resultType: "vector",
-            result: [{ metric: { job: "a" }, value: [1766750000, "1"] }, { metric: { job: "b" }, value: [1766750000, "1"] }],
+            result: [{ metric: {}, value: [1766750000, "148"] }],
+          },
+          "scalar(cpu)": {
+            resultType: "scalar",
+            result: [1766750000, "12.34"],
+          },
+          free_bytes: {
+            resultType: "vector",
+            result: [{ metric: {}, value: [1766750000, "3e12"] }],
+          },
+          nothing: { resultType: "vector", result: [] },
+          up: {
+            resultType: "vector",
+            result: [
+              { metric: { job: "a" }, value: [1766750000, "1"] },
+              { metric: { job: "b" }, value: [1766750000, "1"] },
+            ],
           },
         };
-        return { status: "success", data: answers[url.searchParams.get("query") ?? ""] };
+        return {
+          status: "success",
+          data: answers[url.searchParams.get("query") ?? ""],
+        };
       },
     },
   },
@@ -165,7 +286,12 @@ export const mockApps: Record<string, MockApp> = {
 
 /** TrueNAS answers over a WebSocket. */
 const trueNasAnswers: Record<string, unknown> = {
-  "system.info": { hostname: "nas", cores: 8, loadavg: [0.6, 0.5, 0.4], uptime_seconds: 777_600 },
+  "system.info": {
+    hostname: "nas",
+    cores: 8,
+    loadavg: [0.6, 0.5, 0.4],
+    uptime_seconds: 777_600,
+  },
   "alert.list": [
     { level: "WARNING", dismissed: false },
     { level: "INFO", dismissed: true },
@@ -174,13 +300,21 @@ const trueNasAnswers: Record<string, unknown> = {
 
 function answerTrueNas(message: string, allowed: boolean) {
   const { id, method, params } = JSON.parse(message);
-  if (method === "auth.login_with_api_key") return { jsonrpc: "2.0", id, result: params[0] === "truenas-key" };
-  if (allowed && method in trueNasAnswers) return { jsonrpc: "2.0", id, result: trueNasAnswers[method] };
-  return { jsonrpc: "2.0", id, error: { code: -32001, message: "Method call error" } };
+  if (method === "auth.login_with_api_key")
+    return { jsonrpc: "2.0", id, result: params[0] === "truenas-key" };
+  if (allowed && method in trueNasAnswers)
+    return { jsonrpc: "2.0", id, result: trueNasAnswers[method] };
+  return {
+    jsonrpc: "2.0",
+    id,
+    error: { code: -32001, message: "Method call error" },
+  };
 }
 
 /** Serves every mock app, each under its own name: http://127.0.0.1:port/mealie and so on. */
-export async function startMockApps(port = 0): Promise<{ url: string; server: Server }> {
+export async function startMockApps(
+  port = 0,
+): Promise<{ url: string; server: Server }> {
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://mock");
     const [, name = ""] = url.pathname.split("/");
@@ -190,18 +324,34 @@ export async function startMockApps(port = 0): Promise<{ url: string; server: Se
     const allowed = !app?.auth || request.headers[app.auth[0]] === app.auth[1];
     const status = answer === undefined ? 404 : allowed ? 200 : 401;
     response.writeHead(status, { "Content-Type": "application/json" });
-    response.end(JSON.stringify(status === 200 ? (typeof answer === "function" ? answer({ url, body }) : answer) : {}));
+    response.end(
+      JSON.stringify(
+        status === 200
+          ? typeof answer === "function"
+            ? answer({ url, body })
+            : answer
+          : {},
+      ),
+    );
   });
-  new WebSocketServer({ server, path: "/truenas/api/current" }).on("connection", (socket) => {
-    let allowed = false;
-    socket.on("message", (data) => {
-      const answer = answerTrueNas(String(data), allowed);
-      allowed ||= answer.result === true;
-      socket.send(JSON.stringify(answer));
-    });
-  });
-  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
-  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };
+  new WebSocketServer({ server, path: "/truenas/api/current" }).on(
+    "connection",
+    (socket) => {
+      let allowed = false;
+      socket.on("message", (data) => {
+        const answer = answerTrueNas(String(data), allowed);
+        allowed ||= answer.result === true;
+        socket.send(JSON.stringify(answer));
+      });
+    },
+  );
+  await new Promise<void>((resolve) =>
+    server.listen(port, "127.0.0.1", resolve),
+  );
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    server,
+  };
 }
 
 async function text(request: IncomingMessage): Promise<string> {

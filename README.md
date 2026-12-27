@@ -22,9 +22,9 @@ spec:
   name: Mealie
   description: Recipes
   icon: mdi-silverware-fork-knife
-  routeRef:                             # link to this HTTPRoute's hostname
+  routeRef: # link to this HTTPRoute's hostname
     name: mealie
-  podLabels:                            # show whether these pods are ready
+  podLabels: # show whether these pods are ready
     app.kubernetes.io/name: mealie
 ```
 
@@ -42,32 +42,32 @@ A Tile can show live numbers from its app. Set one app under `widget`, and name 
 spec:
   widget:
     mealie:
-      url: http://mealie.default.svc:9000   # as kubepage reaches it, not your browser
+      url: http://mealie.default.svc:9000 # as kubepage reaches it, not your browser
       apiKeySecretRef:
         name: kubepage
         key: MEALIE_API_KEY
-        namespace: default   # only if it is not the Tile's own
+        namespace: default # only if it is not the Tile's own
 ```
 
 One Secret can hold the keys of every app, or each app can have its own. kubepage may only read the Secrets
 that you [list when you install it](#install).
 
-| Widget | Shows | Needs, besides `url` |
-| --- | --- | --- |
-| `mealie` | Recipes, users, categories, tags | API token |
-| `linkwarden` | Links, collections, tags | Access token |
-| `paperlessngx` | Documents in the inbox and in total | API token |
-| `plex` | Streams, films, shows, albums | `X-Plex-Token` |
-| `stash` | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login |
-| `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported. Set `source` to show one source: by default they are added up, which counts a disk that they share more than once |
-| `pocketid` | Users, groups, clients, sign-ins in the last 24 hours | API key of an administrator, with the scopes `users:read`, `groups:read`, `clients:read` and `audit-logs:read`. Pocket ID 3 or later |
-| `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey` |
-| `unifi` | Uptime, internet connection, clients | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed |
-| `cloudflared` | Tunnel status and how long it has been connected | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read |
-| `prometheus` | Scrape targets up, down and in total | Nothing |
-| `prometheusQuery` | The answers to up to four queries of your own | `queries`, each with a `label`, a `query` that gives one number, and a `format` |
-| `homeassistant` | People at home, lights and switches that are on | Long-lived access token of an administrator, which Home Assistant asks for to count these |
-| `truenas` | CPU load, uptime, alerts | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed |
+| Widget            | Shows                                                                    | Needs, besides `url`                                                                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mealie`          | Recipes, users, categories, tags                                         | API token                                                                                                                                                                                                                                       |
+| `linkwarden`      | Links, collections, tags                                                 | Access token                                                                                                                                                                                                                                    |
+| `paperlessngx`    | Documents in the inbox and in total                                      | API token                                                                                                                                                                                                                                       |
+| `plex`            | Streams, films, shows, albums                                            | `X-Plex-Token`                                                                                                                                                                                                                                  |
+| `stash`           | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login                                                                                                                                                                                                                   |
+| `filebrowser`     | Free, used and total space                                               | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported. Set `source` to show one source: by default they are added up, which counts a disk that they share more than once |
+| `pocketid`        | Users, groups, clients, sign-ins in the last 24 hours                    | API key of an administrator, with the scopes `users:read`, `groups:read`, `clients:read` and `audit-logs:read`. Pocket ID 3 or later                                                                                                            |
+| `grafana`         | Dashboards, data sources, alert rules, firing alerts                     | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey`                                                                                |
+| `unifi`           | Uptime, internet connection, clients                                     | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                                                 |
+| `cloudflared`     | Tunnel status and how long it has been connected                         | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read                                                                                                                                                              |
+| `prometheus`      | Scrape targets up, down and in total                                     | Nothing                                                                                                                                                                                                                                         |
+| `prometheusQuery` | The answers to up to four queries of your own                            | `queries`, each with a `label`, a `query` that gives one number, and a `format`                                                                                                                                                                 |
+| `homeassistant`   | People at home, lights and switches that are on                          | Long-lived access token of an administrator, which Home Assistant asks for to count these                                                                                                                                                       |
+| `truenas`         | CPU load, uptime, alerts                                                 | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                           |
 
 Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
 does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
@@ -86,27 +86,30 @@ A Tile can show whether an address answers, for things that have no pods or to c
 spec:
   monitor:
     url: https://nas.example.com
-    upCodes: [200-299, 404]   # only if the default does not suit the app
+    upCodes: [200-299, 404] # only if the default does not suit the app
 ```
 
 It is asked every 30 seconds while a page is open. `upCodes` are the HTTP status codes that count as
 up. The default is `[200-403, 429]`, so an app that asks to sign in or turns the check away is up, and
-one that answers 404 or a server error is down. Certificates are not checked, and nothing secret is sent.
+one that answers 404 or a server error is down.
+
+If the certificate of an `https` address is not trusted, the page says so in place of up or down. For a
+self-signed one, set `insecureSkipVerify: true` beside `url`, or use an `http` address inside the cluster.
 
 ## Layout
 
 ```yaml
 spec:
   background:
-    image: https://example.com/hills.jpg   # loaded by the browser
-    opacity: 40                            # how strongly it shows, in percent
+    image: https://example.com/hills.jpg # loaded by the browser
+    opacity: 40 # how strongly it shows, in percent
   fullWidth: true
-  equalHeights: true                       # for tiles that are side by side
+  equalHeights: true # for tiles that are side by side
   groups:
     - name: Media
-      showName: false                      # no heading
+      showName: false # no heading
       style: row
-      columns: 2                           # two groups side by side
+      columns: 2 # two groups side by side
     - name: Video
       parent: Media
     - name: Books
@@ -128,15 +131,15 @@ List them under `header` in the Dashboard, in the order to show them:
 ```yaml
 spec:
   header:
-    - cluster:                  # CPU and free memory. Needs metrics-server
-        nodes: true             # each node too
-    - longhorn: {}              # free and total disk space
-    - weather:                  # from open-meteo.com, no key needed
+    - cluster: # CPU and free memory. Needs metrics-server
+        nodes: true # each node too
+    - longhorn: {} # free and total disk space
+    - weather: # from open-meteo.com, no key needed
         label: London
         latitude: 51.5
         longitude: -0.13
     - search:
-        suggestionsUrl: https://search.example.com/autocompleter?q=   # optional
+        suggestionsUrl: https://search.example.com/autocompleter?q= # optional
     - datetime: {}
 ```
 
@@ -203,7 +206,7 @@ spec:
     kind: OCIRepository
     name: kubepage
   upgrade:
-    crds: CreateReplace      # Helm itself never updates resource definitions
+    crds: CreateReplace # Helm itself never updates resource definitions
   values:
     readableSecrets:
       default: [kubepage]
@@ -235,25 +238,25 @@ npm ci && npm run build
 DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 ```
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `DASHBOARD_NAME` | `home` | The Dashboard to show |
-| `DASHBOARD_NAMESPACE` | the pod's namespace, else `default` | Where that Dashboard is |
-| `TILE_NAMESPACES` | all | Comma-separated namespaces to read Tiles from |
-| `PORT` | `3000` | |
+| Variable              | Default                             | Meaning                                       |
+| --------------------- | ----------------------------------- | --------------------------------------------- |
+| `DASHBOARD_NAME`      | `home`                              | The Dashboard to show                         |
+| `DASHBOARD_NAMESPACE` | the pod's namespace, else `default` | Where that Dashboard is                       |
+| `TILE_NAMESPACES`     | all                                 | Comma-separated namespaces to read Tiles from |
+| `PORT`                | `3000`                              |                                               |
 
 ## Permissions
 
-| API group | Resources | Verbs |
-| --- | --- | --- |
-| `kubepage.maverickd650.dev` | `dashboards`, `tiles` | `list`, `watch` |
-| `kubepage.maverickd650.dev` | `dashboards/status`, `tiles/status` | `patch` |
-| `gateway.networking.k8s.io` | `httproutes` | `list`, `watch` |
-| core | `pods` | `list`, `watch` |
-| core | `secrets` | `get` |
-| core | `nodes` | `list` |
-| `metrics.k8s.io` | `nodes` | `list` |
-| `longhorn.io` | `nodes` | `list` |
+| API group                   | Resources                           | Verbs           |
+| --------------------------- | ----------------------------------- | --------------- |
+| `kubepage.maverickd650.dev` | `dashboards`, `tiles`               | `list`, `watch` |
+| `kubepage.maverickd650.dev` | `dashboards/status`, `tiles/status` | `patch`         |
+| `gateway.networking.k8s.io` | `httproutes`                        | `list`, `watch` |
+| core                        | `pods`                              | `list`, `watch` |
+| core                        | `secrets`                           | `get`           |
+| core                        | `nodes`                             | `list`          |
+| `metrics.k8s.io`            | `nodes`                             | `list`          |
+| `longhorn.io`               | `nodes`                             | `list`          |
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
 status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
@@ -262,13 +265,13 @@ Dashboards in every namespace. Give the `secrets` permission with a Role that na
 
 ## Icons
 
-| `icon` | From |
-| --- | --- |
-| `plex`, `plex.svg`, `plex.webp` | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) |
-| `sh-plex`, `sh-plex.svg` | [selfh.st/icons](https://selfh.st/icons/) |
-| `si-plex`, `si-plex-#e5a00d` | [Simple Icons](https://simpleicons.org), in the page's colours or your own |
-| `mdi-movie`, `mdi-movie-#e5a00d` | [Material Design Icons](https://pictogrammers.com/library/mdi/), likewise |
-| `https://…` | Anywhere |
+| `icon`                           | From                                                                       |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `plex`, `plex.svg`, `plex.webp`  | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons)          |
+| `sh-plex`, `sh-plex.svg`         | [selfh.st/icons](https://selfh.st/icons/)                                  |
+| `si-plex`, `si-plex-#e5a00d`     | [Simple Icons](https://simpleicons.org), in the page's colours or your own |
+| `mdi-movie`, `mdi-movie-#e5a00d` | [Material Design Icons](https://pictogrammers.com/library/mdi/), likewise  |
+| `https://…`                      | Anywhere                                                                   |
 
 The browser loads them from the jsDelivr CDN, unless a full address is given.
 

@@ -26,7 +26,9 @@ export type HeaderWidget = Omit<HeaderSpec, "weather" | "search"> & {
   weather?: Pick<NonNullable<HeaderSpec["weather"]>, "label" | "units">;
 };
 
-export type Link = NonNullable<DashboardSpec["bookmarks"]>[number]["links"][number];
+export type Link = NonNullable<
+  DashboardSpec["bookmarks"]
+>[number]["links"][number];
 
 export interface Group {
   name: string;
@@ -58,18 +60,27 @@ export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
 export interface Monitor {
   up: boolean;
   milliseconds?: number;
+  /** True when it is down because its TLS certificate is not trusted. */
+  untrusted?: true;
 }
 
 export type PodStatus = "running" | "partial" | "down" | "not found";
 
 /** A null is something the app has no answer for. */
-export type WidgetValue = number | string | { bytes: number } | { seconds: number } | { percent: number } | null;
+export type WidgetValue =
+  | number
+  | string
+  | { bytes: number }
+  | { seconds: number }
+  | { percent: number }
+  | null;
 
 export type State<Values> = { values: Values } | { error: string };
 export type WidgetState = State<WidgetValue[]>;
 export type HeaderState = State<HeaderValues>;
 
-export type HeaderValues = { usage: Usage[] } | { disks: Disk[] } | { weather: Weather };
+export type HeaderValues =
+  { usage: Usage[] } | { disks: Disk[] } | { weather: Weather };
 
 /** The cluster or one node. CPU is in cores and memory in bytes. */
 export interface Usage {

@@ -1,5 +1,12 @@
 import { Activity, type CSSProperties, type ReactNode } from "react";
-import type { Group, Monitor, State, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
+import type {
+  Group,
+  Monitor,
+  State,
+  Tile,
+  WidgetState,
+  WidgetsMessage,
+} from "../../shared/page";
 import { Links } from "./bookmarks";
 import { Icon } from "./icon";
 import { Section } from "./section";
@@ -21,7 +28,10 @@ export function Groups({ groups, tab, ...context }: GroupsProps) {
     <div className="-mx-1 flex flex-wrap">
       {groups.map((group) => (
         // Hidden rather than left out, so that a folded group is still folded when its tab is chosen again.
-        <Activity key={group.name} mode={!group.tab || group.tab === tab ? "visible" : "hidden"}>
+        <Activity
+          key={group.name}
+          mode={!group.tab || group.tab === tab ? "visible" : "hidden"}
+        >
           <div
             className={`w-full px-1 ${group.showName ? "pt-1" : ""} ${group.style === "row" ? "" : "grow md:w-1/2 lg:w-1/3 xl:w-1/4"}`}
           >
@@ -33,7 +43,11 @@ export function Groups({ groups, tab, ...context }: GroupsProps) {
   );
 }
 
-function GroupSection({ group, level, ...context }: { group: Group; level: 2 | 3 } & Context) {
+function GroupSection({
+  group,
+  level,
+  ...context
+}: { group: Group; level: 2 | 3 } & Context) {
   const { widgets, equalHeights } = context;
   const layout = {
     className: group.style === "row" ? "tile-row" : undefined,
@@ -44,15 +58,27 @@ function GroupSection({ group, level, ...context }: { group: Group; level: 2 | 3
       {group.groups.length > 0 && (
         <div {...layout} className={`gap-y-2 ${layout.className ?? ""}`}>
           {group.groups.map((child) => (
-            <GroupSection key={child.name} group={child} level={group.showName ? 3 : 2} {...context} />
+            <GroupSection
+              key={child.name}
+              group={child}
+              level={group.showName ? 3 : 2}
+              {...context}
+            />
           ))}
         </div>
       )}
       {group.tiles.length > 0 && (
         <ul {...layout}>
           {group.tiles.map((tile) => (
-            <li key={tile.id} className={`mb-2 ${equalHeights ? "*:h-full" : ""}`}>
-              <TileCard tile={tile} state={widgets.tiles[tile.id]} monitor={widgets.monitors[tile.id]} />
+            <li
+              key={tile.id}
+              className={`mb-2 ${equalHeights ? "*:h-full" : ""}`}
+            >
+              <TileCard
+                tile={tile}
+                state={widgets.tiles[tile.id]}
+                monitor={widgets.monitors[tile.id]}
+              />
             </li>
           ))}
         </ul>
@@ -60,7 +86,8 @@ function GroupSection({ group, level, ...context }: { group: Group; level: 2 | 3
       {group.links.length > 0 && <Links links={group.links} {...layout} />}
     </>
   );
-  if (!group.showName) return <section aria-label={group.name}>{content}</section>;
+  if (!group.showName)
+    return <section aria-label={group.name}>{content}</section>;
   return (
     <Section name={group.name} icon={group.icon} level={level}>
       {content}
@@ -80,7 +107,10 @@ function TileCard({ tile, state, monitor }: TileProps) {
       <div className="absolute top-0 right-2 flex gap-2">
         {tile.monitored && <MonitorBadge state={monitor} />}
         {tile.pods && (
-          <Badge label="Pods" color={tile.pods === "running" ? "green" : "orange"}>
+          <Badge
+            label="Pods"
+            color={tile.pods === "running" ? "green" : "orange"}
+          >
             {tile.pods}
           </Badge>
         )}
@@ -92,7 +122,9 @@ function TileCard({ tile, state, monitor }: TileProps) {
         <div className="min-w-0 grow p-2">
           <div className="truncate text-sm font-medium">{tile.name}</div>
           {tile.description && (
-            <div className="truncate text-xs font-light text-page-500 dark:text-page-300">{tile.description}</div>
+            <div className="truncate text-xs font-light text-page-500 dark:text-page-300">
+              {tile.description}
+            </div>
           )}
         </div>
       </div>
@@ -111,9 +143,24 @@ function TileCard({ tile, state, monitor }: TileProps) {
 function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
   // Nothing to say until the first answer.
   if (!state || "error" in state) return null;
-  const { up, milliseconds } = state.values;
+  const { up, milliseconds, untrusted } = state.values;
+  if (untrusted) {
+    return (
+      <Badge
+        label="Site"
+        color="red"
+        title="The TLS certificate is not trusted"
+      >
+        Bad certificate
+      </Badge>
+    );
+  }
   return (
-    <Badge label="Site" color={up ? "green" : "red"} title={milliseconds === undefined ? undefined : `${milliseconds} ms`}>
+    <Badge
+      label="Site"
+      color={up ? "green" : "red"}
+      title={milliseconds === undefined ? undefined : `${milliseconds} ms`}
+    >
       {up ? "Up" : "Down"}
     </Badge>
   );

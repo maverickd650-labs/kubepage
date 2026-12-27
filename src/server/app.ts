@@ -33,15 +33,22 @@ export interface Feeds {
   onWatched(watched: boolean): void;
 }
 
-export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot: string): Hono {
+export function createApp(
+  { page, widgets, suggest, onWatched }: Feeds,
+  webRoot: string,
+): Hono {
   const version = webVersion(webRoot);
   let browsers = 0;
   const app = new Hono();
   // HSTS is a choice for whoever terminates TLS.
-  app.use(secureHeaders({ strictTransportSecurity: false, contentSecurityPolicy }));
+  app.use(
+    secureHeaders({ strictTransportSecurity: false, contentSecurityPolicy }),
+  );
 
   app.get("/healthz", (c) => c.text("ok"));
-  app.get("/readyz", (c) => (page.latest ? c.text("ok") : c.text("resources not read yet", 503)));
+  app.get("/readyz", (c) =>
+    page.latest ? c.text("ok") : c.text("resources not read yet", 503),
+  );
 
   app.get("/api/page", (c) => {
     if (!page.latest) return c.json({ error: "resources not read yet" }, 503);
@@ -57,7 +64,8 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
   // Sends the page and the widgets' numbers on connect, and each again when it changes.
   app.get("/api/events", (c) => {
     // The page tries again after a few seconds.
-    if (browsers >= maxBrowsers) return c.json({ error: "too many open pages" }, 503);
+    if (browsers >= maxBrowsers)
+      return c.json({ error: "too many open pages" }, 503);
     c.header("X-Accel-Buffering", "no");
     return streamSSE(c, async (stream) => {
       const pending = new Map<string, string>();
@@ -92,19 +100,22 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
           timer = setTimeout(resolve, heartbeat);
         });
         clearTimeout(timer);
-        if (!pending.size && !stream.aborted) await stream.write(": keep-alive\n\n");
+        if (!pending.size && !stream.aborted)
+          await stream.write(": keep-alive\n\n");
       }
     });
   });
 
   app.use("/assets/*", async (c, next) => {
     await next();
-    if (c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
+    if (c.res.ok)
+      c.header("Cache-Control", "public, max-age=31536000, immutable");
   });
   app.use("*", async (c, next) => {
     await next();
     // Browsers would otherwise keep the page for a while, and with it the scripts from before an upgrade.
-    if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-cache");
+    if (!c.res.headers.has("Cache-Control"))
+      c.header("Cache-Control", "no-cache");
   });
   app.use("*", serveStatic({ root: webRoot, precompressed: true }));
   return app;
@@ -113,7 +124,10 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
 /** Changes with every build, because the page names its scripts and styles by their content. */
 function webVersion(webRoot: string): string | undefined {
   try {
-    return createHash("sha256").update(readFileSync(join(webRoot, "index.html"))).digest("hex").slice(0, 16);
+    return createHash("sha256")
+      .update(readFileSync(join(webRoot, "index.html")))
+      .digest("hex")
+      .slice(0, 16);
   } catch {
     // In development Vite serves the page.
     return undefined;

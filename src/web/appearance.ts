@@ -3,10 +3,17 @@ import type { Page } from "../shared/page";
 
 const shades = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
 
-export function useAppearance(theme: Page["theme"], color: Page["color"]): void {
+export function useAppearance(
+  theme: Page["theme"],
+  color: Page["color"],
+): void {
   useLayoutEffect(() => {
     const root = document.documentElement;
-    for (const shade of shades) root.style.setProperty(`--page-${shade}`, `var(--color-${color}-${shade})`);
+    for (const shade of shades)
+      root.style.setProperty(
+        `--page-${shade}`,
+        `var(--color-${color}-${shade})`,
+      );
   }, [color]);
 
   useLayoutEffect(() => {

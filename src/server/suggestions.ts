@@ -18,9 +18,13 @@ export async function suggest(
   asking++;
   try {
     // [words, [suggestion, …], …]
-    const answer = await request()(url + encodeURIComponent(words.slice(0, maxWords)));
+    const answer = await request()(
+      url + encodeURIComponent(words.slice(0, maxWords)),
+    );
     const suggestions: unknown[] = answer[1];
-    return suggestions.filter((text) => typeof text === "string").slice(0, maxSuggestions);
+    return suggestions
+      .filter((text) => typeof text === "string")
+      .slice(0, maxSuggestions);
   } catch {
     return [];
   } finally {

@@ -9,41 +9,101 @@ const tile = (spec: Partial<TileSpec>) => ({
   spec: { group: "A", ...spec },
 });
 const readSecret = () => undefined;
-const route = (hostnames?: string[], namespace = "apps") => ({ metadata: { name: "app", namespace }, spec: { hostnames } });
-const pod = (ready: boolean, { namespace = "apps", phase = "Running", labels = { app: "x", tier: "web" } } = {}): Pod => ({
+const route = (hostnames?: string[], namespace = "apps") => ({
+  metadata: { name: "app", namespace },
+  spec: { hostnames },
+});
+const pod = (
+  ready: boolean,
+  {
+    namespace = "apps",
+    phase = "Running",
+    labels = { app: "x", tier: "web" },
+  } = {},
+): Pod => ({
   metadata: { namespace, labels },
-  status: { phase, conditions: [{ type: "Ready", status: ready ? "True" : "False" }] },
+  status: {
+    phase,
+    conditions: [{ type: "Ready", status: ready ? "True" : "False" }],
+  },
 });
 
 describe("links", () => {
-  const link = (spec: Partial<TileSpec>, routes = [route(["a.example.com"])]) => {
-    const { href, problem } = resolveTile(tile(spec), { routes, pods: [], readSecret });
+  const link = (
+    spec: Partial<TileSpec>,
+    routes = [route(["a.example.com"])],
+  ) => {
+    const { href, problem } = resolveTile(tile(spec), {
+      routes,
+      pods: [],
+      readSecret,
+    });
     return href ?? problem?.reason;
   };
   it.each([
-    ["href", { href: "https://x.example.com" }, undefined, "https://x.example.com"],
+    [
+      "href",
+      { href: "https://x.example.com" },
+      undefined,
+      "https://x.example.com",
+    ],
     ["no link at all", {}, undefined, undefined],
-    ["a route", { routeRef: { name: "app" } }, undefined, "https://a.example.com/"],
-    ["http and a path", { routeRef: { name: "app", scheme: "http" as const, path: "/x" } }, undefined, "http://a.example.com/x"],
-    ["a route in another namespace", { routeRef: { name: "app" } }, [route(["a.example.com"], "other")], "RouteNotFound"],
-    ["a wildcard only", { routeRef: { name: "app" } }, [route(["*.example.com"])], "RouteHasNoHostname"],
-    ["no hostnames", { routeRef: { name: "app" } }, [route()], "RouteHasNoHostname"],
+    [
+      "a route",
+      { routeRef: { name: "app" } },
+      undefined,
+      "https://a.example.com/",
+    ],
+    [
+      "http and a path",
+      { routeRef: { name: "app", scheme: "http" as const, path: "/x" } },
+      undefined,
+      "http://a.example.com/x",
+    ],
+    [
+      "a route in another namespace",
+      { routeRef: { name: "app" } },
+      [route(["a.example.com"], "other")],
+      "RouteNotFound",
+    ],
+    [
+      "a wildcard only",
+      { routeRef: { name: "app" } },
+      [route(["*.example.com"])],
+      "RouteHasNoHostname",
+    ],
+    [
+      "no hostnames",
+      { routeRef: { name: "app" } },
+      [route()],
+      "RouteHasNoHostname",
+    ],
   ])("%s", (_, spec, routes, expected) => {
     expect(link(spec, routes)).toBe(expected);
   });
 });
 
 describe("pod status", () => {
-  const status = (pods: Pod[] | undefined, podLabels: Record<string, string> | undefined = { app: "x" }) =>
-    resolveTile(tile({ podLabels }), { routes: [], pods, readSecret }).pods;
+  const status = (
+    pods: Pod[] | undefined,
+    podLabels: Record<string, string> | undefined = { app: "x" },
+  ) => resolveTile(tile({ podLabels }), { routes: [], pods, readSecret }).pods;
   it.each([
     ["all ready", [pod(true), pod(true)], "running"],
     ["some ready", [pod(true), pod(false)], "partial"],
     ["none ready", [pod(false)], "down"],
     ["none at all", [], "not found"],
     ["another namespace", [pod(true, { namespace: "other" })], "not found"],
-    ["a finished job beside a ready pod", [pod(true), pod(false, { phase: "Succeeded" })], "running"],
-    ["an evicted pod beside its ready replacement", [pod(false, { phase: "Failed" }), pod(true)], "running"],
+    [
+      "a finished job beside a ready pod",
+      [pod(true), pod(false, { phase: "Succeeded" })],
+      "running",
+    ],
+    [
+      "an evicted pod beside its ready replacement",
+      [pod(false, { phase: "Failed" }), pod(true)],
+      "running",
+    ],
     ["nothing but failed pods", [pod(false, { phase: "Failed" })], "down"],
     ["pods that can't be read", undefined, undefined],
   ])("%s", (_, pods, expected) => {
@@ -61,12 +121,15 @@ describe("nextStatus", () => {
 
   it("has nothing to do when the status is already right", () => {
     const status = nextStatus(tile({}), { href: "https://a" }, early);
-    expect(nextStatus({ ...tile({}), status }, { href: "https://a" }, late)).toBeUndefined();
+    expect(
+      nextStatus({ ...tile({}), status }, { href: "https://a" }, late),
+    ).toBeUndefined();
   });
   it("only moves the transition time when Ready changes", () => {
     const status = nextStatus(tile({}), {}, early);
     const time = (result: Parameters<typeof nextStatus>[1]) =>
-      nextStatus({ ...tile({}), status }, result, late)?.conditions?.[0]?.lastTransitionTime;
+      nextStatus({ ...tile({}), status }, result, late)?.conditions?.[0]
+        ?.lastTransitionTime;
     expect(time({ href: "https://new" })).toBe(early.toISOString());
     expect(time({ problem })).toBe(late.toISOString());
   });

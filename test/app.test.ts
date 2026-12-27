@@ -9,12 +9,25 @@ const app = (webRoot = "none") => {
   const page = new Feed(() => ({ page: null }));
   page.refresh();
   const onWatched = vi.fn();
-  return { onWatched, app: createApp({ page, widgets: new Feed(() => undefined), suggest: async () => [], onWatched }, webRoot) };
+  return {
+    onWatched,
+    app: createApp(
+      {
+        page,
+        widgets: new Feed(() => undefined),
+        suggest: async () => [],
+        onWatched,
+      },
+      webRoot,
+    ),
+  };
 };
 
 describe("the server", () => {
   it("tells the browser to run only its own scripts", async () => {
-    const policy = (await app().app.request("/api/page")).headers.get("Content-Security-Policy");
+    const policy = (await app().app.request("/api/page")).headers.get(
+      "Content-Security-Policy",
+    );
     expect(policy).toContain("default-src 'self'");
     expect(policy).not.toMatch(/script-src|unsafe-eval/);
   });
@@ -25,7 +38,10 @@ describe("the server", () => {
       await mkdir(join(root, "assets"));
       await writeFile(join(root, "assets/a.js"), "plain");
       await writeFile(join(root, "assets/a.js.br"), "small");
-      const get = (encoding: string) => app(root).app.request("/assets/a.js", { headers: { "Accept-Encoding": encoding } });
+      const get = (encoding: string) =>
+        app(root).app.request("/assets/a.js", {
+          headers: { "Accept-Encoding": encoding },
+        });
 
       const small = await get("gzip, br");
       expect(await small.text()).toBe("small");

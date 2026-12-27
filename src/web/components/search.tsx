@@ -1,4 +1,14 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
+// biome-ignore-all lint/a11y/useSemanticElements: a form with the role search needs no element around it
+// biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the suggestions are a combobox's listbox, which HTML has no element for
+// biome-ignore-all lint/a11y/useFocusableInteractive: the focus stays in the combobox, and aria-activedescendant names the option
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: the combobox handles the keys
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import type { HeaderWidget } from "../../shared/page";
 
 export type Options = NonNullable<HeaderWidget["search"]>;
@@ -10,7 +20,10 @@ const providers = {
   brave: "https://search.brave.com/search?q=",
 };
 
-export function searchAddress(words: string, { provider = "duckduckgo", url }: Pick<Options, "provider" | "url">): string {
+export function searchAddress(
+  words: string,
+  { provider = "duckduckgo", url }: Pick<Options, "provider" | "url">,
+): string {
   const prefix = provider === "custom" ? (url ?? "") : providers[provider];
   return prefix + encodeURIComponent(words);
 }
@@ -76,7 +89,8 @@ export function Search(options: Options) {
           "aria-autocomplete": "list",
           "aria-expanded": showing,
           "aria-controls": id,
-          "aria-activedescendant": showing && chosen >= 0 ? `${id}-${chosen}` : undefined,
+          "aria-activedescendant":
+            showing && chosen >= 0 ? `${id}-${chosen}` : undefined,
         })}
         className="min-w-0 grow px-3 text-xs text-page-900 outline-none placeholder:text-page-900 dark:text-white dark:placeholder:text-white/80"
       />
@@ -85,7 +99,15 @@ export function Search(options: Options) {
         aria-label="Search"
         className="flex w-11 cursor-pointer items-center justify-center rounded-r-[5px] bg-page-600/40 text-white dark:bg-white/10"
       >
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          aria-hidden
+        >
           <circle cx="10" cy="10" r="7" />
           <path d="m15.5 15.5 6 6" />
         </svg>
@@ -131,8 +153,12 @@ function useSuggestions(words: string): string[] {
     const abort = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/suggestions?q=${encodeURIComponent(words)}`, { signal: abort.signal });
-        if (response.ok) setSuggestions([...new Set<string>(await response.json())]);
+        const response = await fetch(
+          `/api/suggestions?q=${encodeURIComponent(words)}`,
+          { signal: abort.signal },
+        );
+        if (response.ok)
+          setSuggestions([...new Set<string>(await response.json())]);
       } catch {
         // Typing went on, or the server is away. Searching works without suggestions.
       }

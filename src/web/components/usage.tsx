@@ -3,15 +3,27 @@ import { Glyph } from "./icon";
 import { formatValue } from "./widget";
 
 /** CPU above memory, for the cluster or for one node. */
-export function UsageBlock({ name, used, total, icon }: Usage & { icon: string }) {
-  const memory = used && `${formatMemory(used.memory)} of ${formatMemory(total.memory)}`;
+export function UsageBlock({
+  name,
+  used,
+  total,
+  icon,
+}: Usage & { icon: string }) {
+  const memory =
+    used && `${formatMemory(used.memory)} of ${formatMemory(total.memory)}`;
   return (
     <Block icon={icon} name={name}>
-      <Line icon="mdi-memory" title={`CPU of ${name}`} text={used ? formatPercent(used.cpu, total.cpu) : "-"} />
+      <Line
+        icon="mdi-memory"
+        title={`CPU of ${name}`}
+        text={used ? formatPercent(used.cpu, total.cpu) : "-"}
+      />
       <Bar part={used?.cpu ?? 0} total={total.cpu} />
       <Line
         icon="mdi-chip"
-        title={memory ? `Memory of ${name}: ${memory} used` : `Memory of ${name}`}
+        title={
+          memory ? `Memory of ${name}: ${memory} used` : `Memory of ${name}`
+        }
         // What is free, as in Homepage.
         text={used ? formatMemory(total.memory - used.memory) : "-"}
       />
@@ -30,7 +42,15 @@ export function DiskBlock({ name, free, total }: Disk) {
   );
 }
 
-function Block({ icon, name, children }: { icon: string; name: string; children: React.ReactNode }) {
+function Block({
+  icon,
+  name,
+  children,
+}: {
+  icon: string;
+  name: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-center gap-3 py-1.5">
       <Glyph icon={icon} size={20} />
@@ -42,7 +62,15 @@ function Block({ icon, name, children }: { icon: string; name: string; children:
   );
 }
 
-function Line({ icon, title, text }: { icon: string; title: string; text: string }) {
+function Line({
+  icon,
+  title,
+  text,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+}) {
   return (
     <div className="flex items-center justify-between" title={title}>
       <span className="pl-0.5">{text}</span>
@@ -61,16 +89,22 @@ function Pair({ value, label }: { value: string; label: string }) {
 }
 
 function Bar({ part, total }: { part: number; total: number }) {
-  const width = total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0;
+  const width =
+    total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0;
   return (
     <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-page-800/30 dark:bg-page-200/20">
-      <div className="h-full rounded-full bg-page-800/70 dark:bg-page-200/50" style={{ width: `${width}%` }} />
+      <div
+        className="h-full rounded-full bg-page-800/70 dark:bg-page-200/50"
+        style={{ width: `${width}%` }}
+      />
     </div>
   );
 }
 
 function formatPercent(part: number, total: number): string {
-  return new Intl.NumberFormat(undefined, { style: "percent" }).format(total > 0 ? part / total : 0);
+  return new Intl.NumberFormat(undefined, { style: "percent" }).format(
+    total > 0 ? part / total : 0,
+  );
 }
 
 /** In GiB, because that is how memory is sized and how Kubernetes writes it. */

@@ -16,24 +16,38 @@ interface Ref {
   key: string;
 }
 
-export function resolveWidget({ metadata, spec }: TileResource, readSecret: SecretReader): ResolvedWidget | undefined {
+export function resolveWidget(
+  { metadata, spec }: TileResource,
+  readSecret: SecretReader,
+): ResolvedWidget | undefined {
   const [name, options] = Object.entries(spec.widget ?? {})[0] ?? [];
   // A name this version doesn't know can only come from a newer resource definition.
   if (!name || !options || !Object.hasOwn(apps, name)) return undefined;
   const app = apps[name as keyof typeof apps] as App<typeof options>;
-  const labels = typeof app.labels === "function" ? app.labels(options) : app.labels;
+  const labels =
+    typeof app.labels === "function" ? app.labels(options) : app.labels;
 
   const secrets: Secrets = { key: "", username: "", password: "" };
   for (const [field, ref] of Object.entries(refs(options))) {
-    const secret = readSecret(ref.namespace ?? metadata?.namespace ?? "", ref.name);
+    const secret = readSecret(
+      ref.namespace ?? metadata?.namespace ?? "",
+      ref.name,
+    );
     if (!secret) return { labels, fingerprint: "" };
-    if ("problem" in secret) return { labels, fingerprint: "", problem: secret.problem };
+    if ("problem" in secret)
+      return { labels, fingerprint: "", problem: secret.problem };
     // Files made with an editor or echo end in a newline, which is never part of the key.
     // A key such as constructor would otherwise find what every object inherits.
-    const value = Object.hasOwn(secret.data, ref.key) ? secret.data[ref.key]?.trim() : undefined;
+    const value = Object.hasOwn(secret.data, ref.key)
+      ? secret.data[ref.key]?.trim()
+      : undefined;
     if (!value) {
       const message = `Secret ${ref.name} has no value under the key ${ref.key}.`;
-      return { labels, fingerprint: "", problem: { reason: "SecretKeyNotFound", message } };
+      return {
+        labels,
+        fingerprint: "",
+        problem: { reason: "SecretKeyNotFound", message },
+      };
     }
     secrets[field as keyof Secrets] = value;
   }
@@ -45,15 +59,24 @@ export function resolveWidget({ metadata, spec }: TileResource, readSecret: Secr
 }
 
 function refs(options: object): Partial<Record<keyof Secrets, Ref>> {
-  if ("apiKeySecretRef" in options) return { key: options.apiKeySecretRef as Ref };
+  if ("apiKeySecretRef" in options)
+    return { key: options.apiKeySecretRef as Ref };
   if ("credentialsSecretRef" in options) {
-    const { name, namespace, usernameKey = "username", passwordKey = "password" } = options.credentialsSecretRef as {
+    const {
+      name,
+      namespace,
+      usernameKey = "username",
+      passwordKey = "password",
+    } = options.credentialsSecretRef as {
       name: string;
       namespace?: string;
       usernameKey?: string;
       passwordKey?: string;
     };
-    return { username: { name, namespace, key: usernameKey }, password: { name, namespace, key: passwordKey } };
+    return {
+      username: { name, namespace, key: usernameKey },
+      password: { name, namespace, key: passwordKey },
+    };
   }
   return {};
 }

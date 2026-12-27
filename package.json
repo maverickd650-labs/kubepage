@@ -13,7 +13,7 @@
     "dev:web": "vite",
     "build": "vite build && esbuild src/server/main.ts --bundle --platform=node --target=node26 --format=esm --minify --keep-names --outfile=dist/server.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
     "start": "node dist/server.js",
-    "lint": "biome lint --error-on-warnings",
+    "lint": "biome check --error-on-warnings",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
