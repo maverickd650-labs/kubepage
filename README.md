@@ -151,8 +151,8 @@ kubepage has no login: whoever can reach it sees the page. Put it behind a gatew
 matters.
 
 The page appears once there is a Dashboard named `home` in the same namespace. The chart gives kubepage the
-permissions listed [below](#permissions). List the Secrets with the keys of your apps
-under `readableSecrets`, by namespace. kubepage can't read any other. The chart is built on the
+permissions listed [below](#permissions). List the Secrets with the keys of your apps under `readableSecrets`,
+by namespace: kubepage can't read any other. The chart is built on the
 [bjw-s common chart](https://github.com/bjw-s-labs/helm-charts), so all of its values work.
 [chart/values.yaml](chart/values.yaml) has the defaults.
 
@@ -241,8 +241,8 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
 status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
-Dashboards in every namespace. Give the `secrets` permission
-with a Role that names the Secrets under `resourceNames`, not cluster-wide.
+Dashboards in every namespace. Give the `secrets` permission with a Role that names the Secrets under
+`resourceNames`, not cluster-wide.
 
 ## Icons
 
