@@ -6,7 +6,20 @@ import type { ResolvedTile } from "./resolve-tile";
 type GroupSpec = NonNullable<DashboardSpec["groups"]>[number];
 
 export function belongsTo(tile: TileResource, dashboard: DashboardResource): boolean {
-  return (tile.spec.dashboard ?? "home") === dashboard.metadata?.name;
+  return dashboardOf(tile) === dashboard.metadata?.name;
+}
+
+const dashboardOf = ({ spec }: TileResource) => spec.dashboard ?? "home";
+
+/** The tiles that no kubepage can show, because their Dashboard is in no namespace. */
+export function withoutDashboard(tiles: TileResource[], dashboards: DashboardResource[]): ResolvedTile[] {
+  const names = new Set(dashboards.map(({ metadata }) => metadata?.name));
+  return tiles
+    .filter((tile) => !names.has(dashboardOf(tile)))
+    .map((resource) => {
+      const message = `There is no Dashboard named ${dashboardOf(resource)} in any namespace.`;
+      return { resource, problem: { reason: "DashboardNotFound", message } };
+    });
 }
 
 /** Puts the dashboard's own tiles into its groups. */
