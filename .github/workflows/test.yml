@@ -4,9 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
@@ -31,3 +32,42 @@ jobs:
       - run: npm run build
       - run: scripts/get-envtest.sh
       - run: npm test
+
+  package:
+    name: Image and chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag kubepage:test .
+      - run: scripts/prepare-chart.sh
+      - run: helm lint --strict chart
+      - name: Render the chart with everything on
+        run: >-
+          helm template kubepage chart --include-crds
+          --set 'secretNamespaces={default}'
+          --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
+      - name: Install it in a cluster
+        run: |
+          kind create cluster --wait 90s
+          kind load docker-image kubepage:test
+          helm install kubepage chart \
+            --set controllers.main.containers.main.image.repository=kubepage \
+            --set controllers.main.containers.main.image.tag=test \
+            --set 'secretNamespaces={default}'
+          kubectl apply --server-side -f config/examples
+          kubectl rollout status deployment/kubepage --timeout 90s
+          kubectl wait --for condition=Ready dashboard/home --timeout 30s
+          kubectl port-forward service/kubepage 3000 &
+          curl --fail --silent --retry 10 --retry-connrefused http://localhost:3000/ | grep '<div id="root">'
+          curl --fail --silent http://localhost:3000/api/page | jq --exit-status '.page.groups | length > 0'
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get all,dashboards,tiles
+          kubectl describe pods
+          kubectl logs deployment/kubepage

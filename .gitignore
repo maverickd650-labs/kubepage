@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .envtest/
+# Made by scripts/prepare-chart.sh
+chart/charts/
+chart/values.schema.json

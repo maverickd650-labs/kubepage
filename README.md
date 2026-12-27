@@ -132,8 +132,72 @@ refers to is missing, and the reason says what. It does not turn `False` because
 ## Status
 
 Early. The page, header, tabs, themes, bookmarks, HTTPRoute links, pod status and monitors work.
-Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. A
-container image and a Helm chart are still to come.
+Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. The first
+release is still to come.
+
+## Install
+
+```sh
+helm install kubepage oci://ghcr.io/maverickd650-labs/charts/kubepage \
+  --namespace default --set 'secretNamespaces={default}'
+```
+
+The page appears once there is a Dashboard named `home` in the same namespace. The chart gives kubepage the
+permissions listed [below](#permissions). List each namespace that has app widgets under `secretNamespaces`:
+kubepage may then read every Secret in it. The chart is built on the
+[bjw-s common chart](https://github.com/bjw-s-labs/helm-charts), so all of its values work.
+[chart/values.yaml](chart/values.yaml) has the defaults.
+
+With Flux, which can also check that the chart was built here:
+
+```yaml
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kubepage
+spec:
+  interval: 1h
+  url: oci://ghcr.io/maverickd650-labs/charts/kubepage
+  ref:
+    tag: 0.1.0
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/maverickd650-labs/kubepage/\.github/workflows/release\.yml@refs/tags/v.*$
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kubepage
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: kubepage
+  upgrade:
+    crds: CreateReplace      # Helm itself never updates resource definitions
+  values:
+    secretNamespaces: [default]
+    route:
+      main:
+        enabled: true
+        hostnames: [home.example.com]
+        parentRefs:
+          - name: internal
+            namespace: network
+```
+
+While the packages are private, the OCIRepository needs a `secretRef` and the chart
+`defaultPodOptions.imagePullSecrets`.
+
+To use the chart from a clone, run `scripts/prepare-chart.sh` first.
+
+To release, push a tag such as `v0.1.0`. That publishes the image, for amd64 and arm64, and the chart, both
+signed.
 
 ## Run it locally
 
@@ -153,7 +217,7 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | `TILE_NAMESPACES` | all | Comma-separated namespaces to read Tiles from |
 | `PORT` | `3000` | |
 
-It needs these permissions:
+## Permissions
 
 | API group | Resources | Verbs |
 | --- | --- | --- |

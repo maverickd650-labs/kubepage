@@ -1,0 +1,14 @@
+apiVersion: v2
+name: kubepage
+description: A dashboard for Kubernetes, configured with two custom resources
+type: application
+# The release workflow sets both from the tag.
+version: 0.0.0
+appVersion: 0.0.0
+kubeVersion: ">=1.31.0-0"
+sources:
+  - https://github.com/maverickd650-labs/kubepage
+dependencies:
+  - name: common
+    repository: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.5.0
