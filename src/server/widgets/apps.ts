@@ -18,10 +18,15 @@ export interface App<O> {
   /** Shown under the values, in the same order. */
   labels: string[] | ((options: O) => string[]);
   read(options: O, secrets: Secrets, request: Request): Promise<WidgetValue[]>;
+  /** Milliseconds between reads, if not the usual 30 seconds. */
+  interval?: number;
 }
 
 /** Each library takes a request of its own, so an answer that lists thousands could stop the server. */
 const maxLibraries = 100;
+
+/** The same for Infisical, which is asked about each environment of each project. */
+const maxEnvironments = 100;
 
 /** How to read each app that a Tile's widget can name. */
 export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
@@ -191,6 +196,61 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
         count("clients"),
         count("audit-logs", `&from=${since}${signIns}`),
       ]);
+    },
+  },
+
+  infisical: {
+    labels: ["Projects", "Folders", "Secrets", "Changed (30d)"],
+    // Each read lists every secret and leaves a line in Infisical's audit log for each environment.
+    interval: 5 * 60 * 1000,
+    async read({ url }, { key }, request) {
+      const { projects } = await request(
+        at(url, "/api/v1/projects?type=secret-manager"),
+        bearer(key),
+      );
+      const environments: { projectId: string; environment: string }[] =
+        projects.flatMap(({ id, environments }: any) =>
+          environments.map(({ slug }: any) => ({
+            projectId: id,
+            environment: slug,
+          })),
+        );
+      if (environments.length > maxEnvironments)
+        throw new WidgetError("Too many environments");
+      // Names and dates only. Infisical leaves the values out, also for an identity that may read them.
+      const options = {
+        secretPath: "/",
+        recursive: "true",
+        viewSecretValue: "false",
+        expandSecretReferences: "false",
+        includeImports: "false",
+      };
+      const lists: any[][] = await Promise.all(
+        environments.map(async (environment) => {
+          const query = new URLSearchParams({ ...environment, ...options });
+          return (
+            await request(at(url, `/api/v4/secrets?${query}`), bearer(key))
+          ).secrets;
+        }),
+      );
+      const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      const count = (matches: (secret: any) => boolean) =>
+        sum(lists.map((secrets) => secrets.filter(matches).length));
+      // Those with a secret in them. The top level of an environment is not a folder.
+      const folders = lists.map(
+        (secrets) =>
+          new Set(
+            secrets
+              .map(({ secretPath }) => secretPath)
+              .filter((path) => path !== "/"),
+          ).size,
+      );
+      return [
+        number(projects.length),
+        sum(folders),
+        count(() => true),
+        count(({ updatedAt }) => date(updatedAt) >= monthAgo),
+      ];
     },
   },
 
@@ -407,6 +467,12 @@ function number(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value))
     throw new Error("expected a number");
   return value;
+}
+
+function date(value: unknown): number {
+  const time = typeof value === "string" ? Date.parse(value) : Number.NaN;
+  if (Number.isNaN(time)) throw new Error("expected a date");
+  return time;
 }
 
 function sum(values: unknown[]): number {

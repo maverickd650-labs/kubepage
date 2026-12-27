@@ -61,6 +61,7 @@ that you [list when you install it](#install).
 | `stash`           | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login                                                                                                                                                                                                                   |
 | `filebrowser`     | Free, used and total space                                               | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported. Set `source` to show one source: by default they are added up, which counts a disk that they share more than once |
 | `pocketid`        | Users, groups, clients, sign-ins in the last 24 hours                    | API key of an administrator, with the scopes `users:read`, `groups:read`, `clients:read` and `audit-logs:read`. Pocket ID 3 or later                                                                                                            |
+| `infisical`       | Projects, folders, secrets, secrets changed in the last 30 days          | Access token of a [machine identity](#infisical) with Token Auth                                                                                                                                                                                |
 | `grafana`         | Dashboards, data sources, alert rules, firing alerts                     | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey`                                                                                |
 | `unifi`           | Uptime, internet connection, clients                                     | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                                                 |
 | `cloudflared`     | Tunnel status and how long it has been connected                         | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read                                                                                                                                                              |
@@ -69,14 +70,29 @@ that you [list when you install it](#install).
 | `homeassistant`   | People at home, lights and switches that are on                          | Long-lived access token of an administrator, which Home Assistant asks for to count these                                                                                                                                                       |
 | `truenas`         | CPU load, uptime, alerts                                                 | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                           |
 
-Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
-does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
-the numbers, or a short error.
+Numbers refresh every 30 seconds, those of Infisical every 5 minutes, and only while someone has the page
+showing: a browser tab in the background does not count. A changed Secret is picked up within a minute. Keys
+stay on the server: the browser only gets the numbers, or a short error.
 
 Anyone who may create a Tile, in any namespace that kubepage reads them from, can have it send any Secret it
 may read to an address they choose. So list only Secrets made for kubepage, and grant creating Tiles as you would
 grant reading those. `TILE_NAMESPACES` limits where Tiles count. They can also have it send requests to
 any address it can reach, inside the cluster too, and learn whether something answers.
+
+### Infisical
+
+Make a machine identity for kubepage with the organization role No Access. Give it Token Auth and a token, and
+add it to each project to count. An expired token has to be replaced: they last 90 days at most, unless your
+instance allows longer. In each project, the identity has to be able to see all secrets, which takes one of these:
+
+- A custom project role with only Describe Secret on Secrets. It can't read values. Self-hosted Infisical needs
+  a paid license for custom roles.
+- The project role No Access with an additional privilege for Describe Secret. It can't read values either, and
+  needs no license, but Infisical only allows it in projects made before August 2026.
+- The project role Viewer, which always works but **can read the value of every secret in the project**. kubepage
+  asks Infisical to leave the values out, but whoever gets hold of the token need not.
+
+Each read leaves a line in Infisical's audit log for every environment.
 
 ## Monitors
 
@@ -157,7 +173,8 @@ refers to is missing, such as its Dashboard, and the reason says what. It does n
 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
 Widgets are tested against stand-ins, not against metrics-server, Longhorn, Open-Meteo or real apps, except that
-`filebrowser` and `pocketid` were tried once with File Browser Quantum 2.1.1 and Pocket ID 3.4.0.
+`filebrowser`, `pocketid` and `infisical` were tried once with File Browser Quantum 2.1.1, Pocket ID 3.4.0 and
+Infisical 0.167.31.
 
 ## Install
 

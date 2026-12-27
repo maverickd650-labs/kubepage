@@ -169,6 +169,56 @@ export const mockApps: Record<string, MockApp> = {
       },
     },
   },
+  infisical: {
+    auth: ["authorization", "Bearer infisical-key"],
+    paths: {
+      "/api/v1/projects": ({ url }: { url: URL }) =>
+        url.searchParams.get("type") === "secret-manager" && {
+          projects: [
+            {
+              id: "cluster",
+              type: "secret-manager",
+              environments: [{ slug: "dev" }, { slug: "prod" }],
+            },
+            {
+              id: "media",
+              type: "secret-manager",
+              environments: [{ slug: "prod" }],
+            },
+          ],
+        },
+      "/api/v4/secrets": ({ url }: { url: URL }) => {
+        const {
+          projectId,
+          environment,
+          secretPath: _,
+          ...options
+        } = Object.fromEntries(url.searchParams);
+        // The real one would send the values along, or leave out the folders.
+        if (
+          JSON.stringify(options) !==
+          '{"recursive":"true","viewSecretValue":"false","expandSecretReferences":"false","includeImports":"false"}'
+        )
+          return {};
+        const secret = (secretPath: string, daysAgo: number) => ({
+          secretKey: "KEY",
+          secretValue: "<hidden-by-infisical>",
+          secretValueHidden: true,
+          secretPath,
+          updatedAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+        });
+        const secrets: Record<string, unknown[]> = {
+          "cluster/prod": [
+            secret("/", 90),
+            secret("/homepage", 2),
+            secret("/homepage", 31),
+          ],
+          "media/prod": [secret("/plex", 29), secret("/", 400)],
+        };
+        return { secrets: secrets[`${projectId}/${environment}`] ?? [] };
+      },
+    },
+  },
   grafana: {
     auth: [
       "authorization",

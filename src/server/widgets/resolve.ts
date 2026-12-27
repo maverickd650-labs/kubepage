@@ -55,6 +55,7 @@ export function resolveWidget(
     labels,
     fingerprint: JSON.stringify([name, options, secrets]),
     read: (request) => app.read(options, secrets, request),
+    interval: app.interval,
   };
 }
 

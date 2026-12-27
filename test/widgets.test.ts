@@ -63,6 +63,7 @@ const all = (url: string): Required<Widget> => ({
   stash: { url: `${url}/stash`, apiKeySecretRef },
   filebrowser: { url: `${url}/filebrowser`, apiKeySecretRef },
   pocketid: { url: `${url}/pocketid`, apiKeySecretRef },
+  infisical: { url: `${url}/infisical`, apiKeySecretRef },
   grafana: { url: `${url}/grafana`, credentialsSecretRef: { name: "app" } },
   unifi: { url: `${url}/unifi`, apiKeySecretRef },
   cloudflared: { ...tunnel, apiKeySecretRef },
@@ -105,6 +106,7 @@ describe("each app", () => {
     ["stash", [2100, 15000, 120, 340]],
     ["filebrowser", [{ bytes: 3e12 }, { bytes: 7e12 }, { bytes: 1e13 }]],
     ["pocketid", [5, 3, 14, 9]],
+    ["infisical", [2, 2, 5, 2]],
     ["grafana", [57, 4, 23, 1]],
     ["unifi", [{ seconds: 1036800 }, "Up", 12, 31]],
     ["cloudflared", ["Healthy", { seconds: expect.closeTo(7200, 0) }]],
@@ -145,6 +147,14 @@ describe("each app", () => {
     await expect(read("filebrowser", { source: "other" })).rejects.toThrow(
       "The key can't see that source",
     );
+  });
+
+  it("reads Infisical less often, because each read fills its audit log", () => {
+    const { infisical, mealie } = all("http://app");
+    expect(resolve({ infisical }, secretFor("infisical"))?.interval).toBe(
+      300_000,
+    );
+    expect(resolve({ mealie }, secretFor("mealie"))?.interval).toBeUndefined();
   });
 
   it("does not pick one of several answers to a Prometheus query", async () => {
@@ -241,6 +251,24 @@ describe("each app", () => {
         }),
       ).rejects.toThrow("Too many libraries");
       expect(asked).toHaveLength(2);
+    });
+    it("Infisical has more environments than kubepage should ask about", async () => {
+      const environments = Array(101).fill({ slug: "prod" });
+      await expect(
+        answer("infisical", { "/projects": { projects: [{ environments }] } }),
+      ).rejects.toThrow("Too many environments");
+    });
+    it("Infisical has no projects, or secrets without a date", async () => {
+      expect(
+        await answer("infisical", { "/projects": { projects: [] } }),
+      ).toEqual([0, 0, 0, 0]);
+      const projects = [{ id: "a", environments: [{ slug: "prod" }] }];
+      await expect(
+        answer("infisical", {
+          "/projects": { projects },
+          "/secrets": { secrets: [{ secretPath: "/" }] },
+        }),
+      ).rejects.toThrow("expected a date");
     });
     it("Home Assistant answers with more than was asked for", async () => {
       await expect(
