@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
@@ -31,6 +34,7 @@ export interface Feeds {
 }
 
 export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot: string): Hono {
+  const version = webVersion(webRoot);
   let browsers = 0;
   const app = new Hono();
   // HSTS is a choice for whoever terminates TLS.
@@ -57,6 +61,8 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
     c.header("X-Accel-Buffering", "no");
     return streamSSE(c, async (stream) => {
       const pending = new Map<string, string>();
+      // First, so that a page from before an upgrade reloads instead of drawing what it may not understand.
+      if (version) pending.set("version", version);
       let wake = () => {};
       const follow = (event: string, feed: Feed) => {
         if (feed.latest) pending.set(event, feed.latest);
@@ -95,6 +101,21 @@ export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot:
     await next();
     if (c.res.ok) c.header("Cache-Control", "public, max-age=31536000, immutable");
   });
+  app.use("*", async (c, next) => {
+    await next();
+    // Browsers would otherwise keep the page for a while, and with it the scripts from before an upgrade.
+    if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-cache");
+  });
   app.use("*", serveStatic({ root: webRoot }));
   return app;
+}
+
+/** Changes with every build, because the page names its scripts and styles by their content. */
+function webVersion(webRoot: string): string | undefined {
+  try {
+    return createHash("sha256").update(readFileSync(join(webRoot, "index.html"))).digest("hex").slice(0, 16);
+  } catch {
+    // In development Vite serves the page.
+    return undefined;
+  }
 }

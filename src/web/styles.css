@@ -7,7 +7,7 @@
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
-/* The page's palette. applyPalette() points these at the chosen Tailwind colour. */
+/* The page's palette. useAppearance() points these at the chosen Tailwind colour. */
 @theme inline {
   --color-page-50: var(--page-50);
   --color-page-100: var(--page-100);

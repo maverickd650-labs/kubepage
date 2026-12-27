@@ -133,8 +133,7 @@ refers to is missing, and the reason says what. It does not turn `False` because
 ## Status
 
 Early. The page, header, tabs, themes, bookmarks, HTTPRoute links, pod status and monitors work.
-Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. The first
-release is still to come.
+Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo.
 
 ## Install
 
@@ -163,7 +162,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/maverickd650-labs/charts/kubepage
   ref:
-    tag: 0.1.0
+    tag: 0.1.1
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy

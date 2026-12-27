@@ -9,8 +9,14 @@ export function usePage(): { message: PageMessage | undefined; widgets: WidgetsM
   useEffect(() => {
     let source: EventSource;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let version: string | undefined;
     const connect = () => {
       source = new EventSource("/api/events");
+      source.addEventListener("version", (event) => {
+        // The server was upgraded while this page was open.
+        if (version && version !== event.data) window.location.reload();
+        version = event.data;
+      });
       source.addEventListener("page", (event) => setMessage(JSON.parse(event.data)));
       source.addEventListener("widgets", (event) => setWidgets(JSON.parse(event.data)));
       source.onerror = () => {

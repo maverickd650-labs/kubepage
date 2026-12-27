@@ -129,7 +129,9 @@ describe.skipIf(!binaries)("with a real API server", () => {
     const abort = new AbortController();
     const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
     const reader = body!.pipeThrough(new TextDecoderStream()).getReader();
-    expect((await reader.read()).value).toContain('"page"');
+    // The version comes first, if the web page has been built.
+    let first = "";
+    while (!first.includes("event: page")) first += (await reader.read()).value;
     await api.apply(tile("pushed", { group: "Home", name: "Pushed" }, "kube-system"));
     expect((await reader.read()).value).toContain('"kube-system/pushed"');
     abort.abort();

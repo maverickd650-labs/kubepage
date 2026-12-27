@@ -24,6 +24,8 @@ export interface Kind<T extends KubernetesObject> {
 
 const firstRetryDelay = 1_000;
 const maxRetryDelay = 30_000;
+/** An error this long after the last one is a new problem. Well over the time between two retries. */
+const newProblemAfter = 5 * 60_000;
 
 /** Keeps an in-memory copy of one kind of resource, in one namespace or in all of them. */
 export function watchResources<T extends KubernetesObject>(
@@ -41,6 +43,7 @@ export function watchResources<T extends KubernetesObject>(
   let stopped = false;
   let retry: NodeJS.Timeout | undefined;
   let lastProblem: string | undefined;
+  let lastFailure = 0;
 
   const informer = makeInformer<T>(kubeConfig, path, async () => {
     const result = await list(namespace);
@@ -62,6 +65,12 @@ export function watchResources<T extends KubernetesObject>(
   const restart = (error: unknown) => {
     if (stopped || retry) return;
     const problem = describeError(error);
+    // A watch that resumes where it stopped doesn't list again, so only the time tells that it had recovered.
+    if (Date.now() - lastFailure > newProblemAfter) {
+      retryDelay = firstRetryDelay;
+      lastProblem = undefined;
+    }
+    lastFailure = Date.now();
     // Say it once, not on every retry: a cluster without the Gateway API fails here for good.
     if (problem !== lastProblem) log("warn", `Can't watch ${plural}, will keep trying`, { namespace, error: problem });
     lastProblem = problem;

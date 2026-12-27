@@ -68,6 +68,8 @@ export async function startServer(
     const dashboard = watched.dashboards.list().find(({ metadata }) => metadata?.name === config.dashboard.name);
     if (!dashboard) {
       for (const poller of pollers) poller.update(new Map());
+      secrets.prune();
+      suggestionsUrl = undefined;
       return { dashboard: config.dashboard, page: null };
     }
     const cluster = {

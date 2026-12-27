@@ -110,8 +110,8 @@ describe("the HTTP server", () => {
       return [status, headers.get("cache-control")];
     };
     expect(await caching("/assets/app-1a2b.js")).toEqual([200, "public, max-age=31536000, immutable"]);
-    expect(await caching("/assets/gone.js")).toEqual([404, null]);
-    expect(await caching("/")).toEqual([200, null]);
+    expect(await caching("/assets/gone.js")).toEqual([404, "no-cache"]);
+    expect(await caching("/")).toEqual([200, "no-cache"]);
     expect(await caching("/api/page")).toEqual([200, "no-store"]);
   });
 
@@ -136,6 +136,7 @@ describe("the HTTP server", () => {
       return { next: async () => (await reader.read()).value, leave: () => reader.cancel() };
     };
     const first = await connect();
+    expect(await first.next()).toMatch(/^event: version\ndata: [0-9a-f]{16}\n\n$/);
     expect(await first.next()).toBe('event: page\ndata: {"page":1}\n\n');
     expect(await first.next()).toBe('event: widgets\ndata: {"tiles":{}}\n\n');
     change({ page: 2 });

@@ -63,6 +63,13 @@ route:
     enabled: false
     hostnames: []
     parentRefs: []
+    rules:
+      - backendRefs:
+          - identifier: main
+            port: http
+        # An open page holds one request for its updates. Some gateways end a request after 15 seconds.
+        timeouts:
+          request: 0s
 
 serviceAccount:
   main: {}
