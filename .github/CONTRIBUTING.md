@@ -33,7 +33,8 @@ them. Report a vulnerability as [SECURITY.md](SECURITY.md) says, not in a public
 ## Commit messages and pull requests
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`,
-`docs:`, with `!` for breaking changes).
+`docs:`, with `!` for breaking changes). [release-please](https://github.com/googleapis/release-please) uses them to
+choose the next version and write `CHANGELOG.md`, so this isn't just a style preference.
 
 **Never write a bare `owner/repo#123` reference** to another repository in a commit message, pull request or comment.
 GitHub links it and notifies that repository. Use the full URL instead.

@@ -10,4 +10,5 @@ Tasks are in `.mise/config.toml`, and CI runs the same ones: `mise run lint-fix`
 - Keep to two resource kinds. Give every field a type, limit or enum so the API server can validate it.
 - No state on disk or in memory that another replica would not also have.
 - `mise run test` downloads a Kubernetes API server for the cluster tests. Plain `npm test` skips them without it.
-- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`).
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`). release-please makes the version and
+  `CHANGELOG.md` from them; never edit those by hand.

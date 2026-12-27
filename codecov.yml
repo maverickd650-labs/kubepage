@@ -1,0 +1,19 @@
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: false
+        target: 80%
+        threshold: 5%
+
+comment:
+  require_changes: true
+
+# The entry point of the page, which only the built app runs, and the types generated from the CRDs.
+ignore:
+  - "src/web/main.tsx"
+  - "src/shared/crds.gen.ts"
+  - "test/**"

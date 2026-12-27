@@ -1,0 +1,40 @@
+name: Release Please
+
+# Keeps a pull request open with the next version and changelog. Merging it makes the GitHub release and its
+# tag, which starts release.yml. That stays a workflow of its own, run by the tag, because clusters check that
+# the image and chart were signed by release.yml at a tag.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: Release Please
+    environment:
+      name: bot
+      deployment: false
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A tag made with GITHUB_TOKEN would not start release.yml.
+      - name: Generate Token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ secrets.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Run release-please
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -1,5 +1,11 @@
 # kubepage
 
+[![codecov](https://codecov.io/gh/maverickd650-labs/kubepage/graph/badge.svg)](https://codecov.io/gh/maverickd650-labs/kubepage)
+[![Tests](https://github.com/maverickd650-labs/kubepage/actions/workflows/test.yml/badge.svg)](https://github.com/maverickd650-labs/kubepage/actions/workflows/test.yml)
+[![Lint](https://github.com/maverickd650-labs/kubepage/actions/workflows/lint.yml/badge.svg)](https://github.com/maverickd650-labs/kubepage/actions/workflows/lint.yml)
+[![Latest release](https://img.shields.io/github/v/release/maverickd650-labs/kubepage)](https://github.com/maverickd650-labs/kubepage/releases)
+[![License](https://img.shields.io/github/license/maverickd650-labs/kubepage)](LICENSE)
+
 A dashboard for Kubernetes that looks like [Homepage](https://gethomepage.dev) and is configured
 with two custom resources. It keeps nothing on disk, so any replica can serve any request.
 
@@ -215,8 +221,8 @@ While the packages are private, the OCIRepository needs a `secretRef` and the ch
 
 To use the chart from a clone, run `scripts/prepare-chart.sh` first.
 
-To release, push a tag such as `v0.1.0`. That publishes the image, for amd64 and arm64, and the chart, both
-signed.
+To release, merge the pull request that release-please keeps open. It makes the tag, which publishes the image, for
+amd64 and arm64, and the chart, both signed.
 
 ## Run it locally
 
@@ -283,3 +289,7 @@ CI fails when a change brings coverage below the limits in [vitest.config.ts](vi
 
 Fields are declared only in [config/crds](config/crds). Run `mise run generate` after changing them.
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rest.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
