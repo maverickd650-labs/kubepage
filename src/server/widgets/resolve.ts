@@ -3,6 +3,7 @@ import type { TileResource } from "../kinds";
 import type { Problem } from "../resolve-tile";
 import type { SecretReader } from "../secrets";
 import { type App, apps, type Secrets } from "./apps";
+import type { Infisical } from "./infisical";
 import type { Source } from "./poller";
 
 export interface ResolvedWidget extends Source<WidgetValue[]> {
@@ -19,6 +20,7 @@ interface Ref {
 export function resolveWidget(
   { metadata, spec }: TileResource,
   readSecret: SecretReader,
+  infisical?: Infisical,
 ): ResolvedWidget | undefined {
   const [name, options] = Object.entries(spec.widget ?? {})[0] ?? [];
   // A name this version doesn't know can only come from a newer resource definition.
@@ -26,6 +28,16 @@ export function resolveWidget(
   const app = apps[name as keyof typeof apps] as App<typeof options>;
   const labels =
     typeof app.labels === "function" ? app.labels(options) : app.labels;
+
+  if (name === "infisical" && !infisical) {
+    const message =
+      "kubepage was installed without the address of Infisical and an identity to log in with.";
+    return {
+      labels,
+      fingerprint: "",
+      problem: { reason: "InfisicalNotSetUp", message },
+    };
+  }
 
   const secrets: Secrets = { key: "", username: "", password: "" };
   for (const [field, ref] of Object.entries(refs(options))) {
@@ -54,7 +66,7 @@ export function resolveWidget(
   return {
     labels,
     fingerprint: JSON.stringify([name, options, secrets]),
-    read: (request) => app.read(options, secrets, request),
+    read: (request) => app.read(options, secrets, request, infisical),
     interval: app.interval,
   };
 }

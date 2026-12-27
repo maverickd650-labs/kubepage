@@ -85,6 +85,7 @@ set -eu
 helm lint --strict chart
 helm template kubepage chart --include-crds \
   --set 'readableSecrets.default={kubepage}' \
+  --set infisical.url=https://infisical.example.com --set infisical.identityId=example \
   --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
 '''
 

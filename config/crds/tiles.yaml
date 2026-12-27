@@ -357,35 +357,11 @@ spec:
                               pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     infisical:
-                      description: Projects, folders, secrets and those changed in the last 30 days, in the projects that the machine identity is a member of. Read every 5 minutes.
+                      description: >-
+                        Projects, folders, secrets and those changed in the last 30 days, in the projects that
+                        kubepage's machine identity is a member of. Has no settings: the address of Infisical and the
+                        identity are part of kubepage's installation. Read every 5 minutes.
                       type: object
-                      required: [url, apiKeySecretRef]
-                      properties:
-                        url:
-                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
-                          type: string
-                          pattern: ^https?://
-                          maxLength: 2048
-                        apiKeySecretRef:
-                          description: The Secret that holds the access token of a machine identity that uses Token Auth. kubepage must be allowed to read it.
-                          type: object
-                          required: [name, key]
-                          properties:
-                            name:
-                              type: string
-                              minLength: 1
-                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
-                              maxLength: 253
-                            namespace:
-                              description: Where the Secret is. The Tile's own namespace when left out.
-                              type: string
-                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
-                              maxLength: 63
-                            key:
-                              type: string
-                              minLength: 1
-                              pattern: ^[-._a-zA-Z0-9]+$
-                              maxLength: 253
                     grafana:
                       description: Dashboards, data sources and alerts.
                       type: object

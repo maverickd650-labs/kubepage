@@ -17,4 +17,4 @@ EXPOSE 3000
 # Node itself refuses to write files, start processes or threads, or read files other than these.
 CMD ["--permission", "--allow-net", "--disable-warning=ExperimentalWarning", \
   "--allow-fs-read=/app", "--allow-fs-read=/var/run/secrets/kubernetes.io/serviceaccount", \
-  "dist/server.js"]
+  "--allow-fs-read=/var/run/secrets/kubepage", "dist/server.js"]

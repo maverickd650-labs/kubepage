@@ -18,6 +18,7 @@ import { SecretStore } from "./secrets";
 import { StatusWriter } from "./status";
 import { suggest } from "./suggestions";
 import { headerReader } from "./widgets/header";
+import { Infisical } from "./widgets/infisical";
 import { checkAddress } from "./widgets/monitor";
 import { Poller } from "./widgets/poller";
 import type { Request } from "./widgets/request";
@@ -57,6 +58,7 @@ export async function startServer(
   const status = new StatusWriter(kubeConfig, changed);
 
   const secrets = new SecretStore(kubeConfig, changed);
+  const infisical = config.infisical && new Infisical(config.infisical);
   const tilePoller = new Poller<WidgetValue[]>(
     () => widgets.schedule(),
     request,
@@ -100,6 +102,7 @@ export async function startServer(
       routes: watched.routes.read() ? watched.routes.list() : undefined,
       pods: watched.pods.read() ? watched.pods.list() : undefined,
       readSecret: secrets.read,
+      infisical,
     };
     const own = watched.tiles
       .list()

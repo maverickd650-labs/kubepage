@@ -1,4 +1,21 @@
-{{- include "bjw-s.common.loader.all" . }}
+{{- include "bjw-s.common.loader.init" . }}
+{{- with .Values.infisical }}
+{{- $directory := "/var/run/secrets/kubepage/infisical" }}
+{{- $token := dict "audience" "infisical" "expirationSeconds" 600 "path" "token" }}
+{{- $volume := dict "projected" (dict "sources" (list (dict "serviceAccountToken" $token))) }}
+{{- $mount := dict "path" $directory "readOnly" true }}
+{{- $env := dict
+  "INFISICAL_URL" (required "infisical.url is needed with infisical.identityId" .url)
+  "INFISICAL_IDENTITY_ID" (required "infisical.identityId is needed with infisical.url" .identityId)
+  "INFISICAL_TOKEN_FILE" (printf "%s/token" $directory) }}
+{{- $_ := mergeOverwrite $.Values (dict
+  "persistence" (dict "infisical-token" (dict
+    "type" "custom"
+    "volumeSpec" $volume
+    "advancedMounts" (dict "main" (dict "main" (list $mount)))))
+  "controllers" (dict "main" (dict "containers" (dict "main" (dict "env" $env))))) }}
+{{- end }}
+{{- include "bjw-s.common.loader.generate" . }}
 {{- /* The common chart can't place a Role in another namespace. */}}
 {{- $account := include "bjw-s.common.lib.serviceAccount.getByIdentifier" (dict "rootContext" $ "id" "main") | fromYaml }}
 {{- range $namespace, $names := .Values.readableSecrets }}

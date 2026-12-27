@@ -21,5 +21,13 @@ tar -xzOf charts/common*.tgz common/values.schema.json | jq '
         type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 }
       }
     }
+  | .properties.infisical = {
+      type: "object",
+      properties: {
+        url: { type: "string", pattern: "^https?://" },
+        identityId: { type: "string", minLength: 1 }
+      },
+      additionalProperties: false
+    }
   | .additionalProperties = false
 ' > values.schema.json

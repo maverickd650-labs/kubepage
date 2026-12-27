@@ -61,7 +61,7 @@ that you [list when you install it](#install).
 | `stash`           | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login                                                                                                                                                                                                                   |
 | `filebrowser`     | Free, used and total space                                               | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported. Set `source` to show one source: by default they are added up, which counts a disk that they share more than once |
 | `pocketid`        | Users, groups, clients, sign-ins in the last 24 hours                    | API key of an administrator, with the scopes `users:read`, `groups:read`, `clients:read` and `audit-logs:read`. Pocket ID 3 or later                                                                                                            |
-| `infisical`       | Projects, folders, secrets, secrets changed in the last 30 days          | Access token of a [machine identity](#infisical) with Token Auth                                                                                                                                                                                |
+| `infisical`       | Projects, folders, secrets, secrets changed in the last 30 days          | No `url` or key: it is [set up when you install kubepage](#infisical)                                                                                                                                                                           |
 | `grafana`         | Dashboards, data sources, alert rules, firing alerts                     | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey`                                                                                |
 | `unifi`           | Uptime, internet connection, clients                                     | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                                                 |
 | `cloudflared`     | Tunnel status and how long it has been connected                         | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read                                                                                                                                                              |
@@ -81,18 +81,42 @@ any address it can reach, inside the cluster too, and learn whether something an
 
 ### Infisical
 
-Make a machine identity for kubepage with the organization role No Access. Give it Token Auth and a token, and
-add it to each project to count. An expired token has to be replaced: they last 90 days at most, unless your
-instance allows longer. In each project, the identity has to be able to see all secrets, which takes one of these:
+The `infisical` widget has no settings of its own:
 
-- A custom project role with only Describe Secret on Secrets. It can't read values. Self-hosted Infisical needs
-  a license for custom roles, and the free [Homelab license](https://infisical.com/homelab) includes them.
-- The project role No Access with an additional privilege for Describe Secret. It can't read values either, and
-  needs no license, but Infisical only allows it in projects made before August 2026.
-- The project role Viewer, which always works but **can read the value of every secret in the project**. kubepage
-  asks Infisical to leave the values out, but whoever gets hold of the token need not.
+```yaml
+spec:
+  widget:
+    infisical: {}
+```
 
-Each read leaves a line in Infisical's audit log for every environment.
+It logs in with [Kubernetes Auth](https://infisical.com/docs/documentation/platform/identities/kubernetes-auth), so
+there is no key to store or renew. Set the address and the machine identity in the chart's values, which gives the
+pod a token that is only good for Infisical:
+
+```yaml
+infisical:
+  url: https://infisical.example.com
+  identityId: 00000000-0000-0000-0000-000000000000
+```
+
+They are not part of the Tile, so that nobody who may create one can have the token sent elsewhere.
+
+In Infisical, make a machine identity with the organization role No Access and Kubernetes Auth:
+
+- Allowed Service Account Names: `kubepage`, or what the service account is called in your installation.
+- Allowed Namespaces: where kubepage runs.
+- Allowed Audience: `infisical`.
+- Review Method: a gateway, or a Token Reviewer JWT. Leaving that empty does not work, because the API server does
+  not accept kubepage's token.
+
+Add the identity to each project to count, with a role that lets it see the secrets:
+
+- A custom project role with only Describe Secret on Secrets. It can't read values. Self-hosted Infisical needs a
+  license for custom roles, and the free [Homelab license](https://infisical.com/homelab) includes them.
+- Otherwise the project role Viewer, but that one **can read the value of every secret in the project**. kubepage
+  asks Infisical to leave the values out.
+
+Each login and each read leave lines in Infisical's audit log.
 
 ## Monitors
 

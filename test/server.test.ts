@@ -57,6 +57,24 @@ describe("readConfig", () => {
       tileNamespaces: ["a", "b"],
     });
   });
+  it("reads how to reach Infisical", () => {
+    const env = {
+      INFISICAL_URL: "https://infisical.example.com/",
+      INFISICAL_IDENTITY_ID: "id",
+      INFISICAL_TOKEN_FILE: "/token",
+    };
+    expect(readConfig(env).infisical).toEqual({
+      url: "https://infisical.example.com",
+      identityId: "id",
+      tokenFile: "/token",
+    });
+    expect(() => readConfig({ ...env, INFISICAL_IDENTITY_ID: "" })).toThrow(
+      "need each other",
+    );
+    expect(() => readConfig({ ...env, INFISICAL_URL: "ftp://x" })).toThrow(
+      "INFISICAL_URL is not valid",
+    );
+  });
   it.each(["http", "-1", "65536", "80.5"])("refuses the port %s", (PORT) => {
     expect(() => readConfig({ PORT })).toThrow("PORT is not valid");
   });

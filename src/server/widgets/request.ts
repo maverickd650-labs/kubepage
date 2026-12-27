@@ -8,6 +8,9 @@ export const maxSize = 1024 * 1024;
 /** A failure whose message is safe to show on the page: it never holds a key or what the app answered. */
 export class WidgetError extends Error {}
 
+/** The app answered that the key, password or token is wrong, or may not do this. */
+export class RefusedError extends WidgetError {}
+
 export interface RequestOptions {
   headers?: Record<string, string>;
   /** Sent as JSON with POST. */
@@ -69,7 +72,7 @@ function send(
         const problem = statusProblem(response.statusCode ?? 0);
         if (problem) {
           response.destroy();
-          reject(new WidgetError(problem));
+          reject(problem);
           return;
         }
         const chunks: Buffer[] = [];
@@ -103,13 +106,13 @@ function send(
   });
 }
 
-function statusProblem(status: number): string | undefined {
+function statusProblem(status: number): WidgetError | undefined {
   if (status >= 200 && status < 300) return undefined;
   if (status >= 300 && status < 400)
-    return "Redirected elsewhere, check the url";
+    return new WidgetError("Redirected elsewhere, check the url");
   if (status === 401 || status === 403)
-    return "The key or password was refused";
-  return `HTTP ${status}`;
+    return new RefusedError("The key or password was refused");
+  return new WidgetError(`HTTP ${status}`);
 }
 
 /** Asks for an address without reading the answer. */

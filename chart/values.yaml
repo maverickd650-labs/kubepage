@@ -7,6 +7,13 @@
 #     default: [kubepage]
 readableSecrets: {}
 
+# Lets kubepage log in to Infisical with Kubernetes Auth, for the infisical widget. It gives the pod a service account
+# token with the audience "infisical", which is no use for anything else. See the README for the other half.
+#   infisical:
+#     url: https://infisical.example.com
+#     identityId: 00000000-0000-0000-0000-000000000000
+infisical: {}
+
 defaultPodOptions:
   automountServiceAccountToken: true
   securityContext:

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
@@ -9,6 +9,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -17,9 +18,15 @@ import {
 import { WebSocketServer } from "ws";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
+import { Infisical } from "../src/server/widgets/infisical";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
-import { type Request, requestWithin } from "../src/server/widgets/request";
+import {
+  RefusedError,
+  type Request,
+  requestWithin,
+  WidgetError,
+} from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
 import { callTrueNas } from "../src/server/widgets/truenas";
 import type { TileSpec } from "../src/shared/crds.gen";
@@ -41,13 +48,18 @@ const request: Request = (url, options) =>
   );
 
 type Widget = NonNullable<TileSpec["widget"]>;
-const resolve = (widget: Widget, secret: Secret | undefined) =>
+const resolve = (
+  widget: Widget,
+  secret: Secret | undefined,
+  infisical?: Infisical,
+) =>
   resolveWidget(
     {
       metadata: { name: "app", namespace: "apps" },
       spec: { group: "A", widget },
     },
     () => secret,
+    infisical,
   );
 const apiKeySecretRef = { name: "app", key: "token" };
 const tunnel = {
@@ -63,7 +75,7 @@ const all = (url: string): Required<Widget> => ({
   stash: { url: `${url}/stash`, apiKeySecretRef },
   filebrowser: { url: `${url}/filebrowser`, apiKeySecretRef },
   pocketid: { url: `${url}/pocketid`, apiKeySecretRef },
-  infisical: { url: `${url}/infisical`, apiKeySecretRef },
+  infisical: {},
   grafana: { url: `${url}/grafana`, credentialsSecretRef: { name: "app" } },
   unifi: { url: `${url}/unifi`, apiKeySecretRef },
   cloudflared: { ...tunnel, apiKeySecretRef },
@@ -106,7 +118,6 @@ describe("each app", () => {
     ["stash", [2100, 15000, 120, 340]],
     ["filebrowser", [{ bytes: 3e12 }, { bytes: 7e12 }, { bytes: 1e13 }]],
     ["pocketid", [5, 3, 14, 9]],
-    ["infisical", [2, 2, 5, 2]],
     ["grafana", [57, 4, 23, 1]],
     ["unifi", [{ seconds: 1036800 }, "Up", 12, 31]],
     ["cloudflared", ["Healthy", { seconds: expect.closeTo(7200, 0) }]],
@@ -149,14 +160,6 @@ describe("each app", () => {
     );
   });
 
-  it("reads Infisical less often, because each read fills its audit log", () => {
-    const { infisical, mealie } = all("http://app");
-    expect(resolve({ infisical }, secretFor("infisical"))?.interval).toBe(
-      300_000,
-    );
-    expect(resolve({ mealie }, secretFor("mealie"))?.interval).toBeUndefined();
-  });
-
   it("does not pick one of several answers to a Prometheus query", async () => {
     await expect(
       read("prometheusQuery", { queries: [{ label: "Up", query: "up" }] }),
@@ -165,7 +168,7 @@ describe("each app", () => {
 
   it.each(
     Object.keys(mockApps).filter(
-      (name) => !name.startsWith("prometheus"),
+      (name) => !name.startsWith("prometheus") && name !== "infisical",
     ) as (keyof Widget)[],
   )("%s says when its key is refused", async (name) => {
     const wrong = {
@@ -176,10 +179,10 @@ describe("each app", () => {
     );
   });
 
-  // TrueNAS does not answer over HTTP. It has its own tests below.
+  // TrueNAS does not answer over HTTP, and Infisical needs a login. They have their own tests below.
   it.each(
     Object.keys(mockApps).filter(
-      (name) => name !== "truenas",
+      (name) => !["truenas", "infisical"].includes(name),
     ) as (keyof Widget)[],
   )(
     "%s shows a problem rather than wrong numbers when the answer has changed",
@@ -252,24 +255,6 @@ describe("each app", () => {
       ).rejects.toThrow("Too many libraries");
       expect(asked).toHaveLength(2);
     });
-    it("Infisical has more environments than kubepage should ask about", async () => {
-      const environments = Array(101).fill({ slug: "prod" });
-      await expect(
-        answer("infisical", { "/projects": { projects: [{ environments }] } }),
-      ).rejects.toThrow("Too many environments");
-    });
-    it("Infisical has no projects, or secrets without a date", async () => {
-      expect(
-        await answer("infisical", { "/projects": { projects: [] } }),
-      ).toEqual([0, 0, 0, 0]);
-      const projects = [{ id: "a", environments: [{ slug: "prod" }] }];
-      await expect(
-        answer("infisical", {
-          "/projects": { projects },
-          "/secrets": { secrets: [{ secretPath: "/" }] },
-        }),
-      ).rejects.toThrow("expected a date");
-    });
     it("Home Assistant answers with more than was asked for", async () => {
       await expect(
         answer("homeassistant", { "/template": Array(4).fill([1, 2]) }),
@@ -296,6 +281,155 @@ describe("each app", () => {
         null,
       ]);
     });
+  });
+});
+
+describe("Infisical", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kubepage-"));
+  const tokenFile = join(dir, "token");
+  beforeEach(() => writeFileSync(tokenFile, "jwt-1\n"));
+  afterEach(() => void vi.useRealTimers());
+  afterAll(() => rmSync(dir, { recursive: true }));
+
+  const secret = (secretPath: string, daysAgo: number) => ({
+    secretPath,
+    updatedAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  });
+  const secrets: Record<string, unknown[]> = {
+    "cluster/prod": [
+      secret("/", 90),
+      secret("/homepage", 2),
+      secret("/homepage", 31),
+    ],
+    "media/prod": [secret("/plex", 29), secret("/", 400)],
+  };
+  const projects = [
+    { id: "cluster", environments: [{ slug: "dev" }, { slug: "prod" }] },
+    { id: "media", environments: [{ slug: "prod" }] },
+  ];
+  /** Accepts the tokens it gave out, unless they are in `revoked`. */
+  const setUp = (answers: Record<string, unknown> = {}) => {
+    const logins: unknown[] = [];
+    const revoked = new Set<string>();
+    const asked: URL[] = [];
+    const ask: Request = async (address, { headers, body } = {}) => {
+      const url = new URL(address);
+      asked.push(url);
+      const answer = answers[url.pathname];
+      if (answer instanceof Error) throw answer;
+      if (answer) return answer;
+      if (url.pathname === "/api/v1/auth/kubernetes-auth/login") {
+        logins.push(body);
+        return { accessToken: `access-${logins.length}`, expiresIn: 1000 };
+      }
+      const token = headers?.Authorization?.replace("Bearer ", "") ?? "";
+      if (!token.startsWith("access-") || revoked.has(token))
+        throw new RefusedError("refused");
+      if (url.pathname === "/api/v1/projects") return { projects };
+      const { projectId, environment } = Object.fromEntries(url.searchParams);
+      return { secrets: secrets[`${projectId}/${environment}`] ?? [] };
+    };
+    const infisical = new Infisical({
+      url: "http://infisical",
+      identityId: "id",
+      tokenFile,
+    });
+    const widget = resolve({ infisical: {} }, undefined, infisical);
+    return { read: () => widget?.read?.(ask), widget, logins, revoked, asked };
+  };
+
+  it("counts what the identity can see, without asking for values", async () => {
+    const { read, widget, logins, asked } = setUp();
+    expect(await read()).toEqual([2, 2, 5, 2]);
+    expect(widget?.labels).toHaveLength(4);
+    expect(logins).toEqual([{ identityId: "id", jwt: "jwt-1" }]);
+    const lists = asked.filter(({ pathname }) => pathname.endsWith("/secrets"));
+    expect(lists).toHaveLength(3);
+    for (const { searchParams } of lists)
+      expect(Object.fromEntries(searchParams)).toMatchObject({
+        viewSecretValue: "false",
+        expandSecretReferences: "false",
+        recursive: "true",
+      });
+  });
+  it("is read less often than the others", () => {
+    expect(setUp().widget?.interval).toBe(300_000);
+  });
+  it("logs in again only when the access token is about to expire, with the current service account token", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { read, logins } = setUp();
+    await read();
+    vi.advanceTimersByTime(899_000);
+    await read();
+    expect(logins).toHaveLength(1);
+    writeFileSync(tokenFile, "jwt-2");
+    vi.advanceTimersByTime(2_000);
+    await read();
+    expect(logins).toEqual([
+      { identityId: "id", jwt: "jwt-1" },
+      { identityId: "id", jwt: "jwt-2" },
+    ]);
+  });
+  it("logs in again when the access token was revoked", async () => {
+    const { read, logins, revoked } = setUp();
+    await read();
+    revoked.add("access-1");
+    expect(await read()).toEqual([2, 2, 5, 2]);
+    expect(logins).toHaveLength(2);
+  });
+  it("does not log in again because the identity may not see the secrets", async () => {
+    const { read, logins } = setUp({
+      "/api/v4/secrets": new RefusedError("refused"),
+    });
+    await expect(read()).rejects.toThrow("refused");
+    await expect(read()).rejects.toThrow("refused");
+    expect(logins).toHaveLength(1);
+  });
+  it.each<[string, Record<string, unknown>, string]>([
+    [
+      "refuses the login",
+      { "/api/v1/auth/kubernetes-auth/login": new RefusedError("refused") },
+      "Infisical refused the login",
+    ],
+    [
+      "can't be reached",
+      {
+        "/api/v1/auth/kubernetes-auth/login": new WidgetError("Can't connect"),
+      },
+      "Can't connect",
+    ],
+    [
+      "answers a login with something else",
+      { "/api/v1/auth/kubernetes-auth/login": { token: "x" } },
+      "expected an access token",
+    ],
+    [
+      "has more environments than kubepage should ask about",
+      {
+        "/api/v1/projects": {
+          projects: [{ environments: Array(101).fill({ slug: "prod" }) }],
+        },
+      },
+      "Too many environments",
+    ],
+    [
+      "has secrets without a date",
+      { "/api/v4/secrets": { secrets: [{ secretPath: "/" }] } },
+      "expected a date",
+    ],
+  ])("says when it %s", async (_, answers, message) => {
+    await expect(setUp(answers).read()).rejects.toThrow(message);
+  });
+  it("says when there is no service account token", async () => {
+    rmSync(tokenFile);
+    await expect(setUp().read()).rejects.toThrow(
+      "There is no service account token to log in with",
+    );
+  });
+  it("is a problem of the Tile when the installation has not set it up", () => {
+    const widget = resolve({ infisical: {} }, undefined);
+    expect(widget?.problem?.reason).toBe("InfisicalNotSetUp");
+    expect(widget?.read).toBeUndefined();
   });
 });
 

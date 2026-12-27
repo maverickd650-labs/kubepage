@@ -37,8 +37,20 @@ kind load docker-image "$image" --name "$cluster"
 helm upgrade --install kubepage chart \
   --set controllers.main.containers.main.image.repository="${image%:*}" \
   --set controllers.main.containers.main.image.tag="${image##*:}" \
-  --set 'readableSecrets.default={kubepage}'
+  --set 'readableSecrets.default={kubepage}' \
+  --set infisical.url=http://localhost:1 --set infisical.identityId=example
 kubectl apply --server-side -f config/examples
+kubectl apply --server-side -f - <<'EOF'
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: infisical
+spec:
+  group: Test
+  name: Infisical
+  widget:
+    infisical: {}
+EOF
 kubectl rollout status deployment/kubepage --timeout 90s
 kubectl wait --for condition=Ready dashboard/home --timeout 30s
 
@@ -46,3 +58,5 @@ kubectl port-forward service/kubepage 3000 &
 forward=$!
 curl --fail --silent --retry 10 --retry-connrefused http://localhost:3000/ | grep '<div id="root">'
 curl --fail --silent http://localhost:3000/api/page | jq --exit-status '.page.groups | length > 0'
+# There is no Infisical to answer, but getting as far as asking it takes a service account token that can be read.
+timeout 60 grep --max-count 1 "Can't connect" < <(curl --no-buffer --silent http://localhost:3000/api/events)

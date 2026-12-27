@@ -380,24 +380,10 @@ export interface TileSpec {
       };
     };
     /**
-     * Projects, folders, secrets and those changed in the last 30 days, in the projects that the machine identity is a member of. Read every 5 minutes.
+     * Projects, folders, secrets and those changed in the last 30 days, in the projects that kubepage's machine identity is a member of. Has no settings: the address of Infisical and the identity are part of kubepage's installation. Read every 5 minutes.
      */
     infisical?: {
-      /**
-       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
-       */
-      url: string;
-      /**
-       * The Secret that holds the access token of a machine identity that uses Token Auth. kubepage must be allowed to read it.
-       */
-      apiKeySecretRef: {
-        name: string;
-        /**
-         * Where the Secret is. The Tile's own namespace when left out.
-         */
-        namespace?: string;
-        key: string;
-      };
+      [k: string]: never;
     };
     /**
      * Dashboards, data sources and alerts.

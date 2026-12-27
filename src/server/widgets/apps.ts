@@ -1,6 +1,7 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
 import type { TileSpec } from "../../shared/crds.gen";
 import type { WidgetValue } from "../../shared/page";
+import type { Infisical } from "./infisical";
 import { type Request, WidgetError } from "./request";
 import { callTrueNas } from "./truenas";
 
@@ -17,7 +18,13 @@ export interface Secrets {
 export interface App<O> {
   /** Shown under the values, in the same order. */
   labels: string[] | ((options: O) => string[]);
-  read(options: O, secrets: Secrets, request: Request): Promise<WidgetValue[]>;
+  read(
+    options: O,
+    secrets: Secrets,
+    request: Request,
+    /** Only there if the installation has set it up. */
+    infisical?: Infisical,
+  ): Promise<WidgetValue[]>;
   /** Milliseconds between reads, if not the usual 30 seconds. */
   interval?: number;
 }
@@ -203,10 +210,12 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
     labels: ["Projects", "Folders", "Secrets", "Changed (30d)"],
     // Each read lists every secret and leaves a line in Infisical's audit log for each environment.
     interval: 5 * 60 * 1000,
-    async read({ url }, { key }, request) {
-      const { projects } = await request(
-        at(url, "/api/v1/projects?type=secret-manager"),
-        bearer(key),
+    async read(_, __, request, infisical) {
+      if (!infisical) throw new WidgetError("Not set up");
+      const { projects } = await infisical.get(
+        "/api/v1/projects?type=secret-manager",
+        request,
+        { retry: true },
       );
       const environments: { projectId: string; environment: string }[] =
         projects.flatMap(({ id, environments }: any) =>
@@ -228,9 +237,8 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
       const lists: any[][] = await Promise.all(
         environments.map(async (environment) => {
           const query = new URLSearchParams({ ...environment, ...options });
-          return (
-            await request(at(url, `/api/v4/secrets?${query}`), bearer(key))
-          ).secrets;
+          return (await infisical.get(`/api/v4/secrets?${query}`, request))
+            .secrets;
         }),
       );
       const monthAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
