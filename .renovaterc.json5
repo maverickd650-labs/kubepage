@@ -1,5 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Lets Renovate update .mise/mise.lock.
+  env: { MISE_TRUSTED_CONFIG_PATHS: "./" },
   extends: [
     "github>maverickd650-labs/.github//renovate/default.json5",
     // Security fixes in packages that only our dependencies depend on.

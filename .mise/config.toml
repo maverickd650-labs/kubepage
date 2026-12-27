@@ -1,0 +1,94 @@
+# Tool versions and dev tasks. This is the single source of truth: CI installs these via
+# jdx/mise-action and runs `mise run <task>`, so local == CI. Renovate keeps [tools] current.
+[tools]
+node = "26.15.1" # its major version is also in the Dockerfile, twice
+helm = "4.3.3"
+kind = "0.33.0"
+kubectl = "1.38.0"
+cosign = "3.1.7"
+
+[env]
+IMG = "{{ env.IMG | default(value='kubepage:test') }}"
+KIND_CLUSTER = "{{ env.KIND_CLUSTER | default(value='kubepage-test-e2e') }}"
+CONTAINER_TOOL = "{{ env.CONTAINER_TOOL | default(value='docker') }}"
+
+##@ Development
+
+[tasks.deps]
+description = "Install the npm packages"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci --no-audit --no-fund"
+
+[tasks.envtest]
+description = "Download the Kubernetes API server that the cluster tests use"
+sources = ["scripts/get-envtest.sh"]
+outputs = [".envtest/kube-apiserver"]
+run = "scripts/get-envtest.sh && touch .envtest/kube-apiserver"
+
+[tasks.generate]
+description = "Generate the TypeScript types from the CRDs"
+depends = ["deps"]
+run = "npm run generate"
+
+[tasks.lint]
+description = "Run the linter"
+depends = ["deps"]
+run = "npm run lint"
+
+[tasks.lint-fix]
+description = "Run the linter and apply its safe fixes"
+depends = ["deps"]
+run = "npm run lint -- --write"
+
+[tasks.typecheck]
+description = "Check the types"
+depends = ["deps"]
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Run the tests, those against a real Kubernetes API server included"
+depends = ["deps", "envtest"]
+run = "npm test"
+
+[tasks.audit]
+description = "Look for known vulnerabilities in the npm packages"
+run = "npm audit --audit-level=high"
+
+##@ Build
+
+[tasks.build]
+description = "Build the page and the server into dist/"
+depends = ["deps"]
+run = "npm run build"
+
+[tasks.run]
+description = "Build and run kubepage against the current kubeconfig context"
+depends = ["build"]
+run = "npm start"
+
+[tasks.docker-build]
+description = "Build the container image"
+run = "$CONTAINER_TOOL build --tag $IMG ."
+
+##@ Helm chart
+
+[tasks.chart]
+description = "Fetch the common chart and make the values schema"
+run = "scripts/prepare-chart.sh"
+
+[tasks.helm-lint]
+description = "Lint the chart, and render it with everything on"
+depends = ["chart"]
+run = '''
+set -eu
+helm lint --strict chart
+helm template kubepage chart --include-crds \
+  --set 'readableSecrets.default={kubepage}' \
+  --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
+'''
+
+[tasks.test-e2e]
+description = "Install the image and chart in a Kind cluster made for it, and open the page"
+depends = ["docker-build", "chart"]
+run = "scripts/test-e2e.sh"
