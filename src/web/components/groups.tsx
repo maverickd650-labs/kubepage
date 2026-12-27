@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Group, Tile } from "../../shared/page";
+import type { Group, PodStatus, Tile } from "../../shared/page";
 import { Icon } from "./icon";
 import { Section } from "./section";
 
@@ -32,6 +32,7 @@ export function Groups({ groups }: { groups: Group[] }) {
 function TileCard({ tile }: { tile: Tile }) {
   const content = (
     <>
+      {tile.pods && <PodBadge status={tile.pods} />}
       <span className="flex w-12 shrink-0 items-center justify-center">
         {tile.icon && <Icon icon={tile.icon} size={32} />}
       </span>
@@ -44,10 +45,22 @@ function TileCard({ tile }: { tile: Tile }) {
     </>
   );
   return tile.href ? (
-    <a href={tile.href} className="card-link flex p-1">
+    <a href={tile.href} className="card-link relative flex p-1">
       {content}
     </a>
   ) : (
-    <div className="card flex p-1">{content}</div>
+    <div className="card relative flex p-1">{content}</div>
+  );
+}
+
+function PodBadge({ status }: { status: PodStatus }) {
+  const color = status === "running" ? "text-emerald-600 dark:text-emerald-500/80" : "text-orange-500 dark:text-orange-400/80";
+  return (
+    <span
+      className={`absolute top-0 right-2 h-4 rounded-b-[3px] bg-page-500/10 px-1.5 py-0.5 text-[8px] leading-3 font-bold uppercase dark:bg-page-900/50 ${color}`}
+    >
+      <span className="sr-only">Pods: </span>
+      {status}
+    </span>
   );
 }

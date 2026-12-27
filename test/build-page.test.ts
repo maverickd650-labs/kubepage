@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { DashboardSpec, TileSpec } from "../src/shared/crds.gen";
-import { buildPage } from "../src/server/build-page";
+import { belongsTo, buildPage } from "../src/server/build-page";
 
 const dashboard = (spec: DashboardSpec = {}) => ({ metadata: { name: "home", namespace: "default" }, spec });
 const tile = (name: string, spec: Partial<TileSpec> = {}, namespace = "default") => ({
-  metadata: { name, namespace },
-  spec: { group: "Apps", ...spec },
+  resource: { metadata: { name, namespace }, spec: { group: "Apps", ...spec } },
 });
 const names = (page: ReturnType<typeof buildPage>) =>
   page.groups.map((group) => [group.name, ...group.tiles.map(({ name }) => name)]);
@@ -27,13 +26,14 @@ describe("buildPage", () => {
     expect(names(page)).toEqual([["Z", "three"], ["B", "two"], ["C", "one"]]);
   });
 
-  it("only takes tiles meant for this dashboard", () => {
-    const page = buildPage(dashboard(), [tile("mine", { dashboard: "home" }), tile("other", { dashboard: "work" })]);
-    expect(names(page)).toEqual([["Apps", "mine"]]);
-  });
-
   it("keeps tiles with the same name in different namespaces apart", () => {
     const page = buildPage(dashboard(), [tile("web", {}, "b"), tile("web", {}, "a")]);
     expect(page.groups[0]?.tiles.map(({ id }) => id)).toEqual(["a/web", "b/web"]);
   });
+});
+
+it("a tile belongs to the dashboard it names, or to home", () => {
+  expect(belongsTo(tile("a").resource, dashboard())).toBe(true);
+  expect(belongsTo(tile("a", { dashboard: "home" }).resource, dashboard())).toBe(true);
+  expect(belongsTo(tile("a", { dashboard: "work" }).resource, dashboard())).toBe(false);
 });

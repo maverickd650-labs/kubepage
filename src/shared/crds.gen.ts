@@ -113,9 +113,26 @@ export interface TileSpec {
    * mdi-<name> for a Material Design icon, a file name such as plex.svg from the Dashboard Icons collection, or a full address.
    */
   icon?: string;
+  /**
+   * Address to open. Use routeRef instead for an app that has an HTTPRoute.
+   */
   href?: string;
   /**
    * Lower numbers come first. Tiles with the same order are sorted by name.
    */
   order?: number;
+  /**
+   * Takes the link from the first hostname of an HTTPRoute in the Tile's namespace.
+   */
+  routeRef?: {
+    name: string;
+    path?: string;
+    scheme?: "https" | "http";
+  };
+  /**
+   * Shows the status of the pods in the Tile's namespace that carry all of these labels.
+   */
+  podLabels?: {
+    [k: string]: string;
+  };
 }

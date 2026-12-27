@@ -76,6 +76,11 @@ export class ApiServer {
     await this.kubectl(["apply", "--server-side", `--filename=${path}`]);
   }
 
+  /** Sets the status, which nothing else does here: there is no kubelet to run the pods. */
+  async applyStatus(resource: object): Promise<void> {
+    await this.kubectl(["apply", "--server-side", "--subresource=status", "--filename=-"], JSON.stringify(resource));
+  }
+
   async delete(resource: object): Promise<void> {
     await this.kubectl(["delete", "--filename=-"], JSON.stringify(resource));
   }
