@@ -37,6 +37,24 @@ export interface DashboardSpec {
     | "rose";
   headerStyle?: "underlined" | "boxed" | "clean" | "boxedWidgets";
   /**
+   * A picture behind the page, over the page's own colour.
+   */
+  background?: {
+    image: string;
+    /**
+     * How strongly the picture shows, in percent.
+     */
+    opacity?: number;
+  };
+  /**
+   * Use the whole width of a wide window.
+   */
+  fullWidth?: boolean;
+  /**
+   * Make tiles that are side by side equally high.
+   */
+  equalHeights?: boolean;
+  /**
    * Widgets along the top of the page, left to right.
    *
    * Items: Set exactly one widget.
@@ -49,6 +67,10 @@ export interface DashboardSpec {
        */
       url?: string;
       /**
+       * Address that gives suggestions while typing, with the words added to it. It has to answer in the OpenSearch format, as SearXNG's /autocompleter?q= does. The server asks it, not the browser.
+       */
+      suggestionsUrl?: string;
+      /**
        * Open results in a new tab.
        */
       newTab?: boolean;
@@ -56,6 +78,10 @@ export interface DashboardSpec {
     datetime?: {
       dateStyle?: "none" | "short" | "medium" | "long" | "full";
       timeStyle?: "none" | "short" | "medium";
+      /**
+       * Show am and pm, or 24 hours. The language decides if unset.
+       */
+      hour12?: boolean;
       /**
        * Language tag such as en-GB. The browser's language is used if unset.
        */
@@ -102,6 +128,14 @@ export interface DashboardSpec {
    */
   groups?: {
     name: string;
+    /**
+     * Set to false to leave out the heading.
+     */
+    showName?: boolean;
+    /**
+     * Name of the group to put this one in. That group's columns then count groups, and its tab applies.
+     */
+    parent?: string;
     /**
      * Written as in a Tile.
      */
@@ -242,7 +276,7 @@ export interface TileSpec {
       };
     };
     /**
-     * Scenes, images, galleries and performers.
+     * Up to four numbers about the library.
      */
     stash?: {
       /**
@@ -256,6 +290,23 @@ export interface TileSpec {
         name: string;
         key: string;
       };
+      /**
+       * Which numbers to show, in this order.
+       */
+      show?: (
+        | "scenes"
+        | "sceneSize"
+        | "sceneDuration"
+        | "images"
+        | "imageSize"
+        | "galleries"
+        | "performers"
+        | "studios"
+        | "groups"
+        | "tags"
+        | "playCount"
+        | "playDuration"
+      )[];
     };
     /**
      * Disk space, from File Browser Quantum.
@@ -345,5 +396,70 @@ export interface TileSpec {
        */
       url: string;
     };
+    /**
+     * People at home, and lights and switches that are on. The token has to be an administrator's.
+     */
+    homeassistant?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Load, uptime and alerts, from TrueNAS 25.04 or later.
+     */
+    truenas?: {
+      /**
+       * TrueNAS withdraws a key that is sent without encryption, so this has to be https.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+      /**
+       * Accept any TLS certificate. TrueNAS comes with a self-signed one.
+       */
+      insecureSkipVerify?: boolean;
+    };
+    /**
+     * The answers to your own Prometheus queries.
+     */
+    prometheusQuery?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      queries: {
+        label: string;
+        /**
+         * Has to give a single number. A dash is shown if it gives none.
+         */
+        query: string;
+        /**
+         * What the number is. percent is out of 100, and duration is in seconds.
+         */
+        format?: "number" | "percent" | "bytes" | "duration";
+      }[];
+    };
+  };
+  /**
+   * Shows whether an address answers. Use it for things without pods, or beside podLabels.
+   */
+  monitor?: {
+    /**
+     * Counts as up if it answers with anything but an error. Asking to sign in counts as up too. TLS certificates are not checked.
+     */
+    url: string;
   };
 }

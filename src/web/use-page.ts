@@ -4,7 +4,7 @@ import type { PageMessage, WidgetsMessage } from "../shared/page";
 /** The current page and its widgets' numbers, kept up to date by the server. */
 export function usePage(): { message: PageMessage | undefined; widgets: WidgetsMessage } {
   const [message, setMessage] = useState<PageMessage>();
-  const [widgets, setWidgets] = useState<WidgetsMessage>({ tiles: {}, header: {} });
+  const [widgets, setWidgets] = useState<WidgetsMessage>({ tiles: {}, header: {}, monitors: {} });
 
   useEffect(() => {
     let source: EventSource;

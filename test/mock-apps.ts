@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { WebSocketServer } from "ws";
 
 type Answer = unknown | ((request: { url: URL; body: string }) => unknown);
 
@@ -58,8 +59,11 @@ export const mockApps: Record<string, MockApp> = {
     auth: ["apikey", "stash-key"],
     paths: {
       "/graphql": ({ body }: { body: string }) => {
-        const stats = { scene_count: 2100, image_count: 15000, gallery_count: 120, performer_count: 340 };
-        const asked = JSON.parse(body).query.match(/\w+_count/g) as (keyof typeof stats)[];
+        const stats = {
+          scene_count: 2100, image_count: 15000, gallery_count: 120, performer_count: 340,
+          scenes_size: 4.2e12, scenes_duration: 3_100_000,
+        };
+        const asked = JSON.parse(body).query.match(/\w+_\w+/g) as (keyof typeof stats)[];
         return { data: { stats: Object.fromEntries(asked.map((name) => [name, stats[name]])) } };
       },
     },
@@ -121,7 +125,45 @@ export const mockApps: Record<string, MockApp> = {
         },
     },
   },
+  homeassistant: {
+    auth: ["authorization", "Bearer homeassistant-key"],
+    paths: { "/api/template": [[2, 3], [4, 21], [7, 12]] },
+  },
+  truenas: { paths: {} },
+  prometheusQuery: {
+    paths: {
+      "/api/v1/query": ({ url }: { url: URL }) => {
+        const answers: Record<string, unknown> = {
+          "count(up)": { resultType: "vector", result: [{ metric: {}, value: [1766750000, "148"] }] },
+          "scalar(cpu)": { resultType: "scalar", result: [1766750000, "12.34"] },
+          "free_bytes": { resultType: "vector", result: [{ metric: {}, value: [1766750000, "3e12"] }] },
+          "nothing": { resultType: "vector", result: [] },
+          "up": {
+            resultType: "vector",
+            result: [{ metric: { job: "a" }, value: [1766750000, "1"] }, { metric: { job: "b" }, value: [1766750000, "1"] }],
+          },
+        };
+        return { status: "success", data: answers[url.searchParams.get("query") ?? ""] };
+      },
+    },
+  },
 };
+
+/** TrueNAS answers over a WebSocket. */
+const trueNasAnswers: Record<string, unknown> = {
+  "system.info": { hostname: "nas", cores: 8, loadavg: [0.6, 0.5, 0.4], uptime_seconds: 777_600 },
+  "alert.list": [
+    { level: "WARNING", dismissed: false },
+    { level: "INFO", dismissed: true },
+  ],
+};
+
+function answerTrueNas(message: string, allowed: boolean) {
+  const { id, method, params } = JSON.parse(message);
+  if (method === "auth.login_with_api_key") return { jsonrpc: "2.0", id, result: params[0] === "truenas-key" };
+  if (allowed && method in trueNasAnswers) return { jsonrpc: "2.0", id, result: trueNasAnswers[method] };
+  return { jsonrpc: "2.0", id, error: { code: -32001, message: "Method call error" } };
+}
 
 /** Serves every mock app, each under its own name: http://127.0.0.1:port/mealie and so on. */
 export async function startMockApps(port = 0): Promise<{ url: string; server: Server }> {
@@ -135,6 +177,14 @@ export async function startMockApps(port = 0): Promise<{ url: string; server: Se
     const status = answer === undefined ? 404 : allowed ? 200 : 401;
     response.writeHead(status, { "Content-Type": "application/json" });
     response.end(JSON.stringify(status === 200 ? (typeof answer === "function" ? answer({ url, body }) : answer) : {}));
+  });
+  new WebSocketServer({ server, path: "/truenas/api/current" }).on("connection", (socket) => {
+    let allowed = false;
+    socket.on("message", (data) => {
+      const answer = answerTrueNas(String(data), allowed);
+      allowed ||= answer.result === true;
+      socket.send(JSON.stringify(answer));
+    });
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };

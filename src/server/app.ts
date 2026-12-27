@@ -9,11 +9,13 @@ const heartbeat = 20_000;
 export interface Feeds {
   page: Feed;
   widgets: Feed;
+  /** Suggestions for the search box. */
+  suggest(words: string): Promise<string[]>;
   /** Called with true when the first browser connects, and with false when the last one leaves. */
   onWatched(watched: boolean): void;
 }
 
-export function createApp({ page, widgets, onWatched }: Feeds, webRoot: string): Hono {
+export function createApp({ page, widgets, suggest, onWatched }: Feeds, webRoot: string): Hono {
   let browsers = 0;
   const app = new Hono();
   // HSTS is a choice for whoever terminates TLS.
@@ -26,6 +28,11 @@ export function createApp({ page, widgets, onWatched }: Feeds, webRoot: string):
     if (!page.latest) return c.json({ error: "resources not read yet" }, 503);
     c.header("Cache-Control", "no-store");
     return c.body(page.latest, 200, { "Content-Type": "application/json" });
+  });
+
+  app.get("/api/suggestions", async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await suggest(c.req.query("q") ?? ""));
   });
 
   // Sends the page and the widgets' numbers on connect, and each again when it changes.

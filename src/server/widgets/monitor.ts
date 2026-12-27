@@ -1,0 +1,21 @@
+import type { Monitor } from "../../shared/page";
+import { statusOf } from "./request";
+
+/**
+ * Asks for the address and says whether something answered.
+ *
+ * A page that wants a sign-in is up. One that can't be reached or reports an error is down.
+ */
+export async function checkAddress(url: string, timeout = 10_000): Promise<Monitor> {
+  const start = performance.now();
+  try {
+    let status = await statusOf(url, "HEAD", timeout);
+    // Some apps don't know HEAD.
+    if (!isUp(status)) status = await statusOf(url, "GET", timeout);
+    return { up: isUp(status), milliseconds: Math.round(performance.now() - start) };
+  } catch {
+    return { up: false };
+  }
+}
+
+const isUp = (status: number) => status < 400 || status === 401 || status === 403;

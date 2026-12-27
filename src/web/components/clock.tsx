@@ -3,11 +3,12 @@ import type { HeaderWidget } from "../../shared/page";
 
 type Options = NonNullable<HeaderWidget["datetime"]>;
 
-export function formatClock(now: Date, { dateStyle = "long", timeStyle = "short", locale }: Options): string {
+export function formatClock(now: Date, { dateStyle = "long", timeStyle = "short", locale, hour12 }: Options): string {
   if (dateStyle === "none" && timeStyle === "none") return "";
   const styles = {
     dateStyle: dateStyle === "none" ? undefined : dateStyle,
     timeStyle: timeStyle === "none" ? undefined : timeStyle,
+    hour12,
   };
   try {
     return new Intl.DateTimeFormat(locale, styles).format(now);

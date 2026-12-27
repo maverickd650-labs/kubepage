@@ -1,39 +1,80 @@
-import type { CSSProperties } from "react";
-import type { Group, PodStatus, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
+import type { CSSProperties, ReactNode } from "react";
+import type { Group, Monitor, State, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
 import { Icon } from "./icon";
 import { Section } from "./section";
 import { Widget } from "./widget";
 
-export function Groups({ groups, widgets }: { groups: Group[]; widgets: WidgetsMessage["tiles"] }) {
+interface Context {
+  widgets: WidgetsMessage;
+  equalHeights: boolean;
+}
+
+export function Groups({ groups, ...context }: { groups: Group[] } & Context) {
   return (
     <div className="-mx-1 flex flex-wrap">
       {groups.map((group) => (
         <div
           key={group.name}
-          className={`w-full px-1 pt-1 ${group.style === "row" ? "" : "grow md:w-1/2 lg:w-1/3 xl:w-1/4"}`}
+          className={`w-full px-1 ${group.showName ? "pt-1" : ""} ${group.style === "row" ? "" : "grow md:w-1/2 lg:w-1/3 xl:w-1/4"}`}
         >
-          <Section name={group.name} icon={group.icon}>
-            <ul
-              className={group.style === "row" ? "tile-row" : undefined}
-              style={{ "--columns": group.columns } as CSSProperties}
-            >
-              {group.tiles.map((tile) => (
-                <li key={tile.id} className="mb-2">
-                  <TileCard tile={tile} state={widgets[tile.id]} />
-                </li>
-              ))}
-            </ul>
-          </Section>
+          <GroupSection group={group} level={2} {...context} />
         </div>
       ))}
     </div>
   );
 }
 
-function TileCard({ tile, state }: { tile: Tile; state: WidgetState | undefined }) {
+function GroupSection({ group, level, ...context }: { group: Group; level: 2 | 3 } & Context) {
+  const { widgets, equalHeights } = context;
+  const layout = {
+    className: group.style === "row" ? "tile-row" : undefined,
+    style: { "--columns": group.columns } as CSSProperties,
+  };
   const content = (
     <>
-      {tile.pods && <PodBadge status={tile.pods} />}
+      {group.groups.length > 0 && (
+        <div {...layout} className={`gap-y-2 ${layout.className ?? ""}`}>
+          {group.groups.map((child) => (
+            <GroupSection key={child.name} group={child} level={group.showName ? 3 : 2} {...context} />
+          ))}
+        </div>
+      )}
+      {group.tiles.length > 0 && (
+        <ul {...layout}>
+          {group.tiles.map((tile) => (
+            <li key={tile.id} className={`mb-2 ${equalHeights ? "*:h-full" : ""}`}>
+              <TileCard tile={tile} state={widgets.tiles[tile.id]} monitor={widgets.monitors[tile.id]} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+  if (!group.showName) return <section aria-label={group.name}>{content}</section>;
+  return (
+    <Section name={group.name} icon={group.icon} level={level}>
+      {content}
+    </Section>
+  );
+}
+
+interface TileProps {
+  tile: Tile;
+  state: WidgetState | undefined;
+  monitor: State<Monitor> | undefined;
+}
+
+function TileCard({ tile, state, monitor }: TileProps) {
+  const content = (
+    <>
+      <div className="absolute top-0 right-2 flex gap-2">
+        {tile.monitored && <MonitorBadge state={monitor} />}
+        {tile.pods && (
+          <Badge label="Pods" color={tile.pods === "running" ? "green" : "orange"}>
+            {tile.pods}
+          </Badge>
+        )}
+      </div>
       <div className="flex">
         <div className="flex w-12 shrink-0 items-center justify-center">
           {tile.icon && <Icon icon={tile.icon} size={32} />}
@@ -57,14 +98,38 @@ function TileCard({ tile, state }: { tile: Tile; state: WidgetState | undefined 
   );
 }
 
-function PodBadge({ status }: { status: PodStatus }) {
-  const color = status === "running" ? "text-emerald-600 dark:text-emerald-500/80" : "text-orange-500 dark:text-orange-400/80";
+function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
+  // Nothing to say until the first answer.
+  if (!state || "error" in state) return null;
+  const { up, milliseconds } = state.values;
+  return (
+    <Badge label="Site" color={up ? "green" : "red"} title={milliseconds === undefined ? undefined : `${milliseconds} ms`}>
+      {up ? "Up" : "Down"}
+    </Badge>
+  );
+}
+
+const badgeColors = {
+  green: "text-emerald-600 dark:text-emerald-500/80",
+  orange: "text-orange-500 dark:text-orange-400/80",
+  red: "text-rose-600 dark:text-rose-500/80",
+};
+
+interface BadgeProps {
+  label: string;
+  color: keyof typeof badgeColors;
+  title?: string;
+  children: ReactNode;
+}
+
+function Badge({ label, color, title, children }: BadgeProps) {
   return (
     <span
-      className={`absolute top-0 right-2 h-4 rounded-b-[3px] bg-page-500/10 px-1.5 py-0.5 text-[8px] leading-3 font-bold uppercase dark:bg-page-900/50 ${color}`}
+      title={title}
+      className={`h-4 rounded-b-[3px] bg-page-500/10 px-1.5 py-0.5 text-[8px] leading-3 font-bold uppercase dark:bg-page-900/50 ${badgeColors[color]}`}
     >
-      <span className="sr-only">Pods: </span>
-      {status}
+      <span className="sr-only">{label}: </span>
+      {children}
     </span>
   );
 }

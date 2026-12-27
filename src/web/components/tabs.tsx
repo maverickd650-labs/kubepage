@@ -35,7 +35,7 @@ export function Tabs({
   onSelect: (tab: string) => void;
 }) {
   return (
-    <nav aria-label="Tabs" className="card mt-5 mb-4 flex p-1 sm:gap-2">
+    <nav aria-label="Tabs" className="card my-4 flex p-1 sm:gap-2">
       {tabs.map((tab) => (
         <button
           key={tab}

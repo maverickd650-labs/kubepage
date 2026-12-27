@@ -26,13 +26,24 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
   }, [page.title]);
 
   return (
-    <main className="px-5 pt-9 pb-8 sm:px-9 sm:pt-[3.25rem]">
+    <main className={`px-5 pt-9 pb-8 sm:px-9 sm:pt-[3.25rem] ${page.fullWidth ? "" : "container mx-auto min-[112rem]:max-w-[112rem]"}`}>
+      {page.background && <Background {...page.background} />}
       <h1 className="sr-only">{page.title}</h1>
       {page.header.length > 0 && <Header widgets={page.header} states={widgets.header} style={page.headerStyle} />}
       {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
-      <Groups groups={groups} widgets={widgets.tiles} />
+      <Groups groups={groups} widgets={widgets} equalHeights={page.equalHeights} />
       {page.bookmarks.length > 0 && <Bookmarks groups={page.bookmarks} />}
     </main>
+  );
+}
+
+function Background({ image, opacity }: NonNullable<Page["background"]>) {
+  return (
+    <div
+      aria-hidden
+      className="fixed inset-0 -z-10 bg-cover bg-center"
+      style={{ backgroundImage: `url(${JSON.stringify(image)})`, opacity: opacity / 100 }}
+    />
   );
 }
 

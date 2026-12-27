@@ -28,7 +28,9 @@ export function formatValue(value: WidgetValue, locale?: string): string {
   if (value === null) return "-";
   if (typeof value === "string") return value;
   if (typeof value === "number") return new Intl.NumberFormat(locale).format(value);
-  return "bytes" in value ? formatBytes(value.bytes, locale) : formatDuration(value.seconds, locale);
+  if ("bytes" in value) return formatBytes(value.bytes, locale);
+  if ("seconds" in value) return formatDuration(value.seconds, locale);
+  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(value.percent / 100);
 }
 
 const byteUnits = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"];

@@ -2,6 +2,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Secret } from "../src/server/secrets";
+import { suggest } from "../src/server/suggestions";
+import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
@@ -35,6 +37,17 @@ const all = (url: string): Required<Widget> => ({
   unifi: { url: `${url}/unifi`, apiKeySecretRef },
   cloudflared: { ...tunnel, apiKeySecretRef },
   prometheus: { url: `${url}/prometheus` },
+  homeassistant: { url: `${url}/homeassistant`, apiKeySecretRef },
+  truenas: { url: `${url}/truenas`, apiKeySecretRef },
+  prometheusQuery: {
+    url: `${url}/prometheusQuery`,
+    queries: [
+      { label: "Targets", query: "count(up)" },
+      { label: "CPU", query: "scalar(cpu)", format: "percent" },
+      { label: "Free", query: "free_bytes", format: "bytes" },
+      { label: "None", query: "nothing" },
+    ],
+  },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -58,6 +71,9 @@ describe("each app", () => {
     ["unifi", [{ seconds: 1036800 }, "Up", 12, 31]],
     ["cloudflared", ["Healthy", { seconds: expect.closeTo(7200, 0) }]],
     ["prometheus", [148, 2, 150]],
+    ["homeassistant", ["2 / 3", "4 / 21", "7 / 12"]],
+    ["truenas", [{ percent: 7.5 }, { seconds: 777_600 }, 1]],
+    ["prometheusQuery", [148, { percent: 12.34 }, { bytes: 3e12 }, null]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(resolve({ [name]: all("http://x")[name] }, secretFor(name))?.labels).toHaveLength(values.length);
@@ -70,10 +86,19 @@ describe("each app", () => {
   it("follows the optional settings", async () => {
     expect(await read("grafana", { alertmanager: "alertmanager" })).toEqual([57, 4, 23, 2]);
     expect(await read("filebrowser", { source: "documents" })).toEqual([{ bytes: 1e12 }, { bytes: 1e12 }, { bytes: 2e12 }]);
+    const show = ["sceneDuration", "scenes", "sceneSize"];
+    expect(await read("stash", { show })).toEqual([{ seconds: 3_100_000 }, 2100, { bytes: 4.2e12 }]);
+    expect(resolve({ stash: { url: "http://x", show } } as Widget, undefined)?.labels).toEqual([
+      "Scenes duration", "Scenes", "Scenes size",
+    ]);
     await expect(read("filebrowser", { source: "other" })).rejects.toThrow("The key can't see that source");
   });
 
-  it.each(Object.keys(mockApps).filter((name) => name !== "prometheus") as (keyof Widget)[])(
+  it("does not pick one of several answers to a Prometheus query", async () => {
+    await expect(read("prometheusQuery", { queries: [{ label: "Up", query: "up" }] })).rejects.toThrow("more than one number");
+  });
+
+  it.each(Object.keys(mockApps).filter((name) => !name.startsWith("prometheus")) as (keyof Widget)[])(
     "%s says when its key is refused",
     async (name) => {
       const wrong = { data: { token: "wrong", username: "admin", password: "wrong" } };
@@ -112,6 +137,43 @@ describe("a request", () => {
   });
   it("reports an app that is not there", async () => {
     await expect(requestWithin(2_000)("http://127.0.0.1:1")).rejects.toThrow("Can't connect");
+  });
+});
+
+describe("a monitor", () => {
+  const answering = async (answer: (method: string) => number) => {
+    const server = createServer((request, response) => response.writeHead(answer(request.method ?? "")).end());
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    return { url, [Symbol.dispose]: () => void server.close() };
+  };
+
+  it.each([[200, true], [302, true], [401, true], [403, true], [404, false], [503, false]])("HTTP %i", async (status, up) => {
+    using site = await answering(() => status);
+    expect(await checkAddress(site.url)).toEqual({ up, milliseconds: expect.any(Number) });
+  });
+  it("asks again for a site that does not know HEAD", async () => {
+    using site = await answering((method) => (method === "HEAD" ? 405 : 200));
+    expect(await checkAddress(site.url)).toMatchObject({ up: true });
+  });
+  it("is down when nothing is there", async () => {
+    expect(await checkAddress("http://127.0.0.1:1")).toEqual({ up: false });
+  });
+});
+
+describe("search suggestions", () => {
+  const url = "http://search/?q=";
+  it("come from the address in the Dashboard, with the words escaped", async () => {
+    const ask = vi.fn(async () => ["a&b", ["a&b c", 1, "a&b d"]]);
+    expect(await suggest(url, "a&b", () => ask as Request)).toEqual(["a&b c", "a&b d"]);
+    expect(ask).toHaveBeenCalledWith("http://search/?q=a%26b");
+  });
+  it("are left out when there is no address or no useful answer", async () => {
+    const ask = vi.fn(async () => ({}));
+    expect(await suggest(undefined, "a", () => ask as Request)).toEqual([]);
+    expect(await suggest(url, " ", () => ask as Request)).toEqual([]);
+    expect(ask).not.toHaveBeenCalled();
+    expect(await suggest(url, "a", () => ask as Request)).toEqual([]);
   });
 });
 

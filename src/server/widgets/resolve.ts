@@ -20,7 +20,7 @@ export function resolveWidget({ metadata, spec }: TileResource, readSecret: Secr
   // A name this version doesn't know can only come from a newer resource definition.
   if (!name || !options || !Object.hasOwn(apps, name)) return undefined;
   const app = apps[name as keyof typeof apps] as App<typeof options>;
-  const { labels } = app;
+  const labels = typeof app.labels === "function" ? app.labels(options) : app.labels;
 
   const secrets: Secrets = { key: "", username: "", password: "" };
   for (const [field, ref] of Object.entries(refs(options))) {
