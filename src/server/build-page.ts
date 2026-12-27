@@ -44,15 +44,21 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
   };
 }
 
-function toTile({ resource: { metadata, spec }, href, pods }: ResolvedTile): Tile {
-  const name = metadata?.name ?? "";
+/** Unique across the page. */
+export function tileId({ metadata }: TileResource): string {
+  return `${metadata?.namespace}/${metadata?.name}`;
+}
+
+function toTile({ resource, href, pods, widget }: ResolvedTile): Tile {
+  const { metadata, spec } = resource;
   return {
-    id: `${metadata?.namespace}/${name}`,
-    name: spec.name ?? name,
+    id: tileId(resource),
+    name: spec.name ?? metadata?.name ?? "",
     description: spec.description,
     icon: spec.icon,
     href,
     pods,
+    labels: widget?.labels,
   };
 }
 

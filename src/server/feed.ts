@@ -1,15 +1,13 @@
-import type { PageMessage } from "../shared/page";
-
 type Listener = (message: string) => void;
 
-/** Holds the latest page and tells every open browser when it changes. */
-export class PageFeed {
+/** Holds the latest version of a message and tells every open browser when it changes. */
+export class Feed {
   #latest: string | undefined;
   #listeners = new Set<Listener>();
   #timer: NodeJS.Timeout | undefined;
 
   constructor(
-    private readonly build: () => PageMessage | undefined,
+    private readonly build: () => object | undefined,
     private readonly delay = 100,
   ) {}
 

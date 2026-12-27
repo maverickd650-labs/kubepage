@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
-import type { Group, PodStatus, Tile } from "../../shared/page";
+import type { Group, PodStatus, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
 import { Icon } from "./icon";
 import { Section } from "./section";
+import { Widget } from "./widget";
 
-export function Groups({ groups }: { groups: Group[] }) {
+export function Groups({ groups, widgets }: { groups: Group[]; widgets: WidgetsMessage }) {
   return (
     <div className="-mx-1 flex flex-wrap">
       {groups.map((group) => (
@@ -18,7 +19,7 @@ export function Groups({ groups }: { groups: Group[] }) {
             >
               {group.tiles.map((tile) => (
                 <li key={tile.id} className="mb-2">
-                  <TileCard tile={tile} />
+                  <TileCard tile={tile} state={widgets[tile.id]} />
                 </li>
               ))}
             </ul>
@@ -29,27 +30,30 @@ export function Groups({ groups }: { groups: Group[] }) {
   );
 }
 
-function TileCard({ tile }: { tile: Tile }) {
+function TileCard({ tile, state }: { tile: Tile; state: WidgetState | undefined }) {
   const content = (
     <>
       {tile.pods && <PodBadge status={tile.pods} />}
-      <span className="flex w-12 shrink-0 items-center justify-center">
-        {tile.icon && <Icon icon={tile.icon} size={32} />}
-      </span>
-      <span className="min-w-0 grow p-2">
-        <span className="block truncate text-sm font-medium">{tile.name}</span>
-        {tile.description && (
-          <span className="block truncate text-xs font-light text-page-500 dark:text-page-300">{tile.description}</span>
-        )}
-      </span>
+      <div className="flex">
+        <div className="flex w-12 shrink-0 items-center justify-center">
+          {tile.icon && <Icon icon={tile.icon} size={32} />}
+        </div>
+        <div className="min-w-0 grow p-2">
+          <div className="truncate text-sm font-medium">{tile.name}</div>
+          {tile.description && (
+            <div className="truncate text-xs font-light text-page-500 dark:text-page-300">{tile.description}</div>
+          )}
+        </div>
+      </div>
+      {tile.labels && <Widget labels={tile.labels} state={state} />}
     </>
   );
   return tile.href ? (
-    <a href={tile.href} className="card-link relative flex p-1">
+    <a href={tile.href} className="card-link relative block p-1">
       {content}
     </a>
   ) : (
-    <div className="card relative flex p-1">{content}</div>
+    <div className="card relative p-1">{content}</div>
   );
 }
 

@@ -16,6 +16,8 @@ export class ApiServer {
   #processes: ChildProcess[] = [];
   private constructor(
     readonly kubeConfig: KubeConfig,
+    /** Signs in as the user `kubepage`, who may do nothing until a role says so. */
+    readonly limitedKubeConfig: KubeConfig,
     private readonly dir: string,
     private readonly startApiServer: () => ChildProcess,
   ) {}
@@ -29,10 +31,11 @@ export class ApiServer {
     const key = join(dir, "sa.key");
     const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     await writeFile(key, privateKey.export({ type: "pkcs1", format: "pem" }));
-    await writeFile(join(dir, "tokens.csv"), `${token},admin,1,system:masters`);
+    await writeFile(join(dir, "tokens.csv"), `${token},admin,1,system:masters\nlimited,kubepage,2`);
 
     const kubeConfig = new KubeConfig();
-    const api = new ApiServer(kubeConfig, dir, () =>
+    const limitedKubeConfig = new KubeConfig();
+    const api = new ApiServer(kubeConfig, limitedKubeConfig, dir, () =>
       spawn(join(binaries as string, "kube-apiserver"), [
         `--etcd-servers=${etcd}`,
         `--cert-dir=${dir}`,
@@ -58,10 +61,11 @@ export class ApiServer {
     );
 
     const ca = await retry(async () => await readFile(join(dir, "apiserver.crt"), "utf8"));
-    kubeConfig.loadFromClusterAndUser(
-      { name: "test", server: `https://127.0.0.1:${port}`, caData: Buffer.from(ca).toString("base64"), skipTLSVerify: false },
-      { name: "admin", token },
-    );
+    const cluster = {
+      name: "test", server: `https://127.0.0.1:${port}`, caData: Buffer.from(ca).toString("base64"), skipTLSVerify: false,
+    };
+    kubeConfig.loadFromClusterAndUser(cluster, { name: "admin", token });
+    limitedKubeConfig.loadFromClusterAndUser(cluster, { name: "kubepage", token: "limited" });
     await writeFile(join(dir, "kubeconfig"), kubeConfig.exportConfig());
     await retry(async () => await api.installCrds());
     return api;

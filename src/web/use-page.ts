@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import type { PageMessage } from "../shared/page";
+import type { PageMessage, WidgetsMessage } from "../shared/page";
 
-/** The current page, kept up to date by the server. Undefined until the first message. */
-export function usePage(): PageMessage | undefined {
+/** The current page and its widgets' numbers, kept up to date by the server. */
+export function usePage(): { message: PageMessage | undefined; widgets: WidgetsMessage } {
   const [message, setMessage] = useState<PageMessage>();
+  const [widgets, setWidgets] = useState<WidgetsMessage>({});
 
   useEffect(() => {
     let source: EventSource;
     let retry: ReturnType<typeof setTimeout> | undefined;
     const connect = () => {
       source = new EventSource("/api/events");
-      source.onmessage = (event) => setMessage(JSON.parse(event.data));
+      source.addEventListener("page", (event) => setMessage(JSON.parse(event.data)));
+      source.addEventListener("widgets", (event) => setWidgets(JSON.parse(event.data)));
       source.onerror = () => {
         // The browser reconnects by itself after a dropped connection, but gives up on an HTTP error.
         if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, 5_000);
@@ -23,5 +25,5 @@ export function usePage(): PageMessage | undefined {
     };
   }, []);
 
-  return message;
+  return { message, widgets };
 }

@@ -28,13 +28,50 @@ The API server rejects misspelled fields and invalid values, and `kubectl explai
 is available. Open pages update by themselves when a resource changes. There is a full example in
 [config/examples](config/examples).
 
+## App widgets
+
+A Tile can show live numbers from its app. Set one app under `widget`, and put its key in a Secret in the
+same namespace:
+
+```yaml
+spec:
+  widget:
+    mealie:
+      url: http://mealie.default.svc:9000   # as kubepage reaches it, not your browser
+      apiKeySecretRef:
+        name: mealie
+        key: api-key
+```
+
+| Widget | Shows | Needs, besides `url` |
+| --- | --- | --- |
+| `mealie` | Recipes, users, categories, tags | API token |
+| `linkwarden` | Links, collections, tags | Access token |
+| `paperlessngx` | Documents in the inbox and in total | API token |
+| `plex` | Streams, films, shows, albums | `X-Plex-Token` |
+| `stash` | Scenes, images, galleries, performers | API key, if Stash has a login |
+| `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported |
+| `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` to a Secret with the `username` and `password` of a server admin |
+| `unifi` | Uptime, internet connection, clients | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed |
+| `cloudflared` | Tunnel status and how long it has been connected | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read |
+| `prometheus` | Scrape targets up, down and in total | Nothing |
+
+Numbers refresh every 30 seconds, and only while a browser has the page open. A changed Secret is picked
+up within a minute. Keys stay on the server: the browser only gets the numbers, or a short error.
+
+Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
+address they choose, so grant that as you would grant reading the Secrets.
+
+## Ready
+
 Both resources have a `Ready` condition, so Flux can wait for them. It is `False` when something the Tile
 refers to is missing, and the reason says what. It does not turn `False` because an app is down.
 
 ## Status
 
 Early. The page, header search and clock, tabs, themes, bookmarks, HTTPRoute links and pod
-status work. App widgets, a container image and a Helm chart are still to come.
+status work. App widgets are tested against stand-ins for the apps, not the apps themselves. Header widgets for
+cluster usage, Longhorn and weather, a container image and a Helm chart are still to come.
 
 ## Run it locally
 
@@ -62,8 +99,10 @@ It needs these permissions:
 | `kubepage.maverickd650.dev` | `dashboards/status`, `tiles/status` | `patch` |
 | `gateway.networking.k8s.io` | `httproutes` | `list`, `watch` |
 | core | `pods` | `list`, `watch` |
+| core | `secrets` | `get` |
 
-Without the last two, the page still works but has no HTTPRoute links or pod status.
+Without the last three, the page still works but has no HTTPRoute links, pod status or widgets that need a
+key. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
 
 Icons are loaded by the browser from the jsDelivr CDN, unless a full address is given.
 
