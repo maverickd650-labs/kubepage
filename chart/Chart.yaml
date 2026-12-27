@@ -11,4 +11,5 @@ sources:
 dependencies:
   - name: common
     repository: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.5.0
+    # The digest is that of the chart in the registry. Renovate updates both.
+    version: 5.5.0 # sha256:b463f7b8e77187ca5b457f86ff0b59fe8e7e491d4fbfef39099a4ea4705ff2fd
