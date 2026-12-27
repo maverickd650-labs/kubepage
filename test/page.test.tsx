@@ -113,6 +113,30 @@ describe("the page", () => {
     expect(Events.current.readyState).toBe(Events.CLOSED);
   });
 
+  it("is not connected while its tab is hidden, and keeps what it showed", () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    const become = (state: DocumentVisibilityState) => {
+      visibility.mockReturnValue(state);
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    show({ groups: [group("Media", [tile("Plex")])] });
+
+    // Also when it was about to try again.
+    Events.current.readyState = Events.CLOSED;
+    Events.current.onerror();
+    become("hidden");
+    vi.advanceTimersByTime(60_000);
+    expect(Events.opened).toHaveLength(1);
+    screen.getByText("Plex");
+
+    become("visible");
+    expect(Events.opened).toHaveLength(2);
+    expect(Events.current.readyState).toBe(1);
+    become("hidden");
+    expect(Events.current.readyState).toBe(Events.CLOSED);
+  });
+
   it("follows the theme, or the system when that is auto", () => {
     const dark = () => document.documentElement.classList.contains("dark");
     const setSystem = (matches: boolean) => {
