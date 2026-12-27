@@ -104,6 +104,55 @@ spec:
                             type: string
                             pattern: ^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$
                             maxLength: 35
+                      cluster:
+                        description: CPU and memory use. Needs metrics-server.
+                        type: object
+                        properties:
+                          label:
+                            type: string
+                            minLength: 1
+                            maxLength: 50
+                            default: cluster
+                          nodes:
+                            description: Show each node as well as the whole cluster.
+                            type: boolean
+                            default: false
+                      longhorn:
+                        description: Free and total space on Longhorn's disks.
+                        type: object
+                        properties:
+                          namespace:
+                            description: Where Longhorn is installed.
+                            type: string
+                            minLength: 1
+                            maxLength: 63
+                            default: longhorn-system
+                          nodes:
+                            description: Show each node as well as the total.
+                            type: boolean
+                            default: false
+                      weather:
+                        description: The weather now, from open-meteo.com. The server sends it the coordinates.
+                        type: object
+                        required: [latitude, longitude]
+                        properties:
+                          latitude:
+                            type: number
+                            minimum: -90
+                            maximum: 90
+                          longitude:
+                            type: number
+                            minimum: -180
+                            maximum: 180
+                          label:
+                            description: Name of the place.
+                            type: string
+                            minLength: 1
+                            maxLength: 50
+                          units:
+                            type: string
+                            enum: [metric, imperial]
+                            default: metric
                 groups:
                   description: >-
                     Groups in the order they appear. A Tile whose group is not listed still

@@ -38,7 +38,9 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
     theme: spec.theme ?? "auto",
     color: spec.color ?? "slate",
     headerStyle: spec.headerStyle ?? "underlined",
-    header: spec.header ?? [],
+    header: (spec.header ?? []).map(({ weather, ...widget }) =>
+      weather ? { weather: { label: weather.label, units: weather.units } } : widget,
+    ),
     groups: [...groups.values()].filter((group) => group.tiles.length > 0),
     bookmarks: spec.bookmarks ?? [],
   };

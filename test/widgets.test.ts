@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Secret } from "../src/server/secrets";
-import { WidgetPoller } from "../src/server/widgets/poller";
+import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
 import type { TileSpec } from "../src/shared/crds.gen";
@@ -132,7 +132,7 @@ describe("the Secret", () => {
   });
 });
 
-describe("WidgetPoller", () => {
+describe("Poller", () => {
   afterEach(() => void vi.useRealTimers());
   const widget = (fingerprint: string, read: () => Promise<number[]>) => ({ labels: ["A"], fingerprint, read });
   const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -140,7 +140,7 @@ describe("WidgetPoller", () => {
   it("reads only while someone is watching", async () => {
     vi.useFakeTimers();
     const read = vi.fn(async () => [1]);
-    const poller = new WidgetPoller(() => {});
+    const poller = new Poller(() => {});
     poller.update(new Map([["a", widget("1", read)]]));
     await vi.advanceTimersByTimeAsync(120_000);
     expect(read).not.toHaveBeenCalled();
@@ -160,10 +160,29 @@ describe("WidgetPoller", () => {
     poller.pause();
   });
 
+  it("reads something slow less often, unless it failed", async () => {
+    vi.useFakeTimers();
+    const output = vi.spyOn(console, "log").mockImplementation(() => {});
+    const read = vi.fn(async () => [1]).mockRejectedValueOnce(new Error("no"));
+    const poller = new Poller(() => {});
+    poller.update(new Map([["a", { fingerprint: "1", read, interval: 900_000 }]]));
+    poller.resume();
+    await vi.advanceTimersByTimeAsync(45_000);
+    expect(read).toHaveBeenCalledTimes(2);
+    // A page that is closed and opened again gets the same answer without asking.
+    poller.pause();
+    poller.resume();
+    expect(poller.states).toEqual({ a: { values: [1] } });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(read).toHaveBeenCalledTimes(2);
+    poller.pause();
+    output.mockRestore();
+  });
+
   it("reads again at once when a setting or key changes, and drops the old answer", async () => {
     vi.useFakeTimers();
     let finishOld = (_: number[]) => {};
-    const poller = new WidgetPoller(() => {});
+    const poller = new Poller(() => {});
     poller.resume();
     poller.update(new Map([["a", widget("old", () => new Promise((resolve) => (finishOld = resolve)))]]));
     poller.update(new Map([["a", widget("new", async () => [2])]]));
@@ -177,7 +196,7 @@ describe("WidgetPoller", () => {
   it("does not pass on what an app or an exception said", async () => {
     vi.useFakeTimers();
     const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const poller = new WidgetPoller(() => {});
+    const poller = new Poller(() => {});
     poller.resume();
     poller.update(
       new Map([["a", widget("1", async () => Promise.reject(new Error("secret detail")))]]),

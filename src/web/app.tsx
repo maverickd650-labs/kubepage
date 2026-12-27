@@ -28,9 +28,9 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
   return (
     <main className="px-5 pt-9 pb-8 sm:px-9 sm:pt-[3.25rem]">
       <h1 className="sr-only">{page.title}</h1>
-      {page.header.length > 0 && <Header widgets={page.header} style={page.headerStyle} />}
+      {page.header.length > 0 && <Header widgets={page.header} states={widgets.header} style={page.headerStyle} />}
       {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
-      <Groups groups={groups} widgets={widgets} />
+      <Groups groups={groups} widgets={widgets.tiles} />
       {page.bookmarks.length > 0 && <Bookmarks groups={page.bookmarks} />}
     </main>
   );

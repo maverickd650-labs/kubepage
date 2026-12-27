@@ -1,15 +1,12 @@
+import type { WidgetValue } from "../../shared/page";
 import type { TileResource } from "../kinds";
 import type { Problem } from "../resolve-tile";
 import type { SecretReader } from "../secrets";
 import { type App, apps, type Secrets } from "./apps";
-import type { Request } from "./request";
+import type { Source } from "./poller";
 
-export interface ResolvedWidget {
+export interface ResolvedWidget extends Source<WidgetValue[]> {
   labels: string[];
-  /** Changes when the settings or a secret value do. Holds secret values, so it must not be logged. */
-  fingerprint: string;
-  /** Left out while a Secret is missing or has not been read yet. */
-  read?: (request: Request) => ReturnType<App<never>["read"]>;
   problem?: Problem;
 }
 

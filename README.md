@@ -62,6 +62,27 @@ up within a minute. Keys stay on the server: the browser only gets the numbers, 
 Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
 address they choose, so grant that as you would grant reading the Secrets.
 
+## Header widgets
+
+List them under `header` in the Dashboard, in the order to show them:
+
+```yaml
+spec:
+  header:
+    - cluster:                  # CPU and free memory. Needs metrics-server
+        nodes: true             # each node too
+    - longhorn: {}              # free and total disk space
+    - weather:                  # from open-meteo.com, no key needed
+        label: London
+        latitude: 51.5
+        longitude: -0.13
+    - search: {}
+    - datetime: {}
+```
+
+The server asks Open-Meteo for the weather, at most every 15 minutes and only while a page is open. The
+coordinates are not sent to the browser.
+
 ## Ready
 
 Both resources have a `Ready` condition, so Flux can wait for them. It is `False` when something the Tile
@@ -69,9 +90,9 @@ refers to is missing, and the reason says what. It does not turn `False` because
 
 ## Status
 
-Early. The page, header search and clock, tabs, themes, bookmarks, HTTPRoute links and pod
-status work. App widgets are tested against stand-ins for the apps, not the apps themselves. Header widgets for
-cluster usage, Longhorn and weather, a container image and a Helm chart are still to come.
+Early. The page, header, tabs, themes, bookmarks, HTTPRoute links and pod status work.
+Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. A
+container image and a Helm chart are still to come.
 
 ## Run it locally
 
@@ -100,9 +121,12 @@ It needs these permissions:
 | `gateway.networking.k8s.io` | `httproutes` | `list`, `watch` |
 | core | `pods` | `list`, `watch` |
 | core | `secrets` | `get` |
+| core | `nodes` | `list` |
+| `metrics.k8s.io` | `nodes` | `list` |
+| `longhorn.io` | `nodes` | `list` |
 
-Without the last three, the page still works but has no HTTPRoute links, pod status or widgets that need a
-key. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
+Only the first two are always needed. Leave out any other and the page still works, without the links,
+status or widgets that depend on it. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
 
 Icons are loaded by the browser from the jsDelivr CDN, unless a full address is given.
 

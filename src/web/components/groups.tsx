@@ -4,7 +4,7 @@ import { Icon } from "./icon";
 import { Section } from "./section";
 import { Widget } from "./widget";
 
-export function Groups({ groups, widgets }: { groups: Group[]; widgets: WidgetsMessage }) {
+export function Groups({ groups, widgets }: { groups: Group[]; widgets: WidgetsMessage["tiles"] }) {
   return (
     <div className="-mx-1 flex flex-wrap">
       {groups.map((group) => (
