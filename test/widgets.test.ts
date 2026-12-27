@@ -31,11 +31,11 @@ beforeAll(async () => {
 });
 afterAll(() => void mock.server.close());
 
-const cloudflare = "https://api.cloudflare.com";
+const cloudflare = "https://api.cloudflare.com/";
 const request: Request = (url, options) =>
   requestWithin(2_000)(
     url.startsWith(cloudflare)
-      ? url.replace(cloudflare, `${mock.url}/cloudflared`)
+      ? url.replace(cloudflare, `${mock.url}/cloudflared/`)
       : url,
     options,
   );
