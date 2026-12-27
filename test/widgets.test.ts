@@ -1,5 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createTlsServer } from "node:https";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
@@ -8,6 +13,8 @@ import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
 import type { TileSpec } from "../src/shared/crds.gen";
+import { WebSocketServer } from "ws";
+import { callTrueNas } from "../src/server/widgets/truenas";
 import { mockApps, startMockApps } from "./mock-apps";
 
 let mock: Awaited<ReturnType<typeof startMockApps>>;
@@ -105,6 +112,48 @@ describe("each app", () => {
       await expect(read(name, {}, wrong)).rejects.toThrow("The key or password was refused");
     },
   );
+
+  // TrueNAS does not answer over HTTP. It has its own tests below.
+  it.each(Object.keys(mockApps).filter((name) => name !== "truenas") as (keyof Widget)[])(
+    "%s shows a problem rather than wrong numbers when the answer has changed",
+    async (name) => {
+      const widget = { [name]: all("http://app")[name] } as Widget;
+      await expect(resolve(widget, secretFor(name))?.read?.(async () => ({}))).rejects.toThrow();
+    },
+  );
+
+  describe("without everything the app can have", () => {
+    const answer = (name: keyof Widget, answers: Record<string, unknown>) =>
+      resolve({ [name]: all("http://app")[name] } as Widget, secretFor(name))?.read?.(async (url) => {
+        const { pathname } = new URL(url);
+        return Object.entries(answers).find(([end]) => pathname.endsWith(end))?.[1];
+      });
+
+    it("UniFi has no gateway", async () => {
+      expect(await answer("unifi", { "/health": { data: [{ subsystem: "wlan", num_user: 3 }] } })).toEqual([null, null, 0, 3]);
+    });
+    it("UniFi has lost its internet connection", async () => {
+      const wan = { subsystem: "wan", status: "error", "gw_system-stats": { uptime: "60" } };
+      expect(await answer("unifi", { "/health": { data: [wan] } })).toEqual([{ seconds: 60 }, "Down", 0, 0]);
+    });
+    it("Paperless-ngx has no inbox tag", async () => {
+      expect(await answer("paperlessngx", { "/statistics/": { documents_total: 5, documents_inbox: null } })).toEqual([null, 5]);
+    });
+    it("Plex has no libraries", async () => {
+      const answers = { "/sessions": { MediaContainer: { size: 0 } }, "/sections": { MediaContainer: {} } };
+      expect(await answer("plex", answers)).toEqual([0, 0, 0, 0]);
+    });
+    it("the tunnel never connected", async () => {
+      const { tunnelId } = tunnel;
+      expect(await answer("cloudflared", { [tunnelId]: { result: { status: "inactive", conns_active_at: null } } })).toEqual(["Inactive", null]);
+      await expect(answer("cloudflared", { [tunnelId]: { result: { status: "new" } } })).rejects.toThrow("unknown status");
+    });
+    it("a Prometheus query divides by zero", async () => {
+      const result = [{ metric: {}, value: [0, "NaN"] }];
+      const answers = { "/query": { data: { resultType: "vector", result } } };
+      expect(await answer("prometheusQuery", answers)).toEqual([null, null, null, null]);
+    });
+  });
 });
 
 describe("a request", () => {
@@ -135,8 +184,85 @@ describe("a request", () => {
     using app = await answering(200, {}, 5_000);
     await expect(requestWithin(200)(app.url)).rejects.toThrow("No answer within 0.2 seconds");
   });
+  it("stops reading an answer that is far too large", async () => {
+    const server = createServer((_, response) => response.end(Buffer.alloc(11 * 1024 * 1024, " ")));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await expect(requestWithin(5_000)(url)).rejects.toThrow("too large");
+    server.close();
+  });
   it("reports an app that is not there", async () => {
     await expect(requestWithin(2_000)("http://127.0.0.1:1")).rejects.toThrow("Can't connect");
+  });
+});
+
+describe("an app with its own certificate", () => {
+  let dir: string;
+  let url: string;
+  let server: ReturnType<typeof createTlsServer>;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "kubepage-tls-"));
+    const [key, cert] = [join(dir, "key.pem"), join(dir, "cert.pem")];
+    execFileSync("openssl", [
+      "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
+      "-subj", "/CN=localhost", "-days", "1", "-keyout", key, "-out", cert,
+    ], { stdio: "ignore" });
+    server = createTlsServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_, response) => response.end("[1]"));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    url = `https://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => {
+    server?.close();
+    rmSync(dir, { recursive: true });
+  });
+
+  it("is refused unless the Tile allows it, so a key can't go to an impostor", async () => {
+    await expect(requestWithin(2_000)(url)).rejects.toThrow("The TLS certificate is not trusted");
+    expect(await requestWithin(2_000)(url, { insecureSkipVerify: true })).toEqual([1]);
+  });
+  it("counts as up for a monitor, which sends nothing secret", async () => {
+    expect(await checkAddress(url)).toMatchObject({ up: true });
+  });
+});
+
+describe("TrueNAS", () => {
+  /** Lets the key in and answers any other method with what `reply` gives. */
+  const answering = async (reply: (id: number) => string | undefined) => {
+    const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+    await new Promise((resolve) => server.once("listening", resolve));
+    server.on("connection", (socket) =>
+      socket.on("message", (data) => {
+        const { id } = JSON.parse(String(data));
+        const answer = id === 0 ? JSON.stringify({ id, result: true }) : reply(id);
+        if (answer === undefined) socket.close();
+        else socket.send(answer);
+      }),
+    );
+    return {
+      url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      [Symbol.dispose]: () => void server.close(),
+    };
+  };
+  const event = JSON.stringify({ method: "collection_update" });
+
+  it.each([
+    ["closes the connection", () => undefined, "The connection was closed"],
+    ["does not let the key read this", (id: number) => JSON.stringify({ id, error: { message: "no role" } }), "The key may not read this"],
+    ["answers with something else", () => "<html>", "not JSON"],
+  ])("%s", async (_, reply, message) => {
+    using nas = await answering(reply);
+    await expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow(message);
+  });
+  it("is not there", async () => {
+    await expect(callTrueNas("ws://127.0.0.1:1", "key", ["system.info"])).rejects.toThrow("Can't connect");
+  });
+  it("does not answer", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    using nas = await answering(() => event);
+    const answer = expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow("No answer within 10 seconds");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await answer;
+    vi.useRealTimers();
   });
 });
 
