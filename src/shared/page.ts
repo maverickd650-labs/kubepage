@@ -8,6 +8,7 @@ export interface Page {
   headerStyle: NonNullable<DashboardSpec["headerStyle"]>;
   header: HeaderWidget[];
   groups: Group[];
+  /** The bookmarks that have no group among those above. */
   bookmarks: NonNullable<DashboardSpec["bookmarks"]>;
   background?: { image: string; opacity: number };
   fullWidth: boolean;
@@ -24,6 +25,8 @@ export type HeaderWidget = Omit<HeaderSpec, "weather" | "search"> & {
   weather?: Pick<NonNullable<HeaderSpec["weather"]>, "label" | "units">;
 };
 
+export type Link = NonNullable<DashboardSpec["bookmarks"]>[number]["links"][number];
+
 export interface Group {
   name: string;
   /** False to leave out the heading. */
@@ -33,6 +36,8 @@ export interface Group {
   style: "column" | "row";
   columns: number;
   tiles: Tile[];
+  /** Bookmarks that go in this group, after its tiles. */
+  links: Link[];
   /** Groups inside this one, which come before its tiles. */
   groups: Group[];
 }

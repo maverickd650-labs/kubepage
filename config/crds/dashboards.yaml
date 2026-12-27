@@ -249,6 +249,9 @@ spec:
                     required: [group, links]
                     properties:
                       group:
+                        description: >-
+                          Give it the name of one of the groups above to show the links there, with that
+                          group's icon, tab and columns. Any other name gets a heading below the tiles.
                         type: string
                         minLength: 1
                         maxLength: 100

@@ -154,6 +154,9 @@ export interface DashboardSpec {
     columns?: number;
   }[];
   bookmarks?: {
+    /**
+     * Give it the name of one of the groups above to show the links there, with that group's icon, tab and columns. Any other name gets a heading below the tiles.
+     */
     group: string;
     links: {
       name: string;

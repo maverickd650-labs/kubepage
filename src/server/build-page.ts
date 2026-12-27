@@ -20,10 +20,16 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
     style: options.style ?? "column",
     columns: options.columns ?? 4,
     tiles: [],
+    links: [],
     groups: [],
   });
   const groups = new Map((spec.groups ?? []).map((group) => [group.name, newGroup(group.name, group)]));
   const parents = new Map((spec.groups ?? []).map(({ name, parent }) => [name, parent && groups.get(parent)]));
+
+  const bookmarks = (spec.bookmarks ?? []).filter(({ group, links }) => {
+    groups.get(group)?.links.push(...links);
+    return !groups.has(group);
+  });
 
   const own = tiles
     .map((tile) => ({ tile: toTile(tile), group: tile.resource.spec.group, order: tile.resource.spec.order ?? 0 }))
@@ -34,9 +40,10 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
     groups.set(name, newGroup(name));
   }
   for (const { tile, group } of own) groups.get(group)?.tiles.push(tile);
+  const hasItems = (group: Group) => group.tiles.length > 0 || group.links.length > 0;
   for (const [name, group] of groups) {
     const parent = parents.get(name);
-    if (parent && group.tiles.length > 0) parent.groups.push(group);
+    if (parent && hasItems(group)) parent.groups.push(group);
   }
 
   return {
@@ -51,9 +58,9 @@ export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): 
       return { search: { ...options, suggestions: suggestionsUrl !== undefined } };
     }),
     groups: [...groups.values()].filter(
-      (group) => !parents.get(group.name) && (group.tiles.length > 0 || group.groups.length > 0),
+      (group) => !parents.get(group.name) && (hasItems(group) || group.groups.length > 0),
     ),
-    bookmarks: spec.bookmarks ?? [],
+    bookmarks,
     background: spec.background && { image: spec.background.image, opacity: spec.background.opacity ?? 100 },
     fullWidth: spec.fullWidth ?? false,
     equalHeights: spec.equalHeights ?? false,

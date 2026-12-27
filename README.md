@@ -99,7 +99,7 @@ spec:
       parent: Media
 ```
 
-Groups go one level deep.
+Groups go one level deep. Bookmarks with the name of one of these groups show in it; the others go below.
 
 ## Header widgets
 

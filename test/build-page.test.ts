@@ -40,6 +40,20 @@ describe("buildPage", () => {
     expect(page.groups[0]?.groups.map(({ name, tiles }) => [name, tiles[0]?.name])).toEqual([["Books", "two"], ["Video", "one"]]);
   });
 
+  it("shows bookmarks in the group they are named after, and the others below", () => {
+    const links = [{ name: "Docs", href: "https://example.com" }];
+    const page = buildPage(
+      dashboard({
+        groups: [{ name: "Read", icon: "mdi-book" }, { name: "Outer" }, { name: "Inner", parent: "Outer" }],
+        bookmarks: ["Read", "Inner", "Other"].map((group) => ({ group, links })),
+      }),
+      [],
+    );
+    expect(page.groups.map(({ name, links }) => [name, links])).toEqual([["Read", links], ["Outer", []]]);
+    expect(page.groups[1]?.groups[0]).toMatchObject({ name: "Inner", links });
+    expect(page.bookmarks).toEqual([{ group: "Other", links }]);
+  });
+
   it("keeps tiles with the same name in different namespaces apart", () => {
     const page = buildPage(dashboard(), [tile("web", {}, "b"), tile("web", {}, "a")]);
     expect(page.groups[0]?.tiles.map(({ id }) => id)).toEqual(["a/web", "b/web"]);
