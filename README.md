@@ -256,6 +256,9 @@ npm run dev:server          # and, in a second terminal:
 npm run dev:web
 scripts/get-envtest.sh      # once, downloads a Kubernetes API server for the tests
 npm run typecheck && npm test
+npm test -- --coverage      # also lists the lines that no test runs
 ```
+
+CI fails when a change brings coverage below the limits in [vitest.config.ts](vitest.config.ts).
 
 Fields are declared only in [config/crds](config/crds). Run `npm run generate` after changing them.

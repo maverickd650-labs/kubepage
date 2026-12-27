@@ -1,3 +1,14 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ["test/**/*.test.ts"] } });
+export default defineConfig({
+  test: {
+    include: ["test/**/*.test.{ts,tsx}"],
+    coverage: {
+      // Always on in CI, where the cluster tests run too. The limits can't be met without those.
+      enabled: Boolean(process.env.CI),
+      include: ["src/**/*.{ts,tsx}"],
+      reporter: ["text"],
+      thresholds: { statements: 97, branches: 92, functions: 97, lines: 97 },
+    },
+  },
+});

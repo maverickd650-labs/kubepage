@@ -66,7 +66,10 @@ function send(url: string, { headers, body, insecureSkipVerify }: RequestOptions
         response.on("data", (chunk: Buffer) => {
           chunks.push(chunk);
           size += chunk.length;
-          if (size > maxSize) response.destroy(new Error("the answer is too large"));
+          if (size > maxSize) {
+            reject(new WidgetError("The answer is too large"));
+            response.destroy();
+          }
         });
         response.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
         response.on("error", reject);

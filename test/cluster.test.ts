@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { CustomObjectsApi, type KubernetesListObject } from "@kubernetes/client-node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -245,6 +248,35 @@ describe.skipIf(!binaries)("with a real API server", () => {
       abort.abort();
     }
   }, 90_000);
+
+  it("another replica shows the same page, and one with fewer namespaces shows only their tiles", async () => {
+    const mock = createServer((_, response) => response.end('["k",["kubectl"]]')).listen(0, "127.0.0.1");
+    await once(mock, "listening");
+    const start = (tileNamespaces: string[]) =>
+      startServer(api.limitedKubeConfig, { port: 0, dashboard: { namespace: "default", name: "home" }, tileNamespaces });
+    const others = await Promise.all([start([]), start(["default"]), start(["default", "kube-system"])]);
+    const get = async (port: number, path = "/api/page") => await (await fetch(`http://127.0.0.1:${port}${path}`)).text();
+    try {
+      const suggestionsUrl = `http://127.0.0.1:${(mock.address() as AddressInfo).port}/?q=`;
+      await api.apply(dashboard({ header: [{ search: { suggestionsUrl } }] }));
+      await api.apply(tile("near", { group: "Home" }));
+      await api.apply(tile("far", { group: "Home" }, "kube-system"));
+      await retry(async () => {
+        const [replica, near, both] = await Promise.all(others.map(({ port }) => get(port)));
+        const page = await get(server.port);
+        expect(page).toContain('"kube-system/far"');
+        expect(page).toContain('"search"');
+        expect(replica).toBe(page);
+        expect(both).toBe(page);
+        expect(near).toContain('"default/near"');
+        expect(near).not.toContain('"kube-system/');
+      });
+      expect(await get(server.port, "/api/suggestions?q=k")).toBe('["kubectl"]');
+    } finally {
+      await Promise.all(others.map((other) => other.stop()));
+      mock.close();
+    }
+  }, 60_000);
 
   it("stops writing once every status is right", async () => {
     const custom = api.kubeConfig.makeApiClient(CustomObjectsApi);
