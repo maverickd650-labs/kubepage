@@ -44,17 +44,21 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --tag kubepage:test .
+      - run: scripts/prepare-chart.sh
       - run: helm lint --strict chart
       - name: Render the chart with everything on
         run: >-
           helm template kubepage chart --include-crds
-          --set 'secretNamespaces={default}' --set 'tileNamespaces={default}'
-          --set route.enabled=true --set 'route.parentRefs[0].name=internal'
+          --set 'secretNamespaces={default}'
+          --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
       - name: Install it in a cluster
         run: |
           kind create cluster --wait 90s
           kind load docker-image kubepage:test
-          helm install kubepage chart --set image.repository=kubepage --set image.tag=test --set 'secretNamespaces={default}'
+          helm install kubepage chart \
+            --set controllers.main.containers.main.image.repository=kubepage \
+            --set controllers.main.containers.main.image.tag=test \
+            --set 'secretNamespaces={default}'
           kubectl apply --server-side -f config/examples
           kubectl rollout status deployment/kubepage --timeout 90s
           kubectl wait --for condition=Ready dashboard/home --timeout 30s

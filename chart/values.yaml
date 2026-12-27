@@ -1,48 +1,101 @@
-image:
-  repository: ghcr.io/maverickd650-labs/kubepage
-  # The chart's own version if empty. May have a digest, as in 1.0.0@sha256:…
-  tag: ""
-# Names of Secrets that can pull the image.
-imagePullSecrets: []
-
-replicas: 1
-
-dashboard:
-  name: home
-  # The release's namespace if empty.
-  namespace: ""
-
-# Where to read Tiles from. Empty means every namespace.
-tileNamespaces: []
+# All but secretNamespaces are values of the bjw-s common chart, and any other value of it works too:
+# https://github.com/bjw-s-labs/helm-charts/tree/main/charts/library/common
 
 # Namespaces whose Secrets kubepage may read, for the keys of app widgets. They have to exist.
 # It may read every Secret in them.
 secretNamespaces: []
 
-# What else it may read. Without one of these, the page only lacks what depends on it.
-permissions:
-  httpRoutes: true # links from routeRef
-  pods: true # pod status from podLabels
-  nodes: true # the cluster and longhorn header widgets
+defaultPodOptions:
+  automountServiceAccountToken: true
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+
+controllers:
+  main:
+    strategy: RollingUpdate
+    containers:
+      main:
+        image:
+          repository: ghcr.io/maverickd650-labs/kubepage
+          tag: "{{ .Chart.AppVersion }}"
+        env:
+          DASHBOARD_NAME: home
+          DASHBOARD_NAMESPACE: "{{ .Release.Namespace }}"
+          # Comma-separated namespaces to read Tiles from. Empty means every namespace.
+          TILE_NAMESPACES: ""
+        probes:
+          liveness:
+            enabled: true
+            type: HTTP
+            path: /healthz
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /readyz
+            spec:
+              periodSeconds: 5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
 
 service:
-  port: 3000
+  main:
+    controller: main
+    ports:
+      http:
+        port: 3000
 
 # An HTTPRoute to reach the page.
 route:
-  enabled: false
-  hostnames: []
-  # As in the HTTPRoute, for example [{name: internal, namespace: network}]
-  parentRefs: []
+  main:
+    enabled: false
+    hostnames: []
+    parentRefs: []
 
-resources:
-  requests:
-    cpu: 10m
-    memory: 128Mi
-  limits:
-    memory: 256Mi
+serviceAccount:
+  main: {}
 
-podAnnotations: {}
-nodeSelector: {}
-tolerations: []
-affinity: {}
+rbac:
+  roles:
+    main:
+      type: ClusterRole
+      # Only the first two are always needed. Without one of the others, the page only lacks what
+      # depends on it.
+      rules:
+        - apiGroups: [kubepage.maverickd650.dev]
+          resources: [dashboards, tiles]
+          verbs: [list, watch]
+        - apiGroups: [kubepage.maverickd650.dev]
+          resources: [dashboards/status, tiles/status]
+          verbs: [patch]
+        # Links from routeRef
+        - apiGroups: [gateway.networking.k8s.io]
+          resources: [httproutes]
+          verbs: [list, watch]
+        # Pod status from podLabels
+        - apiGroups: [""]
+          resources: [pods]
+          verbs: [list, watch]
+        # The cluster and longhorn header widgets
+        - apiGroups: ["", metrics.k8s.io, longhorn.io]
+          resources: [nodes]
+          verbs: [list]
+  bindings:
+    main:
+      type: ClusterRoleBinding
+      roleRef:
+        identifier: main
+      subjects:
+        - identifier: main

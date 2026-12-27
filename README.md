@@ -144,7 +144,9 @@ helm install kubepage oci://ghcr.io/maverickd650-labs/charts/kubepage \
 
 The page appears once there is a Dashboard named `home` in the same namespace. The chart gives kubepage the
 permissions listed [below](#permissions). List each namespace that has app widgets under `secretNamespaces`:
-kubepage may then read every Secret in it. The other settings are in [chart/values.yaml](chart/values.yaml).
+kubepage may then read every Secret in it. The chart is built on the
+[bjw-s common chart](https://github.com/bjw-s-labs/helm-charts), so all of its values work.
+[chart/values.yaml](chart/values.yaml) has the defaults.
 
 With Flux, which can also check that the chart was built here:
 
@@ -181,14 +183,18 @@ spec:
   values:
     secretNamespaces: [default]
     route:
-      enabled: true
-      hostnames: [home.example.com]
-      parentRefs:
-        - name: internal
-          namespace: network
+      main:
+        enabled: true
+        hostnames: [home.example.com]
+        parentRefs:
+          - name: internal
+            namespace: network
 ```
 
-While the packages are private, the OCIRepository needs a `secretRef` and the chart an `imagePullSecrets`.
+While the packages are private, the OCIRepository needs a `secretRef` and the chart
+`defaultPodOptions.imagePullSecrets`.
+
+To use the chart from a clone, run `scripts/prepare-chart.sh` first.
 
 To release, push a tag such as `v0.1.0`. That publishes the image, for amd64 and arm64, and the chart, both
 signed.

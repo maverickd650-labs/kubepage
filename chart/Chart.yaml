@@ -5,6 +5,10 @@ type: application
 # The release workflow sets both from the tag.
 version: 0.0.0
 appVersion: 0.0.0
-kubeVersion: ">=1.29.0-0"
+kubeVersion: ">=1.31.0-0"
 sources:
   - https://github.com/maverickd650-labs/kubepage
+dependencies:
+  - name: common
+    repository: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.5.0
