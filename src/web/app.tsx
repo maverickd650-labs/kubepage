@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { Page } from "../shared/page";
+import type { Page, WidgetsMessage } from "../shared/page";
 import { useAppearance } from "./appearance";
 import { Bookmarks } from "./components/bookmarks";
 import { Groups } from "./components/groups";
@@ -8,15 +8,15 @@ import { Tabs, useTab } from "./components/tabs";
 import { usePage } from "./use-page";
 
 export function App() {
-  const message = usePage();
+  const { message, widgets } = usePage();
   useAppearance(message?.page?.theme ?? "auto", message?.page?.color ?? "slate");
 
   if (!message) return null;
   if (!message.page) return <NoDashboard {...message.dashboard} />;
-  return <PageView page={message.page} />;
+  return <PageView page={message.page} widgets={widgets} />;
 }
 
-function PageView({ page }: { page: Page }) {
+function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
   const tabs = [...new Set(page.groups.flatMap(({ tab }) => tab ?? []))];
   const [tab, setTab] = useTab(tabs);
   const groups = page.groups.filter((group) => !group.tab || group.tab === tab);
@@ -30,7 +30,7 @@ function PageView({ page }: { page: Page }) {
       <h1 className="sr-only">{page.title}</h1>
       {page.header.length > 0 && <Header widgets={page.header} style={page.headerStyle} />}
       {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
-      <Groups groups={groups} />
+      <Groups groups={groups} widgets={widgets} />
       {page.bookmarks.length > 0 && <Bookmarks groups={page.bookmarks} />}
     </main>
   );

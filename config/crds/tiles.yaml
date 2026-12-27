@@ -112,6 +112,258 @@ spec:
                   additionalProperties:
                     type: string
                     maxLength: 63
+                widget:
+                  description: Shows live numbers from the app. Set exactly one.
+                  type: object
+                  minProperties: 1
+                  maxProperties: 1
+                  properties:
+                    mealie:
+                      description: Recipes, users, categories and tags.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    linkwarden:
+                      description: Links, collections and tags.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    paperlessngx:
+                      description: Documents in the inbox and in total.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    plex:
+                      description: Active streams, and the number of films, shows and albums.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    stash:
+                      description: Scenes, images, galleries and performers.
+                      type: object
+                      required: [url]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    filebrowser:
+                      description: Disk space, from File Browser Quantum.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                        source:
+                          description: Name of one source to show. Leave out to add up all that the key can see.
+                          type: string
+                          minLength: 1
+                          maxLength: 253
+                    grafana:
+                      description: Dashboards, data sources and alerts.
+                      type: object
+                      required: [url, credentialsSecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        credentialsSecretRef:
+                          description: >-
+                            A Secret in the Tile's namespace with the username and password of a Grafana
+                            server admin. Grafana gives these numbers to nobody else.
+                          type: object
+                          required: [name]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            usernameKey:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                              default: username
+                            passwordKey:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                              default: password
+                        alertmanager:
+                          description: >-
+                            Uid of an Alertmanager data source in Grafana to count firing alerts from. Leave out
+                            to count the alerts of Grafana itself.
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,40}$
+                    unifi:
+                      description: Uptime, internet connection and clients, from a UniFi OS console.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address of the console, such as https://192.168.1.1.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                        site:
+                          description: The site's name as it appears in the console's address.
+                          type: string
+                          pattern: ^[a-z0-9]{1,32}$
+                          default: default
+                        insecureSkipVerify:
+                          description: Accept any TLS certificate. UniFi consoles come with a self-signed one.
+                          type: boolean
+                          default: false
+                    cloudflared:
+                      description: State of a Cloudflare Tunnel. The API token needs the Cloudflare Tunnel Read permission.
+                      type: object
+                      required: [accountId, tunnelId, apiKeySecretRef]
+                      properties:
+                        accountId:
+                          type: string
+                          pattern: ^[0-9a-f]{32}$
+                        tunnelId:
+                          type: string
+                          pattern: ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$
+                        apiKeySecretRef:
+                          description: The API key, in a Secret in the Tile's namespace.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                    prometheus:
+                      description: Scrape targets that are up, down and in total.
+                      type: object
+                      required: [url]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
             status:
               type: object
               properties:

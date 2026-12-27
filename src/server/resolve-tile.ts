@@ -1,10 +1,13 @@
 import type { PodStatus } from "../shared/page";
 import type { HttpRoute, Pod, TileResource } from "./kinds";
+import type { SecretReader } from "./secrets";
+import { type ResolvedWidget, resolveWidget } from "./widgets/resolve";
 
 /** What tiles can refer to. Undefined means it could not be read. */
 export interface Cluster {
   routes: HttpRoute[] | undefined;
   pods: Pod[] | undefined;
+  readSecret: SecretReader;
 }
 
 export interface Problem {
@@ -16,12 +19,24 @@ export interface ResolvedTile {
   resource: TileResource;
   href?: string;
   pods?: PodStatus;
+  widget?: ResolvedWidget;
   /** Something the author of the Tile has to fix. */
   problem?: Problem;
+  /** True until everything the tile refers to has been looked up, so whether there is a problem is not known yet. */
+  pending?: boolean;
 }
 
 export function resolveTile(resource: TileResource, cluster: Cluster): ResolvedTile {
-  return { resource, ...resolveLink(resource, cluster.routes), pods: podStatus(resource, cluster.pods) };
+  const { href, problem } = resolveLink(resource, cluster.routes);
+  const widget = resolveWidget(resource, cluster.readSecret);
+  return {
+    resource,
+    href,
+    pods: podStatus(resource, cluster.pods),
+    widget,
+    problem: problem ?? widget?.problem,
+    pending: widget && !widget.read && !widget.problem,
+  };
 }
 
 function resolveLink(

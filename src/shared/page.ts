@@ -28,9 +28,19 @@ export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
   name: string;
   /** Left out when the tile has no podLabels, or while pods can't be read. */
   pods?: PodStatus;
+  /** What each number of the tile's widget means. The numbers come in a WidgetsMessage. */
+  labels?: string[];
 }
 
 export type PodStatus = "running" | "partial" | "down" | "not found";
+
+/** A null is something the app has no answer for. */
+export type WidgetValue = number | string | { bytes: number } | { seconds: number } | null;
+
+export type WidgetState = { values: WidgetValue[] } | { error: string };
+
+/** Sent to the browser. By the id of the tile, without those that have not been read yet. */
+export type WidgetsMessage = Record<string, WidgetState>;
 
 /** Sent to the browser. page is null while the Dashboard does not exist. */
 export interface PageMessage {

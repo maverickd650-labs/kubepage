@@ -30,7 +30,9 @@ export class StatusWriter {
 
   update(dashboard: DashboardResource | undefined, tiles: ResolvedTile[]): void {
     if (dashboard) this.#write("dashboards", dashboard, {});
-    for (const { resource, href, problem } of tiles) this.#write("tiles", resource, { href, problem });
+    for (const { resource, href, problem, pending } of tiles) {
+      if (!pending) this.#write("tiles", resource, { href, problem });
+    }
   }
 
   stop(): void {

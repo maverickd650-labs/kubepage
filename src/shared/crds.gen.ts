@@ -135,4 +135,177 @@ export interface TileSpec {
   podLabels?: {
     [k: string]: string;
   };
+  /**
+   * Shows live numbers from the app. Set exactly one.
+   */
+  widget?: {
+    /**
+     * Recipes, users, categories and tags.
+     */
+    mealie?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Links, collections and tags.
+     */
+    linkwarden?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Documents in the inbox and in total.
+     */
+    paperlessngx?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Active streams, and the number of films, shows and albums.
+     */
+    plex?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Scenes, images, galleries and performers.
+     */
+    stash?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef?: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Disk space, from File Browser Quantum.
+     */
+    filebrowser?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+      /**
+       * Name of one source to show. Leave out to add up all that the key can see.
+       */
+      source?: string;
+    };
+    /**
+     * Dashboards, data sources and alerts.
+     */
+    grafana?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+      /**
+       * A Secret in the Tile's namespace with the username and password of a Grafana server admin. Grafana gives these numbers to nobody else.
+       */
+      credentialsSecretRef: {
+        name: string;
+        usernameKey?: string;
+        passwordKey?: string;
+      };
+      /**
+       * Uid of an Alertmanager data source in Grafana to count firing alerts from. Leave out to count the alerts of Grafana itself.
+       */
+      alertmanager?: string;
+    };
+    /**
+     * Uptime, internet connection and clients, from a UniFi OS console.
+     */
+    unifi?: {
+      /**
+       * Address of the console, such as https://192.168.1.1.
+       */
+      url: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+      /**
+       * The site's name as it appears in the console's address.
+       */
+      site?: string;
+      /**
+       * Accept any TLS certificate. UniFi consoles come with a self-signed one.
+       */
+      insecureSkipVerify?: boolean;
+    };
+    /**
+     * State of a Cloudflare Tunnel. The API token needs the Cloudflare Tunnel Read permission.
+     */
+    cloudflared?: {
+      accountId: string;
+      tunnelId: string;
+      /**
+       * The API key, in a Secret in the Tile's namespace.
+       */
+      apiKeySecretRef: {
+        name: string;
+        key: string;
+      };
+    };
+    /**
+     * Scrape targets that are up, down and in total.
+     */
+    prometheus?: {
+      /**
+       * Address that kubepage can reach, such as http://app.namespace.svc:8080.
+       */
+      url: string;
+    };
+  };
 }

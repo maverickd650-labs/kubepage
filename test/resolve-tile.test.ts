@@ -8,6 +8,7 @@ const tile = (spec: Partial<TileSpec>) => ({
   metadata: { name: "app", namespace: "apps", generation: 2 },
   spec: { group: "A", ...spec },
 });
+const readSecret = () => undefined;
 const route = (hostnames?: string[], namespace = "apps") => ({ metadata: { name: "app", namespace }, spec: { hostnames } });
 const pod = (ready: boolean, { namespace = "apps", phase = "Running", labels = { app: "x", tier: "web" } } = {}): Pod => ({
   metadata: { namespace, labels },
@@ -16,7 +17,7 @@ const pod = (ready: boolean, { namespace = "apps", phase = "Running", labels = {
 
 describe("links", () => {
   const link = (spec: Partial<TileSpec>, routes = [route(["a.example.com"])]) => {
-    const { href, problem } = resolveTile(tile(spec), { routes, pods: [] });
+    const { href, problem } = resolveTile(tile(spec), { routes, pods: [], readSecret });
     return href ?? problem?.reason;
   };
   it.each([
@@ -34,7 +35,7 @@ describe("links", () => {
 
 describe("pod status", () => {
   const status = (pods: Pod[] | undefined, podLabels: Record<string, string> | undefined = { app: "x" }) =>
-    resolveTile(tile({ podLabels }), { routes: [], pods }).pods;
+    resolveTile(tile({ podLabels }), { routes: [], pods, readSecret }).pods;
   it.each([
     ["all ready", [pod(true), pod(true)], "running"],
     ["some ready", [pod(true), pod(false)], "partial"],

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatClock } from "../src/web/components/clock";
 import { resolveIcon } from "../src/web/components/icon";
 import { searchAddress } from "../src/web/components/search";
+import { formatValue } from "../src/web/components/widget";
 
 describe("resolveIcon", () => {
   it.each([
@@ -35,5 +36,24 @@ describe("formatClock", () => {
   it("can leave out either part", () => {
     expect(formatClock(time, { locale: "en-GB", dateStyle: "none" })).toBe("09:05");
     expect(formatClock(time, { dateStyle: "none", timeStyle: "none" })).toBe("");
+  });
+});
+
+describe("formatValue", () => {
+  it.each([
+    [null, "-"],
+    ["Healthy", "Healthy"],
+    [0, "0"],
+    [15000, "15,000"],
+    [{ bytes: 0 }, "0 bytes"],
+    [{ bytes: 3e12 }, "3 TB"],
+    [{ bytes: 1.2345e9 }, "1.23 GB"],
+    [{ bytes: 999_999 }, "1 MB"],
+    [{ seconds: 30 }, "0m"],
+    [{ seconds: 7_260 }, "2h 1m"],
+    [{ seconds: 1_036_800 }, "12d"],
+    [{ seconds: 90_000 }, "1d 1h"],
+  ])("%j", (value, text) => {
+    expect(formatValue(value, "en-GB")).toBe(text);
   });
 });
