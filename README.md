@@ -99,6 +99,18 @@ infisical:
   identityId: 00000000-0000-0000-0000-000000000000
 ```
 
+To keep the ID in a Secret, in the namespace where kubepage runs, name it instead of `identityId`:
+
+```yaml
+infisical:
+  url: https://infisical.example.com
+  identityIdSecretRef:
+    name: kubepage
+    key: INFISICAL_IDENTITY_ID
+```
+
+kubepage reads that Secret only when it starts. Without it, the page works and the Tile's status says what is missing.
+
 They are not part of the Tile, so that nobody who may create one can have the token sent elsewhere.
 
 In Infisical, make a machine identity with the organization role No Access and Kubernetes Auth:

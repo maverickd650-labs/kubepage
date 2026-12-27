@@ -4,9 +4,17 @@
 {{- $token := dict "audience" "infisical" "expirationSeconds" 600 "path" "token" }}
 {{- $volume := dict "projected" (dict "sources" (list (dict "serviceAccountToken" $token))) }}
 {{- $mount := dict "path" $directory "readOnly" true }}
+{{- if eq (empty .identityId) (empty .identityIdSecretRef) }}
+{{- fail "infisical needs either identityId or identityIdSecretRef" }}
+{{- end }}
+{{- $identityId := .identityId }}
+{{- with .identityIdSecretRef }}
+{{- /* Optional, so that the page still starts without it and only the widget is missing. */}}
+{{- $identityId = dict "valueFrom" (dict "secretKeyRef" (dict "name" .name "key" .key "optional" true)) }}
+{{- end }}
 {{- $env := dict
-  "INFISICAL_URL" (required "infisical.url is needed with infisical.identityId" .url)
-  "INFISICAL_IDENTITY_ID" (required "infisical.identityId is needed with infisical.url" .identityId)
+  "INFISICAL_URL" (required "infisical.url is missing" .url)
+  "INFISICAL_IDENTITY_ID" $identityId
   "INFISICAL_TOKEN_FILE" (printf "%s/token" $directory) }}
 {{- $_ := mergeOverwrite $.Values (dict
   "persistence" (dict "infisical-token" (dict

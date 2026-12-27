@@ -34,11 +34,15 @@ else
 fi
 
 kind load docker-image "$image" --name "$cluster"
+kubectl create secret generic kubepage --from-literal INFISICAL_IDENTITY_ID=example \
+  --dry-run=client --output yaml | kubectl apply -f -
 helm upgrade --install kubepage chart \
   --set controllers.main.containers.main.image.repository="${image%:*}" \
   --set controllers.main.containers.main.image.tag="${image##*:}" \
   --set 'readableSecrets.default={kubepage}' \
-  --set infisical.url=http://localhost:1 --set infisical.identityId=example
+  --set infisical.url=http://localhost:1 \
+  --set infisical.identityIdSecretRef.name=kubepage \
+  --set infisical.identityIdSecretRef.key=INFISICAL_IDENTITY_ID
 kubectl apply --server-side -f config/examples
 kubectl apply --server-side -f - <<'EOF'
 apiVersion: kubepage.maverickd650.dev/v1alpha1

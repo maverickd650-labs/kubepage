@@ -12,6 +12,10 @@ readableSecrets: {}
 #   infisical:
 #     url: https://infisical.example.com
 #     identityId: 00000000-0000-0000-0000-000000000000
+# Or, to take the ID from a Secret in the namespace of the release, instead of identityId:
+#     identityIdSecretRef:
+#       name: kubepage
+#       key: INFISICAL_IDENTITY_ID
 infisical: {}
 
 defaultPodOptions:

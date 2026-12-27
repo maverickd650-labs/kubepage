@@ -31,7 +31,7 @@ export function resolveWidget(
 
   if (name === "infisical" && !infisical) {
     const message =
-      "kubepage was installed without the address of Infisical and an identity to log in with.";
+      "kubepage was started without the address of Infisical or an identity to log in with.";
     return {
       labels,
       fingerprint: "",

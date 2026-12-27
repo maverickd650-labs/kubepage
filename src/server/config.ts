@@ -44,11 +44,8 @@ function readInfisical(env: NodeJS.ProcessEnv): InfisicalConfig | undefined {
     INFISICAL_IDENTITY_ID: identityId,
     INFISICAL_TOKEN_FILE: tokenFile,
   } = env;
-  if (!url && !identityId && !tokenFile) return undefined;
-  if (!url || !identityId || !tokenFile)
-    throw new Error(
-      "INFISICAL_URL, INFISICAL_IDENTITY_ID and INFISICAL_TOKEN_FILE need each other",
-    );
+  // The identity can come from a Secret that is not there yet, which should not keep the page from starting.
+  if (!url || !identityId || !tokenFile) return undefined;
   if (!/^https?:\/\//.test(url))
     throw new Error(`INFISICAL_URL is not valid: ${url}`);
   return { url: url.replace(/\/+$/, ""), identityId, tokenFile };

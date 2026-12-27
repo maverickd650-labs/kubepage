@@ -25,7 +25,16 @@ tar -xzOf charts/common*.tgz common/values.schema.json | jq '
       type: "object",
       properties: {
         url: { type: "string", pattern: "^https?://" },
-        identityId: { type: "string", minLength: 1 }
+        identityId: { type: "string", minLength: 1 },
+        identityIdSecretRef: {
+          type: "object",
+          required: ["name", "key"],
+          properties: {
+            name: { type: "string", minLength: 1 },
+            key: { type: "string", minLength: 1 }
+          },
+          additionalProperties: false
+        }
       },
       additionalProperties: false
     }

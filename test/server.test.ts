@@ -68,9 +68,9 @@ describe("readConfig", () => {
       identityId: "id",
       tokenFile: "/token",
     });
-    expect(() => readConfig({ ...env, INFISICAL_IDENTITY_ID: "" })).toThrow(
-      "need each other",
-    );
+    // As when the Secret with the identity does not exist yet.
+    const { INFISICAL_IDENTITY_ID: _, ...rest } = env;
+    expect(readConfig(rest).infisical).toBeUndefined();
     expect(() => readConfig({ ...env, INFISICAL_URL: "ftp://x" })).toThrow(
       "INFISICAL_URL is not valid",
     );
