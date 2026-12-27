@@ -283,7 +283,7 @@ spec:
                               type: string
                               maxLength: 2048
                             abbreviation:
-                              description: Letters to show in place of an icon.
+                              description: Letters to show when there is no icon.
                               type: string
                               maxLength: 4
             status:

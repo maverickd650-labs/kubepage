@@ -79,10 +79,12 @@ A Tile can show whether an address answers, for things that have no pods or to c
 spec:
   monitor:
     url: https://nas.example.com
+    upCodes: [200-299, 404]   # only if the default does not suit the app
 ```
 
-It is asked every 30 seconds while a page is open. Anything but an error counts as up, and so does being
-asked to sign in. Certificates are not checked, and nothing secret is sent.
+It is asked every 30 seconds while a page is open. `upCodes` are the HTTP status codes that count as
+up. The default is `[200-403, 429]`, so an app that asks to sign in or turns the check away is up, and
+one that answers 404 or a server error is down. Certificates are not checked, and nothing secret is sent.
 
 ## Layout
 

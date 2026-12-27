@@ -92,7 +92,7 @@ export async function startServer(
         own.flatMap(({ resource }) => {
           const { monitor } = resource.spec;
           if (!monitor) return [];
-          return [[tileId(resource), { fingerprint: monitor.url, read: () => checkAddress(monitor.url) }]];
+          return [[tileId(resource), { fingerprint: JSON.stringify(monitor), read: () => checkAddress(monitor) }]];
         }),
       ),
     );

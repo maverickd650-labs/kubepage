@@ -532,12 +532,28 @@ spec:
                   required: [url]
                   properties:
                     url:
-                      description: >-
-                        Counts as up if it answers with anything but an error. Asking to sign in counts as
-                        up too. TLS certificates are not checked.
+                      description: The address to ask. TLS certificates are not checked.
                       type: string
                       pattern: ^https?://
                       maxLength: 2048
+                    upCodes:
+                      description: >-
+                        The HTTP status codes that count as up, such as 404 or 200-299. The default includes asking to
+                        sign in (401, 403) and turning the check away (400, 429).
+                      type: array
+                      minItems: 1
+                      maxItems: 16
+                      default: [200-403, 429]
+                      items:
+                        anyOf: [{ type: integer }, { type: string }]
+                        x-kubernetes-int-or-string: true
+                        minimum: 100
+                        maximum: 599
+                        pattern: ^[1-5][0-9]{2}-[1-5][0-9]{2}$
+                        maxLength: 7
+                      x-kubernetes-validations:
+                        - rule: "self.all(code, type(code) == int || int(code.substring(0, 3)) <= int(code.substring(4)))"
+                          message: a range starts with its lowest code
             status:
               type: object
               properties:

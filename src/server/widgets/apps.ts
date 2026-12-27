@@ -140,14 +140,16 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
         insecureSkipVerify,
       });
       const part = (name: string) => data.find(({ subsystem }: any) => subsystem === name) ?? {};
+      // Left out for a kind of network that the console does not manage.
+      const users = (name: string) => (part(name).num_user == null ? null : number(part(name).num_user));
       const wan = part("wan");
       // A console without a gateway has no uptime or internet connection to report.
       const uptime = wan["gw_system-stats"]?.uptime;
       return [
         uptime == null ? null : { seconds: number(Number(uptime)) },
         wan.status === undefined || wan.status === "unknown" ? null : wan.status === "ok" ? "Up" : "Down",
-        number(part("lan").num_user ?? 0),
-        number(part("wlan").num_user ?? 0),
+        users("lan"),
+        users("wlan"),
       ];
     },
   },

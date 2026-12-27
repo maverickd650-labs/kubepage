@@ -259,7 +259,7 @@ describe("tabs", () => {
     expect(shown()).toEqual(["Always"]);
   });
 
-  it.each([["#Work", "Grafana"], ["#Fun%20%26%20games", "Plex"], ["#gone", "Plex"], ["#%", "Plex"]])(
+  it.each([["#Work", "Grafana"], ["#work", "Grafana"], ["#Fun%20%26%20games", "Plex"], ["#gone", "Plex"], ["#%", "Plex"]])(
     "open from the address %s", (hash, name) => {
       window.location.hash = hash;
       show({ groups });
@@ -276,13 +276,14 @@ it("bookmarks show an abbreviation, an icon or the first two letters, and the ho
         { name: "GitHub", href: "https://github.com/x" },
         { name: "Docs", href: "https://docs.example.com", abbreviation: "K8" },
         { name: "Chat", href: "https://chat.example.com", icon: "slack" },
+        { name: "Wiki", href: "https://wiki.example.com", icon: "wiki", abbreviation: "WI" },
       ],
     }],
   });
   expect(screen.getAllByRole("link").map(({ textContent }) => textContent)).toEqual([
-    "GIGitHubgithub.com", "K8Docsdocs.example.com", "Chatchat.example.com",
+    "GIGitHubgithub.com", "K8Docsdocs.example.com", "Chatchat.example.com", "Wikiwiki.example.com",
   ]);
-  expect(document.querySelectorAll("img")).toHaveLength(1);
+  expect(document.querySelectorAll("img")).toHaveLength(2);
 });
 
 it("bookmarks in a group come after its tiles", () => {

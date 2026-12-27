@@ -18,7 +18,7 @@ export function Bookmarks({ groups }: { groups: Page["bookmarks"] }) {
 }
 
 export function LinkIcon({ link }: { link: Link }) {
-  if (link.icon && !link.abbreviation) return <Icon icon={link.icon} size={20} />;
+  if (link.icon) return <Icon icon={link.icon} size={20} />;
   return link.abbreviation ?? [...link.name].slice(0, 2).join("").toUpperCase();
 }
 
