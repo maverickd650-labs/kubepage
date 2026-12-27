@@ -137,6 +137,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -146,6 +147,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     linkwarden:
                       description: Links, collections and tags.
@@ -165,6 +167,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -174,6 +177,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     paperlessngx:
                       description: Documents in the inbox and in total.
@@ -193,6 +197,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -202,6 +207,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     plex:
                       description: Active streams, and the number of films, shows and albums.
@@ -221,6 +227,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -230,6 +237,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     stash:
                       description: Up to four numbers about the library.
@@ -249,6 +257,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -258,6 +267,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                         show:
                           description: Which numbers to show, in this order.
@@ -299,6 +309,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -308,6 +319,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                         source:
                           description: Name of one source to show. Leave out to add up all that the key can see.
@@ -332,6 +344,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -341,6 +354,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     grafana:
                       description: Dashboards, data sources and alerts.
@@ -362,6 +376,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -371,11 +386,13 @@ spec:
                             usernameKey:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                               default: username
                             passwordKey:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                               default: password
                         alertmanager:
@@ -402,6 +419,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -411,6 +429,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                         site:
                           description: The site's name as it appears in the console's address.
@@ -440,6 +459,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -449,6 +469,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     prometheus:
                       description: Scrape targets that are up, down and in total.
@@ -478,6 +499,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -487,6 +509,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                     truenas:
                       description: Load, uptime and alerts, from TrueNAS 25.04 or later.
@@ -506,6 +529,7 @@ spec:
                             name:
                               type: string
                               minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                               maxLength: 253
                             namespace:
                               description: Where the Secret is. The Tile's own namespace when left out.
@@ -515,6 +539,7 @@ spec:
                             key:
                               type: string
                               minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
                         insecureSkipVerify:
                           description: Accept any TLS certificate. TrueNAS comes with a self-signed one.

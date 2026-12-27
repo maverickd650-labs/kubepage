@@ -189,6 +189,7 @@ spec:
                             description: Where Longhorn is installed.
                             type: string
                             minLength: 1
+                            pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                             maxLength: 63
                             default: longhorn-system
                           nodes:
