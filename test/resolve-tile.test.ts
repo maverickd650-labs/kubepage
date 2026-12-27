@@ -43,6 +43,8 @@ describe("pod status", () => {
     ["none at all", [], "not found"],
     ["another namespace", [pod(true, { namespace: "other" })], "not found"],
     ["a finished job beside a ready pod", [pod(true), pod(false, { phase: "Succeeded" })], "running"],
+    ["an evicted pod beside its ready replacement", [pod(false, { phase: "Failed" }), pod(true)], "running"],
+    ["nothing but failed pods", [pod(false, { phase: "Failed" })], "down"],
     ["pods that can't be read", undefined, undefined],
   ])("%s", (_, pods, expected) => {
     expect(status(pods)).toBe(expected);

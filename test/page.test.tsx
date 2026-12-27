@@ -64,6 +64,18 @@ const group = (name: string, tiles: Tile[], options: Partial<Group> = {}): Group
 });
 const card = (name: string) => within(screen.getByText(name).closest("li") as HTMLElement);
 
+it("reloads when the server is upgraded, but not when it only reconnects", () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload, hash: "" });
+  show({});
+  const version = (data: string) => act(() => void Events.current.dispatchEvent(new MessageEvent("version", { data })));
+  version("one");
+  version("one");
+  expect(reload).not.toHaveBeenCalled();
+  version("two");
+  expect(reload).toHaveBeenCalledOnce();
+});
+
 describe("the page", () => {
   it("is empty until the server answers, and then follows it", () => {
     const { container } = render(<App />);

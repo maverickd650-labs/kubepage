@@ -3,7 +3,7 @@ import { serve } from "@hono/node-server";
 import type { KubeConfig, KubernetesObject } from "@kubernetes/client-node";
 import type { HeaderValues, Monitor, WidgetsMessage, WidgetValue } from "../shared/page";
 import { createApp } from "./app";
-import { belongsTo, buildPage, tileId } from "./build-page";
+import { belongsTo, buildPage, tileId, withoutDashboard } from "./build-page";
 import type { Config } from "./config";
 import { kinds } from "./kinds";
 import { Feed } from "./feed";
@@ -40,6 +40,8 @@ export async function startServer(
 
   const watched = {
     dashboards: watch(dashboards, [config.dashboard.namespace]),
+    // Another kubepage may show these. Only for telling whether a Tile names one that exists, so the page never waits for it.
+    allDashboards: watch(dashboards, []),
     tiles: watch(tiles, config.tileNamespaces),
     routes: watch(routes, config.tileNamespaces),
     pods: watch(pods, config.tileNamespaces),
@@ -66,8 +68,12 @@ export async function startServer(
     if (!watched.routes.tried() || !watched.pods.tried()) return undefined;
 
     const dashboard = watched.dashboards.list().find(({ metadata }) => metadata?.name === config.dashboard.name);
+    const lost = watched.allDashboards.read() ? withoutDashboard(watched.tiles.list(), watched.allDashboards.list()) : [];
     if (!dashboard) {
       for (const poller of pollers) poller.update(new Map());
+      secrets.prune();
+      suggestionsUrl = undefined;
+      status.update(undefined, lost);
       return { dashboard: config.dashboard, page: null };
     }
     const cluster = {
@@ -92,7 +98,7 @@ export async function startServer(
     );
     suggestionsUrl = dashboard.spec.header?.find(({ search }) => search?.suggestionsUrl)?.search?.suggestionsUrl;
     headerPoller.update(readHeader(dashboard.spec.header));
-    status.update(dashboard, own);
+    status.update(dashboard, [...own, ...lost.filter(({ resource }) => !belongsTo(resource, dashboard))]);
     return { dashboard: config.dashboard, page: buildPage(dashboard, own) };
   });
 

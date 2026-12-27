@@ -62,13 +62,16 @@ function resolveLink(
 function podStatus({ metadata, spec }: TileResource, pods: Pod[] | undefined): PodStatus | undefined {
   if (!spec.podLabels || !pods) return undefined;
   const wanted = Object.entries(spec.podLabels);
-  const matching = pods.filter(
+  const labelled = pods.filter(
     (pod) =>
       pod.metadata?.namespace === metadata?.namespace &&
       // A finished Job's pod is not something that should be running.
       pod.status?.phase !== "Succeeded" &&
       wanted.every(([key, value]) => pod.metadata?.labels?.[key] === value),
   );
+  // Kubernetes keeps a pod that was evicted, or stopped with its node, long after another took its place.
+  const current = labelled.filter((pod) => pod.status?.phase !== "Failed");
+  const matching = current.length > 0 ? current : labelled;
   if (matching.length === 0) return "not found";
   const ready = matching.filter((pod) =>
     pod.status?.conditions?.some(({ type, status }) => type === "Ready" && status === "True"),

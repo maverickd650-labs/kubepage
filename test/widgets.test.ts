@@ -281,8 +281,11 @@ describe("TrueNAS", () => {
 });
 
 describe("a monitor", () => {
-  const answering = async (answer: (method: string) => number) => {
-    const server = createServer((request, response) => response.writeHead(answer(request.method ?? "")).end());
+  const answering = async (answer: (method: string) => number, headDelay = 0) => {
+    const server = createServer((request, response) => {
+      const { method = "" } = request;
+      setTimeout(() => response.writeHead(answer(method)).end(), method === "HEAD" ? headDelay : 0);
+    });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     return { url, [Symbol.dispose]: () => void server.close() };
@@ -295,6 +298,11 @@ describe("a monitor", () => {
   it("asks again for a site that does not know HEAD", async () => {
     using site = await answering((method) => (method === "HEAD" ? 405 : 200));
     expect(await checkAddress(site.url)).toMatchObject({ up: true });
+  });
+  it("reports only the time of the request that counted", async () => {
+    using site = await answering((method) => (method === "HEAD" ? 405 : 200), 300);
+    const { milliseconds } = await checkAddress(site.url);
+    expect(milliseconds).toBeLessThan(200);
   });
   it("is down when nothing is there", async () => {
     expect(await checkAddress("http://127.0.0.1:1")).toEqual({ up: false });

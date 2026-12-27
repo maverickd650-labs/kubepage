@@ -125,11 +125,29 @@ describe.skipIf(!binaries)("with a real API server", () => {
     await retry(async () => expect(await tileNames()).not.toContain("Cinema"));
   });
 
+  it("says so when a tile names a Dashboard that is in no namespace", async () => {
+    await api.apply(tile("lost", { group: "Home" }));
+    await retry(async () => expect(await tileStatus("lost")).toEqual(["True", "Shown", undefined]));
+    await api.apply(tile("lost", { group: "Home", dashboard: "hoem" }));
+    await retry(async () => expect(await tileStatus("lost")).toEqual(["False", "DashboardNotFound", undefined]));
+
+    // Not this server's to judge once the Dashboard exists somewhere.
+    await api.apply({ ...dashboard({}, "elsewhere"), metadata: { name: "elsewhere", namespace: "kube-system" } });
+    await api.apply(tile("lost", { group: "Home", dashboard: "elsewhere" }));
+    await sleep(6_000);
+    expect(await tileStatus("lost")).toEqual(["False", "DashboardNotFound", undefined]);
+
+    await api.apply(tile("lost", { group: "Home" }));
+    await retry(async () => expect(await tileStatus("lost")).toEqual(["True", "Shown", undefined]));
+  }, 60_000);
+
   it("pushes a change to an open browser", async () => {
     const abort = new AbortController();
     const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
     const reader = body!.pipeThrough(new TextDecoderStream()).getReader();
-    expect((await reader.read()).value).toContain('"page"');
+    // The version comes first, if the web page has been built.
+    let first = "";
+    while (!first.includes("event: page")) first += (await reader.read()).value;
     await api.apply(tile("pushed", { group: "Home", name: "Pushed" }, "kube-system"));
     expect((await reader.read()).value).toContain('"kube-system/pushed"');
     abort.abort();

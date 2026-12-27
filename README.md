@@ -128,13 +128,12 @@ coordinates are not sent to the browser.
 ## Ready
 
 Both resources have a `Ready` condition, so Flux can wait for them. It is `False` when something the Tile
-refers to is missing, and the reason says what. It does not turn `False` because an app is down.
+refers to is missing, such as its Dashboard, and the reason says what. It does not turn `False` because an app is down.
 
 ## Status
 
 Early. The page, header, tabs, themes, bookmarks, HTTPRoute links, pod status and monitors work.
-Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo. The first
-release is still to come.
+Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo.
 
 ## Install
 
@@ -163,7 +162,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/maverickd650-labs/charts/kubepage
   ref:
-    tag: 0.1.0
+    tag: 0.1.1
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
@@ -235,7 +234,8 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | `longhorn.io` | `nodes` | `list` |
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
-status or widgets that depend on it. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
+status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
+Dashboards in every namespace. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
 
 ## Icons
 
