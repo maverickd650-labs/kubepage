@@ -128,7 +128,17 @@ It needs these permissions:
 Only the first two are always needed. Leave out any other and the page still works, without the links,
 status or widgets that depend on it. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
 
-Icons are loaded by the browser from the jsDelivr CDN, unless a full address is given.
+## Icons
+
+| `icon` | From |
+| --- | --- |
+| `plex`, `plex.svg`, `plex.webp` | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) |
+| `sh-plex`, `sh-plex.svg` | [selfh.st/icons](https://selfh.st/icons/) |
+| `si-plex`, `si-plex-#e5a00d` | [Simple Icons](https://simpleicons.org), in the page's colours or your own |
+| `mdi-movie`, `mdi-movie-#e5a00d` | [Material Design Icons](https://pictogrammers.com/library/mdi/), likewise |
+| `https://…` | Anywhere |
+
+The browser loads them from the jsDelivr CDN, unless a full address is given.
 
 ## Develop
 

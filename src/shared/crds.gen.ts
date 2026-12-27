@@ -102,6 +102,9 @@ export interface DashboardSpec {
    */
   groups?: {
     name: string;
+    /**
+     * Written as in a Tile.
+     */
     icon?: string;
     /**
      * Tab the group appears under. Groups without a tab show on every tab.
@@ -122,7 +125,7 @@ export interface DashboardSpec {
       name: string;
       href: string;
       /**
-       * Without an icon, the first two letters of the name are shown.
+       * Written as in a Tile. Without an icon, the first two letters of the name are shown.
        */
       icon?: string;
       /**
@@ -145,7 +148,7 @@ export interface TileSpec {
   name?: string;
   description?: string;
   /**
-   * mdi-<name> for a Material Design icon, a file name such as plex.svg from the Dashboard Icons collection, or a full address.
+   * A name such as plex or plex.svg from Dashboard Icons, sh-<name> from selfh.st/icons, si-<name> from Simple Icons, mdi-<name> from Material Design Icons, or a full address. The last two take a colour, as in si-plex-#e5a00d.
    */
   icon?: string;
   /**

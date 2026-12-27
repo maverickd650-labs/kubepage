@@ -170,6 +170,7 @@ spec:
                         minLength: 1
                         maxLength: 100
                       icon:
+                        description: Written as in a Tile.
                         type: string
                         maxLength: 2048
                       tab:
@@ -221,7 +222,7 @@ spec:
                               pattern: ^https?://
                               maxLength: 2048
                             icon:
-                              description: Without an icon, the first two letters of the name are shown.
+                              description: Written as in a Tile. Without an icon, the first two letters of the name are shown.
                               type: string
                               maxLength: 2048
                             abbreviation:
