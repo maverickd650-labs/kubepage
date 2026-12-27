@@ -15,8 +15,11 @@ fi
 tar -xzOf charts/common*.tgz common/values.schema.json | jq '
   del(."$id")
   | .properties.common = { type: "object" }
-  | .properties.secretNamespaces = {
-      type: "array", uniqueItems: true, items: { type: "string", minLength: 1 }
+  | .properties.readableSecrets = {
+      type: "object",
+      additionalProperties: {
+        type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 }
+      }
     }
   | .additionalProperties = false
 ' > values.schema.json

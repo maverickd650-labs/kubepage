@@ -350,6 +350,18 @@ describe("the Secret", () => {
     const widget = { mealie: { ...mealie, apiKeySecretRef: { name: "app", key } } };
     expect(resolve(widget, { data: { other: "x" } })?.problem?.reason).toBe("SecretKeyNotFound");
   });
+  it("is in the Tile's namespace unless the Tile names another", () => {
+    const readSecret = vi.fn((namespace: string, _: string) => ({ data: { token: namespace, username: "a", password: "b" } }));
+    const read = (widget: Widget) => {
+      resolveWidget({ metadata: { name: "app", namespace: "apps" }, spec: { group: "A", widget } }, readSecret);
+      return readSecret.mock.lastCall;
+    };
+    const { grafana } = all("http://app");
+    expect(read({ mealie })).toEqual(["apps", "app"]);
+    expect(read({ mealie: { ...mealie, apiKeySecretRef: { ...apiKeySecretRef, namespace: "keys" } } })).toEqual(["keys", "app"]);
+    expect(read({ grafana })).toEqual(["apps", "app"]);
+    expect(read({ grafana: { ...grafana, credentialsSecretRef: { name: "app", namespace: "keys" } } })).toEqual(["keys", "app"]);
+  });
   it("is not needed where it is optional", () => {
     expect(resolve({ stash: { url: "http://stash" } }, undefined)?.read).toBeDefined();
   });

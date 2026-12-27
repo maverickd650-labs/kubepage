@@ -1,9 +1,11 @@
-# All but secretNamespaces are values of the bjw-s common chart, and any other value of it works too:
+# All but readableSecrets are values of the bjw-s common chart, and any other value of it works too:
 # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/library/common
 
-# Namespaces whose Secrets kubepage may read, for the keys of app widgets. They have to exist.
-# It may read every Secret in them.
-secretNamespaces: []
+# The Secrets that kubepage may read, for the keys of app widgets: their names, by namespace.
+# It may read no others. The namespaces have to exist, the Secrets may come later.
+#   readableSecrets:
+#     default: [kubepage]
+readableSecrets: {}
 
 defaultPodOptions:
   automountServiceAccountToken: true

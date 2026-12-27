@@ -20,7 +20,7 @@ const tile = (name: string, spec: object, namespace = "default") => ({
 
 const rbac = "rbac.authorization.k8s.io/v1";
 const user = { kind: "User", name: "kubepage", apiGroup: "rbac.authorization.k8s.io" };
-// The permissions that the README lists, with Secrets in the default namespace only.
+// The permissions that the README lists, with a single Secret.
 const permissions = [
   {
     apiVersion: rbac, kind: "ClusterRole", metadata: { name: "kubepage" },
@@ -38,7 +38,7 @@ const permissions = [
   },
   {
     apiVersion: rbac, kind: "Role", metadata: { name: "kubepage", namespace: "default" },
-    rules: [{ apiGroups: [""], resources: ["secrets"], verbs: ["get"] }],
+    rules: [{ apiGroups: [""], resources: ["secrets"], resourceNames: ["keys"], verbs: ["get"] }],
   },
   {
     apiVersion: rbac, kind: "RoleBinding", metadata: { name: "kubepage", namespace: "default" },
@@ -100,6 +100,7 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ["a group inside itself", dashboard({ groups: [{ name: "A", parent: "A" }] }, "bad"), "parent must be another group"],
       ["a background that is more than there", dashboard({ background: { image: "https://a/b.jpg", opacity: 140 } }, "bad"), "opacity"],
       ["TrueNAS without encryption", tile("bad", { group: "A", widget: { truenas: { url: "http://nas", apiKeySecretRef: { name: "a", key: "b" } } } }), "url"],
+      ["a namespace that can't exist", tile("bad", { group: "A", widget: { mealie: { url: "http://a", apiKeySecretRef: { name: "a", key: "b", namespace: "A/b" } } } }), "namespace"],
       ["an unknown Stash number", tile("bad", { group: "A", widget: { stash: { url: "http://a", show: ["scense"] } } }), "show"],
       ["the same group twice", dashboard({ groups: [{ name: "A" }, { name: "A" }] }, "bad"), "duplicate"],
     ])("reject %s", async (_, resource, message) => {
@@ -198,11 +199,11 @@ describe.skipIf(!binaries)("with a real API server", () => {
     const mock = await startMockApps();
     const abort = new AbortController();
     const secret = (data: Record<string, string>) => ({
-      apiVersion: "v1", kind: "Secret", metadata: { name: "mealie", namespace: "default" }, stringData: data,
+      apiVersion: "v1", kind: "Secret", metadata: { name: "keys", namespace: "default" }, stringData: data,
     });
-    const widget = {
-      mealie: { url: `${mock.url}/mealie`, apiKeySecretRef: { name: "mealie", key: "token" } },
-    };
+    const widget = (ref: object) => ({
+      mealie: { url: `${mock.url}/mealie`, apiKeySecretRef: { name: "keys", key: "token", ...ref } },
+    });
     let received = "";
     try {
       const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
@@ -210,7 +211,7 @@ describe.skipIf(!binaries)("with a real API server", () => {
         new WritableStream({ write: (chunk) => void (received += chunk) }),
       ).catch(() => {});
 
-      await api.apply(tile("numbers", { group: "Home", widget }));
+      await api.apply(tile("numbers", { group: "Home", widget: widget({}) }));
       await api.apply(tile("site", { group: "Home", monitor: { url: `http://127.0.0.1:${server.port}/api/page` } }));
       await retry(async () => expect(received).toMatch(/"default\/site":\{"values":\{"up":true,"milliseconds":\d+\}\}/));
       await retry(async () => expect(await tileStatus("numbers")).toEqual(["False", "SecretNotFound", undefined]));
@@ -223,8 +224,15 @@ describe.skipIf(!binaries)("with a real API server", () => {
       expect(received).toContain('"labels":["Recipes","Users","Categories","Tags"]');
       expect(received).not.toContain("mealie-key");
 
-      await api.apply(tile("numbers", { group: "Home", widget }, "kube-system"));
-      await retry(async () => expect(await tileStatus("numbers", "kube-system")).toEqual(["False", "SecretForbidden", undefined]));
+      // A Tile elsewhere can use the same Secret, but none that kubepage was not given.
+      const elsewhere = { group: "Home", widget: widget({ namespace: "default" }) };
+      await api.apply(tile("numbers", elsewhere, "kube-system"));
+      await retry(async () => expect(received).toContain('"kube-system/numbers":{"values":[412,2,18,64]}'));
+      const forbidden = ["False", "SecretForbidden", undefined];
+      await api.apply(tile("other-namespace", { group: "Home", widget: widget({}) }, "kube-system"));
+      await retry(async () => expect(await tileStatus("other-namespace", "kube-system")).toEqual(forbidden));
+      await api.apply(tile("other-name", { group: "Home", widget: widget({ name: "other" }) }));
+      await retry(async () => expect(await tileStatus("other-name")).toEqual(forbidden));
     } finally {
       abort.abort();
       mock.server.close();

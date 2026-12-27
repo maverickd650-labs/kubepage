@@ -52,7 +52,7 @@ jobs:
       - name: Render the chart with everything on
         run: >-
           helm template kubepage chart --include-crds
-          --set 'secretNamespaces={default}'
+          --set 'readableSecrets.default={kubepage}'
           --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
       - name: Install it in a cluster
         run: |
@@ -61,7 +61,7 @@ jobs:
           helm install kubepage chart \
             --set controllers.main.containers.main.image.repository=kubepage \
             --set controllers.main.containers.main.image.tag=test \
-            --set 'secretNamespaces={default}'
+            --set 'readableSecrets.default={kubepage}'
           kubectl apply --server-side -f config/examples
           kubectl rollout status deployment/kubepage --timeout 90s
           kubectl wait --for condition=Ready dashboard/home --timeout 30s
