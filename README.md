@@ -53,7 +53,8 @@ that you [list when you install it](#install).
 | `paperlessngx` | Documents in the inbox and in total | API token |
 | `plex` | Streams, films, shows, albums | `X-Plex-Token` |
 | `stash` | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login |
-| `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported |
+| `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported. Set `source` to show one source: by default they are added up, which counts a disk that they share more than once |
+| `pocketid` | Users, groups, clients, sign-ins in the last 24 hours | API key of an administrator, with the scopes `users:read`, `groups:read`, `clients:read` and `audit-logs:read`. Pocket ID 3 or later |
 | `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey` |
 | `unifi` | Uptime, internet connection, clients | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed |
 | `cloudflared` | Tunnel status and how long it has been connected | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read |
@@ -146,7 +147,8 @@ refers to is missing, such as its Dashboard, and the reason says what. It does n
 ## Status
 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
-Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo.
+Widgets are tested against stand-ins, not against metrics-server, Longhorn, Open-Meteo or real apps, except that
+`filebrowser` and `pocketid` were tried once with File Browser Quantum 2.1.1 and Pocket ID 3.4.0.
 
 ## Install
 
