@@ -4,12 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../chart"
 
-[[ "${1:-}" == --offline ]] || helm dependency build .
-# Checked here because helm trusts whatever the registry has under the version in Chart.yaml. After changing
-# that version, put the sha256 of the new charts/common-*.tgz here.
-echo "f997b3af4b25bf3139f4c62f1ff26fe6577e6bf9517091a44d0e321934248b9a  $(echo charts/common-*.tgz)" |
-  shasum -a 256 --check --quiet
-tar -xzOf charts/common-*.tgz common/values.schema.json | jq '
+if [[ "${1:-}" != --offline ]]; then
+  # By digest, because helm dependency build trusts whatever the registry has under the version.
+  read -r version digest < <(sed -nE 's/^ +version: ([^ ]+) # (sha256:[0-9a-f]{64})$/\1 \2/p' Chart.yaml) ||
+    { echo "Chart.yaml has no version with a digest for the common chart" >&2; exit 1; }
+  mkdir -p charts
+  rm -f charts/common*.tgz
+  helm pull "oci://ghcr.io/bjw-s-labs/helm/common:$version@$digest" --destination charts
+fi
+tar -xzOf charts/common*.tgz common/values.schema.json | jq '
   del(."$id")
   | .properties.common = { type: "object" }
   | .properties.secretNamespaces = {

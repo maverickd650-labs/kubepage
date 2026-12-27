@@ -1,0 +1,28 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "github>maverickd650-labs/.github//renovate/default.json5",
+    // Security fixes in packages that only our dependencies depend on.
+    ":maintainLockFilesMonthly",
+  ],
+  // The only chart is the common chart, which the manager below updates along with its digest.
+  helmv3: { enabled: false },
+  customManagers: [
+    {
+      customType: "regex",
+      description: "The common chart and its digest",
+      managerFilePatterns: ["/^chart/Chart\\.yaml$/"],
+      matchStrings: ["version: (?<currentValue>\\S+) # (?<currentDigest>sha256:[0-9a-f]{64})"],
+      datasourceTemplate: "docker",
+      depNameTemplate: "ghcr.io/bjw-s-labs/helm/common",
+    },
+  ],
+  packageRules: [
+    {
+      description: "A published chart should never change. If it does, the digest is there to stop it",
+      matchPackageNames: ["ghcr.io/bjw-s-labs/helm/common"],
+      matchUpdateTypes: ["digest"],
+      enabled: false,
+    },
+  ],
+}
