@@ -70,8 +70,9 @@ spec:
                   maxLength: 500
                 icon:
                   description: >-
-                    mdi-<name> for a Material Design icon, a file name such as plex.svg from
-                    the Dashboard Icons collection, or a full address.
+                    A name such as plex or plex.svg from Dashboard Icons, sh-<name> from
+                    selfh.st/icons, si-<name> from Simple Icons, mdi-<name> from Material Design
+                    Icons, or a full address. The last two take a colour, as in si-plex-#e5a00d.
                   type: string
                   maxLength: 2048
                 href:

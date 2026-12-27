@@ -11,8 +11,17 @@ describe("resolveIcon", () => {
     ["plex", "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/plex.png", false],
     ["https://example.com/a.png", "https://example.com/a.png", false],
     ['mdi-x"); background: url("//evil', "https://cdn.jsdelivr.net/npm/@mdi/svg@7/svg/x%22)%3B%20background%3A%20url(%22%2F%2Fevil.svg", true],
-  ])("%s", (icon, url, tinted) => {
-    expect(resolveIcon(icon)).toEqual({ url, tinted });
+    ["sh-plex", "https://cdn.jsdelivr.net/gh/selfhst/icons/png/plex.png", false],
+    ["sh-plex.svg", "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/plex.svg", false],
+    ["si-plex", "https://cdn.jsdelivr.net/npm/simple-icons@16/icons/plex.svg", true],
+  ])("%s", (icon, url, shape) => {
+    expect(resolveIcon(icon)).toEqual({ url, shape });
+  });
+  it.each([
+    ["si-plex-#e5a00d", "simple-icons@16/icons/plex.svg", "#e5a00d"],
+    ["mdi-flask-outline-#fff", "@mdi/svg@7/svg/flask-outline.svg", "#fff"],
+  ])("%s", (icon, path, color) => {
+    expect(resolveIcon(icon)).toEqual({ url: `https://cdn.jsdelivr.net/npm/${path}`, shape: true, color });
   });
 });
 

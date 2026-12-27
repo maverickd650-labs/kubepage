@@ -104,7 +104,17 @@ It needs these permissions:
 Without the last three, the page still works but has no HTTPRoute links, pod status or widgets that need a
 key. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
 
-Icons are loaded by the browser from the jsDelivr CDN, unless a full address is given.
+## Icons
+
+| `icon` | From |
+| --- | --- |
+| `plex`, `plex.svg`, `plex.webp` | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) |
+| `sh-plex`, `sh-plex.svg` | [selfh.st/icons](https://selfh.st/icons/) |
+| `si-plex`, `si-plex-#e5a00d` | [Simple Icons](https://simpleicons.org), in the page's colours or your own |
+| `mdi-movie`, `mdi-movie-#e5a00d` | [Material Design Icons](https://pictogrammers.com/library/mdi/), likewise |
+| `https://…` | Anywhere |
+
+The browser loads them from the jsDelivr CDN, unless a full address is given.
 
 ## Develop
 
