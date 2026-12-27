@@ -59,8 +59,9 @@ spec:
 | `homeassistant` | People at home, lights and switches that are on | Long-lived access token of an administrator, which Home Assistant asks for to count these |
 | `truenas` | CPU load, uptime, alerts | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed |
 
-Numbers refresh every 30 seconds, and only while a browser has the page open. A changed Secret is picked
-up within a minute. Keys stay on the server: the browser only gets the numbers, or a short error.
+Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
+does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
+the numbers, or a short error.
 
 Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
 address they choose, so grant that as you would grant reading the Secrets. They can also have it send requests to
