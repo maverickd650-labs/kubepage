@@ -1,25 +1,28 @@
 {{- include "bjw-s.common.loader.all" . }}
 {{- /* The common chart can't place a Role in another namespace. */}}
 {{- $account := include "bjw-s.common.lib.serviceAccount.getByIdentifier" (dict "rootContext" $ "id" "main") | fromYaml }}
-{{- range .Values.secretNamespaces }}
+{{- range $namespace, $names := .Values.readableSecrets }}
+{{- /* A Role with an empty list of names would allow every Secret. */}}
+{{- if $names }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ $account.name }}-secrets
-  namespace: {{ . }}
+  namespace: {{ $namespace }}
   labels:
     {{- include "bjw-s.common.lib.metadata.allLabels" $ | nindent 4 }}
 rules:
   - apiGroups: [""]
     resources: [secrets]
+    resourceNames: {{ toJson $names }}
     verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ $account.name }}-secrets
-  namespace: {{ . }}
+  namespace: {{ $namespace }}
   labels:
     {{- include "bjw-s.common.lib.metadata.allLabels" $ | nindent 4 }}
 roleRef:
@@ -30,4 +33,5 @@ subjects:
   - kind: ServiceAccount
     name: {{ $account.name }}
     namespace: {{ $.Release.Namespace }}
+{{- end }}
 {{- end }}

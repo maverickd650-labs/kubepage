@@ -130,7 +130,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -138,6 +138,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -153,7 +158,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -161,6 +166,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -176,7 +186,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -184,6 +194,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -199,7 +214,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -207,6 +222,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -222,7 +242,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -230,6 +250,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -267,7 +292,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -275,6 +300,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -296,8 +326,8 @@ spec:
                           maxLength: 2048
                         credentialsSecretRef:
                           description: >-
-                            A Secret in the Tile's namespace with the username and password of a Grafana
-                            server admin. Grafana gives these numbers to nobody else.
+                            The Secret that holds the username and password of a Grafana server admin. Grafana gives
+                            these numbers to nobody else. kubepage must be allowed to read it.
                           type: object
                           required: [name]
                           properties:
@@ -305,6 +335,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             usernameKey:
                               type: string
                               minLength: 1
@@ -332,7 +367,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -340,6 +375,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -365,7 +405,7 @@ spec:
                           type: string
                           pattern: ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -373,6 +413,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -398,7 +443,7 @@ spec:
                           pattern: ^https?://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -406,6 +451,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1
@@ -421,7 +471,7 @@ spec:
                           pattern: ^https://
                           maxLength: 2048
                         apiKeySecretRef:
-                          description: The API key, in a Secret in the Tile's namespace.
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
                           type: object
                           required: [name, key]
                           properties:
@@ -429,6 +479,11 @@ spec:
                               type: string
                               minLength: 1
                               maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
                             key:
                               type: string
                               minLength: 1

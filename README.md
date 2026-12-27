@@ -30,8 +30,7 @@ is available. Open pages update by themselves when a resource changes. There is 
 
 ## App widgets
 
-A Tile can show live numbers from its app. Set one app under `widget`, and put its key in a Secret in the
-same namespace:
+A Tile can show live numbers from its app. Set one app under `widget`, and name the Secret that holds its key:
 
 ```yaml
 spec:
@@ -39,9 +38,13 @@ spec:
     mealie:
       url: http://mealie.default.svc:9000   # as kubepage reaches it, not your browser
       apiKeySecretRef:
-        name: mealie
-        key: api-key
+        name: kubepage
+        key: MEALIE_API_KEY
+        namespace: default   # only if it is not the Tile's own
 ```
+
+One Secret can hold the keys of every app, or each app can have its own. kubepage may only read the Secrets
+that you [list when you install it](#install).
 
 | Widget | Shows | Needs, besides `url` |
 | --- | --- | --- |
@@ -51,7 +54,7 @@ spec:
 | `plex` | Streams, films, shows, albums | `X-Plex-Token` |
 | `stash` | Scenes, images, galleries, performers, or up to four others under `show` | API key, if Stash has a login |
 | `filebrowser` | Free, used and total space | API token of [File Browser Quantum](https://github.com/gtsteffaniak/filebrowser). The original File Browser is not supported |
-| `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` to a Secret with the `username` and `password` of a server admin |
+| `grafana` | Dashboards, data sources, alert rules, firing alerts | `credentialsSecretRef` instead, to a Secret with the `username` and `password` of a server admin, or other keys that you name in `usernameKey` and `passwordKey` |
 | `unifi` | Uptime, internet connection, clients | API key of a UniFi OS console, and `insecureSkipVerify: true` if its certificate is self-signed |
 | `cloudflared` | Tunnel status and how long it has been connected | No `url`, but `accountId`, `tunnelId` and an API token with Cloudflare Tunnel Read |
 | `prometheus` | Scrape targets up, down and in total | Nothing |
@@ -63,8 +66,9 @@ Numbers refresh every 30 seconds, and only while someone has the page showing: a
 does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
 the numbers, or a short error.
 
-Anyone who may create a Tile in a namespace can have kubepage send a Secret of that namespace to an
-address they choose, so grant that as you would grant reading the Secrets. They can also have it send requests to
+Anyone who may create a Tile, in any namespace that kubepage reads them from, can have it send any Secret it
+may read to an address they choose. So list only Secrets made for kubepage, and grant creating Tiles as you would
+grant reading those. `TILE_NAMESPACES` limits where Tiles count. They can also have it send requests to
 any address it can reach, inside the cluster too, and learn whether something answers.
 
 ## Monitors
@@ -140,15 +144,15 @@ Widgets are tested against stand-ins, not against real apps, metrics-server, Lon
 
 ```sh
 helm install kubepage oci://ghcr.io/maverickd650-labs/charts/kubepage \
-  --namespace default --set 'secretNamespaces={default}'
+  --namespace default --set 'readableSecrets.default={kubepage}'
 ```
 
 kubepage has no login: whoever can reach it sees the page. Put it behind a gateway that asks for one if that
 matters.
 
 The page appears once there is a Dashboard named `home` in the same namespace. The chart gives kubepage the
-permissions listed [below](#permissions). List each namespace that has app widgets under `secretNamespaces`:
-kubepage may then read every Secret in it. The chart is built on the
+permissions listed [below](#permissions). List the Secrets with the keys of your apps
+under `readableSecrets`, by namespace. kubepage can't read any other. The chart is built on the
 [bjw-s common chart](https://github.com/bjw-s-labs/helm-charts), so all of its values work.
 [chart/values.yaml](chart/values.yaml) has the defaults.
 
@@ -185,7 +189,8 @@ spec:
   upgrade:
     crds: CreateReplace      # Helm itself never updates resource definitions
   values:
-    secretNamespaces: [default]
+    readableSecrets:
+      default: [kubepage]
     route:
       main:
         enabled: true
@@ -236,7 +241,8 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
 status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
-Dashboards in every namespace. Give the `secrets` permission with a Role in each namespace that has such a widget, not cluster-wide.
+Dashboards in every namespace. Give the `secrets` permission
+with a Role that names the Secrets under `resourceNames`, not cluster-wide.
 
 ## Icons
 

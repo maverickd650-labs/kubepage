@@ -73,9 +73,9 @@ export class SecretStore {
     } catch (error) {
       const code = (error as { code?: unknown } | undefined)?.code;
       if (code === 404) {
-        entry.secret = { problem: { reason: "SecretNotFound", message: `There is no Secret named ${name} in this namespace.` } };
+        entry.secret = { problem: { reason: "SecretNotFound", message: `There is no Secret named ${name} in namespace ${namespace}.` } };
       } else if (code === 403) {
-        entry.secret = { problem: { reason: "SecretForbidden", message: `kubepage is not allowed to get Secret ${name}.` } };
+        entry.secret = { problem: { reason: "SecretForbidden", message: `kubepage is not allowed to read Secret ${name} in namespace ${namespace}.` } };
       } else {
         // The API server is having trouble. What was read before still counts.
         log("warn", "Can't read a Secret, will keep trying", { secret: `${namespace}/${name}`, error: describeError(error) });

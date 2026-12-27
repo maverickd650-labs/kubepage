@@ -12,6 +12,7 @@ export interface ResolvedWidget extends Source<WidgetValue[]> {
 
 interface Ref {
   name: string;
+  namespace?: string;
   key: string;
 }
 
@@ -24,7 +25,7 @@ export function resolveWidget({ metadata, spec }: TileResource, readSecret: Secr
 
   const secrets: Secrets = { key: "", username: "", password: "" };
   for (const [field, ref] of Object.entries(refs(options))) {
-    const secret = readSecret(metadata?.namespace ?? "", ref.name);
+    const secret = readSecret(ref.namespace ?? metadata?.namespace ?? "", ref.name);
     if (!secret) return { labels, fingerprint: "" };
     if ("problem" in secret) return { labels, fingerprint: "", problem: secret.problem };
     // Files made with an editor or echo end in a newline, which is never part of the key.
@@ -46,12 +47,13 @@ export function resolveWidget({ metadata, spec }: TileResource, readSecret: Secr
 function refs(options: object): Partial<Record<keyof Secrets, Ref>> {
   if ("apiKeySecretRef" in options) return { key: options.apiKeySecretRef as Ref };
   if ("credentialsSecretRef" in options) {
-    const { name, usernameKey = "username", passwordKey = "password" } = options.credentialsSecretRef as {
+    const { name, namespace, usernameKey = "username", passwordKey = "password" } = options.credentialsSecretRef as {
       name: string;
+      namespace?: string;
       usernameKey?: string;
       passwordKey?: string;
     };
-    return { username: { name, key: usernameKey }, password: { name, key: passwordKey } };
+    return { username: { name, namespace, key: usernameKey }, password: { name, namespace, key: passwordKey } };
   }
   return {};
 }

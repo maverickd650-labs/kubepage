@@ -223,10 +223,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -239,10 +243,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -255,10 +263,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -271,10 +283,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -287,10 +303,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef?: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
       /**
@@ -320,10 +340,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
       /**
@@ -340,10 +364,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * A Secret in the Tile's namespace with the username and password of a Grafana server admin. Grafana gives these numbers to nobody else.
+       * The Secret that holds the username and password of a Grafana server admin. Grafana gives these numbers to nobody else. kubepage must be allowed to read it.
        */
       credentialsSecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         usernameKey?: string;
         passwordKey?: string;
       };
@@ -361,10 +389,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
       /**
@@ -383,10 +415,14 @@ export interface TileSpec {
       accountId: string;
       tunnelId: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -408,10 +444,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
     };
@@ -424,10 +464,14 @@ export interface TileSpec {
        */
       url: string;
       /**
-       * The API key, in a Secret in the Tile's namespace.
+       * The Secret that holds the API key. kubepage must be allowed to read it.
        */
       apiKeySecretRef: {
         name: string;
+        /**
+         * Where the Secret is. The Tile's own namespace when left out.
+         */
+        namespace?: string;
         key: string;
       };
       /**
