@@ -26,6 +26,7 @@ const permissions = [
       { apiGroups: ["kubepage.maverickd650.dev"], resources: ["dashboards/status", "tiles/status"], verbs: ["patch"] },
       { apiGroups: ["gateway.networking.k8s.io"], resources: ["httproutes"], verbs: ["list", "watch"] },
       { apiGroups: [""], resources: ["pods"], verbs: ["list", "watch"] },
+      { apiGroups: ["", "metrics.k8s.io", "longhorn.io"], resources: ["nodes"], verbs: ["list"] },
     ],
   },
   {
@@ -87,6 +88,8 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ["a key written in the Tile", tile("bad", { group: "A", widget: { mealie: { url: "http://a", apiKey: "x" } } }), "apiKey"],
       ["an unknown colour", dashboard({ color: "slat" }, "bad"), "spec.color"],
       ["two widgets in one entry", dashboard({ header: [{ search: {}, datetime: {} }] }, "bad"), "spec.header[0]"],
+      ["weather without a place", dashboard({ header: [{ weather: { latitude: 1 } }] }, "bad"), "longitude"],
+      ["a place that is not on Earth", dashboard({ header: [{ weather: { latitude: 91, longitude: 0 } }] }, "bad"), "latitude"],
       ["an unknown widget", dashboard({ header: [{ serch: {} }] }, "bad"), "serch"],
       ["custom search without an address", dashboard({ header: [{ search: { provider: "custom" } }] }, "bad"), "set url when provider is custom"],
       ["the same group twice", dashboard({ groups: [{ name: "A" }, { name: "A" }] }, "bad"), "duplicate"],
@@ -198,6 +201,42 @@ describe.skipIf(!binaries)("with a real API server", () => {
       mock.server.close();
     }
   }, 60_000);
+
+  it("shows the use of the cluster and of Longhorn", async () => {
+    const abort = new AbortController();
+    const header = [{ cluster: { nodes: true } }, { longhorn: {} }];
+    const node = { apiVersion: "v1", kind: "Node", metadata: { name: "node-1" } };
+    let received = "";
+    try {
+      const { body } = await fetch(`http://127.0.0.1:${server.port}/api/events`, { signal: abort.signal });
+      void body!.pipeThrough(new TextDecoderStream()).pipeTo(
+        new WritableStream({ write: (chunk) => void (received += chunk) }),
+      ).catch(() => {});
+
+      // Neither metrics-server nor Longhorn is there yet.
+      await api.apply(dashboard({ header }));
+      await retry(async () => expect(received).toContain('"0":{"error":"metrics-server is not installed"},"1":{"error":"Longhorn is not installed"}'));
+
+      await api.applyFile("test/fixtures/cluster-usage-crds.yaml");
+      await api.apply(node);
+      await api.applyStatus({ ...node, status: { capacity: { cpu: "8", memory: "32Gi" } } });
+      await api.apply({ apiVersion: "v1", kind: "Namespace", metadata: { name: "longhorn-system" } });
+      await retry(() => api.apply({
+        apiVersion: "metrics.k8s.io/v1beta1", kind: "NodeMetrics", metadata: { name: "node-1" }, usage: { cpu: "2", memory: "8Gi" },
+      }));
+      await retry(() => api.apply({
+        apiVersion: "longhorn.io/v1beta2", kind: "Node", metadata: { name: "node-1", namespace: "longhorn-system" },
+        status: { diskStatus: { disk: { storageAvailable: 600, storageMaximum: 1000 } } },
+      }));
+      const amounts = '"used":{"cpu":2,"memory":8589934592},"total":{"cpu":8,"memory":34359738368}';
+      await retry(async () => {
+        expect(received).toContain(`{"usage":[{"name":"cluster",${amounts}},{"name":"node-1",${amounts}}]}`);
+        expect(received).toContain('{"disks":[{"name":"longhorn","free":600,"total":1000}]}');
+      }, 45);
+    } finally {
+      abort.abort();
+    }
+  }, 90_000);
 
   it("stops writing once every status is right", async () => {
     const custom = api.kubeConfig.makeApiClient(CustomObjectsApi);

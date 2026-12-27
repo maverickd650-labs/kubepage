@@ -15,6 +15,17 @@ export function resolveIcon(icon: string): { url: string; tinted: boolean } {
   };
 }
 
+/** A Material Design icon in the colour of the text. */
+export function Glyph({ icon, size }: { icon: string; size: number }) {
+  return (
+    <span
+      aria-hidden
+      className="block shrink-0 bg-current"
+      style={{ width: size, height: size, mask: `url("${resolveIcon(icon).url}") center / contain no-repeat` }}
+    />
+  );
+}
+
 export function Icon({ icon, size }: { icon: string; size: number }) {
   const { url, tinted } = resolveIcon(icon);
   const [failed, setFailed] = useState<string>();

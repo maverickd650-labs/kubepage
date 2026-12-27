@@ -61,6 +61,41 @@ export interface DashboardSpec {
        */
       locale?: string;
     };
+    /**
+     * CPU and memory use. Needs metrics-server.
+     */
+    cluster?: {
+      label?: string;
+      /**
+       * Show each node as well as the whole cluster.
+       */
+      nodes?: boolean;
+    };
+    /**
+     * Free and total space on Longhorn's disks.
+     */
+    longhorn?: {
+      /**
+       * Where Longhorn is installed.
+       */
+      namespace?: string;
+      /**
+       * Show each node as well as the total.
+       */
+      nodes?: boolean;
+    };
+    /**
+     * The weather now, from open-meteo.com. The server sends it the coordinates.
+     */
+    weather?: {
+      latitude: number;
+      longitude: number;
+      /**
+       * Name of the place.
+       */
+      label?: string;
+      units?: "metric" | "imperial";
+    };
   }[];
   /**
    * Groups in the order they appear. A Tile whose group is not listed still shows, after these.

@@ -11,7 +11,12 @@ export interface Page {
   bookmarks: NonNullable<DashboardSpec["bookmarks"]>;
 }
 
-export type HeaderWidget = NonNullable<DashboardSpec["header"]>[number];
+type HeaderSpec = NonNullable<DashboardSpec["header"]>[number];
+
+/** As in the Dashboard, but without the coordinates: whoever opens the page need not know them. */
+export type HeaderWidget = Omit<HeaderSpec, "weather"> & {
+  weather?: Pick<NonNullable<HeaderSpec["weather"]>, "label" | "units">;
+};
 
 export interface Group {
   name: string;
@@ -37,10 +42,41 @@ export type PodStatus = "running" | "partial" | "down" | "not found";
 /** A null is something the app has no answer for. */
 export type WidgetValue = number | string | { bytes: number } | { seconds: number } | null;
 
-export type WidgetState = { values: WidgetValue[] } | { error: string };
+export type State<Values> = { values: Values } | { error: string };
+export type WidgetState = State<WidgetValue[]>;
+export type HeaderState = State<HeaderValues>;
 
-/** Sent to the browser. By the id of the tile, without those that have not been read yet. */
-export type WidgetsMessage = Record<string, WidgetState>;
+export type HeaderValues = { usage: Usage[] } | { disks: Disk[] } | { weather: Weather };
+
+/** The cluster or one node. CPU is in cores and memory in bytes. */
+export interface Usage {
+  name: string;
+  /** Null when metrics-server knows nothing about the node, for example because it is down. */
+  used: { cpu: number; memory: number } | null;
+  total: { cpu: number; memory: number };
+}
+
+/** All of Longhorn's disks or those of one node, in bytes. */
+export interface Disk {
+  name: string;
+  free: number;
+  total: number;
+}
+
+export interface Weather {
+  temperature: number;
+  /** WMO weather code. */
+  code: number;
+  day: boolean;
+}
+
+/** Sent to the browser. Widgets that have not been read yet are left out. */
+export interface WidgetsMessage {
+  /** By the id of the tile. */
+  tiles: Record<string, WidgetState>;
+  /** By place in the header. */
+  header: Record<string, HeaderState>;
+}
 
 /** Sent to the browser. page is null while the Dashboard does not exist. */
 export interface PageMessage {

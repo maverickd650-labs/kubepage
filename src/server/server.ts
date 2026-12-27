@@ -1,6 +1,7 @@
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import type { KubeConfig, KubernetesObject } from "@kubernetes/client-node";
+import type { HeaderValues, WidgetsMessage, WidgetValue } from "../shared/page";
 import { createApp } from "./app";
 import { belongsTo, buildPage, tileId } from "./build-page";
 import type { Config } from "./config";
@@ -10,7 +11,8 @@ import { resolveTile } from "./resolve-tile";
 import { type Kind, type Watched, watchResources } from "./resources";
 import { SecretStore } from "./secrets";
 import { StatusWriter } from "./status";
-import { WidgetPoller } from "./widgets/poller";
+import { headerReader } from "./widgets/header";
+import { Poller } from "./widgets/poller";
 import type { Request } from "./widgets/request";
 
 export interface RunningServer {
@@ -43,8 +45,11 @@ export async function startServer(
   const status = new StatusWriter(kubeConfig, changed);
 
   const secrets = new SecretStore(kubeConfig, changed);
-  const poller = new WidgetPoller(() => widgets.schedule(), request);
-  const widgets = new Feed(() => poller.states);
+  const tilePoller = new Poller<WidgetValue[]>(() => widgets.schedule(), request);
+  const headerPoller = new Poller<HeaderValues>(() => widgets.schedule(), request);
+  const pollers = [tilePoller, headerPoller];
+  const widgets = new Feed((): WidgetsMessage => ({ tiles: tilePoller.states, header: headerPoller.states }));
+  const readHeader = headerReader(kubeConfig);
 
   const page = new Feed(() => {
     // The page can do without routes and pods, but wait for a first answer so links don't flicker at startup.
@@ -53,7 +58,7 @@ export async function startServer(
 
     const dashboard = watched.dashboards.list().find(({ metadata }) => metadata?.name === config.dashboard.name);
     if (!dashboard) {
-      poller.update(new Map());
+      for (const poller of pollers) poller.update(new Map());
       return { dashboard: config.dashboard, page: null };
     }
     const cluster = {
@@ -66,13 +71,20 @@ export async function startServer(
       .filter((tile) => belongsTo(tile, dashboard))
       .map((tile) => resolveTile(tile, cluster));
     secrets.prune();
-    poller.update(new Map(own.flatMap(({ resource, widget }) => (widget ? [[tileId(resource), widget]] : []))));
+    tilePoller.update(new Map(own.flatMap(({ resource, widget }) => (widget ? [[tileId(resource), widget]] : []))));
+    headerPoller.update(readHeader(dashboard.spec.header));
     status.update(dashboard, own);
     return { dashboard: config.dashboard, page: buildPage(dashboard, own) };
   });
 
   const { fetch } = createApp(
-    { page, widgets, onWatched: (watched) => (watched ? poller.resume() : poller.pause()) },
+    {
+      page,
+      widgets,
+      onWatched: (watched) => {
+        for (const poller of pollers) watched ? poller.resume() : poller.pause();
+      },
+    },
     "dist/web",
   );
   const server = serve({ fetch, port: config.port });
@@ -87,7 +99,7 @@ export async function startServer(
       new Promise((resolve) => {
         status.stop();
         secrets.stop();
-        poller.pause();
+        for (const poller of pollers) poller.pause();
         for (const source of Object.values(watched)) source.stop();
         server.close(() => resolve());
         // Open browsers hold their event stream, so close those rather than wait for them.
