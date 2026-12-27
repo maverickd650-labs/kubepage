@@ -1,0 +1,29 @@
+# Just enough of the Gateway API for the tests. Not the real definition.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: httproutes.gateway.networking.k8s.io
+  annotations:
+    api-approved.kubernetes.io: unapproved, test fixture
+spec:
+  group: gateway.networking.k8s.io
+  scope: Namespaced
+  names:
+    kind: HTTPRoute
+    plural: httproutes
+    singular: httproute
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                hostnames:
+                  type: array
+                  items:
+                    type: string

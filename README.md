@@ -16,17 +16,25 @@ spec:
   name: Mealie
   description: Recipes
   icon: mdi-silverware-fork-knife
-  href: https://mealie.example.com
+  routeRef:                             # link to this HTTPRoute's hostname
+    name: mealie
+  podLabels:                            # show whether these pods are ready
+    app.kubernetes.io/name: mealie
 ```
+
+Use `href` in place of `routeRef` for anything without an HTTPRoute, such as a router.
 
 The API server rejects misspelled fields and invalid values, and `kubectl explain tile.spec` lists what
 is available. Open pages update by themselves when a resource changes. There is a full example in
 [config/examples](config/examples).
 
+Both resources have a `Ready` condition, so Flux can wait for them. It is `False` when something the Tile
+refers to is missing, and the reason says what. It does not turn `False` because an app is down.
+
 ## Status
 
-Early. The page, header search and clock, tabs, themes and bookmarks work. Links from HTTPRoutes, pod
-status, app widgets, `Ready` conditions, a container image and a Helm chart are still to come.
+Early. The page, header search and clock, tabs, themes, bookmarks, HTTPRoute links and pod
+status work. App widgets, a container image and a Helm chart are still to come.
 
 ## Run it locally
 
@@ -46,7 +54,16 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | `TILE_NAMESPACES` | all | Comma-separated namespaces to read Tiles from |
 | `PORT` | `3000` | |
 
-It needs `list` and `watch` on `dashboards` and `tiles` in `kubepage.maverickd650.dev`.
+It needs these permissions:
+
+| API group | Resources | Verbs |
+| --- | --- | --- |
+| `kubepage.maverickd650.dev` | `dashboards`, `tiles` | `list`, `watch` |
+| `kubepage.maverickd650.dev` | `dashboards/status`, `tiles/status` | `patch` |
+| `gateway.networking.k8s.io` | `httproutes` | `list`, `watch` |
+| core | `pods` | `list`, `watch` |
+
+Without the last two, the page still works but has no HTTPRoute links or pod status.
 
 Icons are loaded by the browser from the jsDelivr CDN, unless a full address is given.
 

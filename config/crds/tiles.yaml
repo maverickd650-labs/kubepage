@@ -13,13 +13,21 @@ spec:
     - name: v1alpha1
       served: true
       storage: true
+      subresources:
+        status: {}
       additionalPrinterColumns:
         - name: Group
           type: string
           jsonPath: .spec.group
         - name: Link
           type: string
-          jsonPath: .spec.href
+          jsonPath: .status.href
+        - name: Ready
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].status
+        - name: Reason
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].reason
         - name: Age
           type: date
           jsonPath: .metadata.creationTimestamp
@@ -38,6 +46,9 @@ spec:
             spec:
               type: object
               required: [group]
+              x-kubernetes-validations:
+                - rule: "!(has(self.href) && has(self.routeRef))"
+                  message: set href or routeRef, not both
               properties:
                 dashboard:
                   description: Name of the Dashboard to appear on.
@@ -64,6 +75,7 @@ spec:
                   type: string
                   maxLength: 2048
                 href:
+                  description: Address to open. Use routeRef instead for an app that has an HTTPRoute.
                   type: string
                   pattern: ^https?://
                   maxLength: 2048
@@ -72,3 +84,69 @@ spec:
                   type: integer
                   format: int32
                   default: 0
+                routeRef:
+                  description: Takes the link from the first hostname of an HTTPRoute in the Tile's namespace.
+                  type: object
+                  required: [name]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 253
+                    path:
+                      type: string
+                      pattern: ^/
+                      maxLength: 1024
+                      default: /
+                    scheme:
+                      type: string
+                      enum: [https, http]
+                      default: https
+                podLabels:
+                  description: >-
+                    Shows the status of the pods in the Tile's namespace that carry all of
+                    these labels.
+                  type: object
+                  minProperties: 1
+                  maxProperties: 16
+                  additionalProperties:
+                    type: string
+                    maxLength: 63
+            status:
+              type: object
+              properties:
+                href:
+                  description: The link shown on the page.
+                  type: string
+                conditions:
+                  type: array
+                  maxItems: 8
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [type]
+                  items:
+                    type: object
+                    required: [type, status, reason, message, lastTransitionTime]
+                    properties:
+                      type:
+                        type: string
+                        maxLength: 316
+                      status:
+                        type: string
+                        enum: ["True", "False", "Unknown"]
+                      reason:
+                        type: string
+                        maxLength: 1024
+                      message:
+                        type: string
+                        maxLength: 32768
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      observedGeneration:
+                        type: integer
+                        format: int64
+                        minimum: 0
+                observedGeneration:
+                  type: integer
+                  format: int64
+                  minimum: 0

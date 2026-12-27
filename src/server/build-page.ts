@@ -1,11 +1,13 @@
-import type { KubernetesObject } from "@kubernetes/client-node";
-import type { DashboardSpec, TileSpec } from "../shared/crds.gen";
 import type { Group, Page, Tile } from "../shared/page";
+import type { DashboardResource, TileResource } from "./kinds";
+import type { ResolvedTile } from "./resolve-tile";
 
-export type DashboardResource = KubernetesObject & { spec: DashboardSpec };
-export type TileResource = KubernetesObject & { spec: TileSpec };
+export function belongsTo(tile: TileResource, dashboard: DashboardResource): boolean {
+  return (tile.spec.dashboard ?? "home") === dashboard.metadata?.name;
+}
 
-export function buildPage(dashboard: DashboardResource, tiles: TileResource[]): Page {
+/** Puts the dashboard's own tiles into its groups. */
+export function buildPage(dashboard: DashboardResource, tiles: ResolvedTile[]): Page {
   const { spec } = dashboard;
   const groups = new Map<string, Group>(
     (spec.groups ?? []).map((group) => [
@@ -22,8 +24,7 @@ export function buildPage(dashboard: DashboardResource, tiles: TileResource[]): 
   );
 
   const own = tiles
-    .filter((tile) => (tile.spec.dashboard ?? "home") === dashboard.metadata?.name)
-    .map((tile) => ({ tile: toTile(tile), group: tile.spec.group, order: tile.spec.order ?? 0 }))
+    .map((tile) => ({ tile: toTile(tile), group: tile.resource.spec.group, order: tile.resource.spec.order ?? 0 }))
     .sort((a, b) => a.order - b.order || compare(a.tile.name, b.tile.name) || compare(a.tile.id, b.tile.id));
 
   const unlisted = [...new Set(own.map(({ group }) => group))].filter((name) => !groups.has(name));
@@ -43,14 +44,15 @@ export function buildPage(dashboard: DashboardResource, tiles: TileResource[]): 
   };
 }
 
-function toTile({ metadata, spec }: TileResource): Tile {
+function toTile({ resource: { metadata, spec }, href, pods }: ResolvedTile): Tile {
   const name = metadata?.name ?? "";
   return {
     id: `${metadata?.namespace}/${name}`,
     name: spec.name ?? name,
     description: spec.description,
     icon: spec.icon,
-    href: spec.href,
+    href,
+    pods,
   };
 }
 

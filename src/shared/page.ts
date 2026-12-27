@@ -26,7 +26,11 @@ export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
   /** namespace/name of the resource, unique across the page. */
   id: string;
   name: string;
+  /** Left out when the tile has no podLabels, or while pods can't be read. */
+  pods?: PodStatus;
 }
+
+export type PodStatus = "running" | "partial" | "down" | "not found";
 
 /** Sent to the browser. page is null while the Dashboard does not exist. */
 export interface PageMessage {

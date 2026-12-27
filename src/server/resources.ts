@@ -1,5 +1,4 @@
 import {
-  CustomObjectsApi,
   type KubeConfig,
   type KubernetesListObject,
   type KubernetesObject,
@@ -7,44 +6,53 @@ import {
 } from "@kubernetes/client-node";
 import { log } from "./log";
 
-const group = "kubepage.maverickd650.dev";
-const version = "v1alpha1";
-
 export interface Watched<T> {
   list(): T[];
-  /** True once the resources have been read for the first time. */
-  synced(): boolean;
+  /** True once the resources have been read. Stays true through a later outage, when list() is the last known state. */
+  read(): boolean;
+  /** True once reading them has been tried, whether or not that worked. */
+  tried(): boolean;
   stop(): void;
 }
+
+export interface Kind<T extends KubernetesObject> {
+  plural: string;
+  /** For example /api/v1 or /apis/apps/v1. */
+  apiPath: string;
+  list(namespace: string | undefined): Promise<KubernetesListObject<T>>;
+}
+
+const firstRetryDelay = 1_000;
+const maxRetryDelay = 30_000;
 
 /** Keeps an in-memory copy of one kind of resource, in one namespace or in all of them. */
 export function watchResources<T extends KubernetesObject>(
   kubeConfig: KubeConfig,
-  plural: string,
+  { plural, apiPath, list }: Kind<T>,
   namespace: string | undefined,
   onChange: () => void,
 ): Watched<T> {
-  const api = kubeConfig.makeApiClient(CustomObjectsApi);
   const path = namespace
-    ? `/apis/${group}/${version}/namespaces/${encodeURIComponent(namespace)}/${plural}`
-    : `/apis/${group}/${version}/${plural}`;
-  const maxRetryDelay = 30_000;
-  let retryDelay = 1_000;
-  let synced = false;
+    ? `${apiPath}/namespaces/${encodeURIComponent(namespace)}/${plural}`
+    : `${apiPath}/${plural}`;
+  let retryDelay = firstRetryDelay;
+  let read = false;
+  let tried = false;
   let stopped = false;
   let retry: NodeJS.Timeout | undefined;
+  let lastProblem: string | undefined;
 
   const informer = makeInformer<T>(kubeConfig, path, async () => {
-    const list = await (namespace
-      ? api.listNamespacedCustomObject({ group, version, namespace, plural })
-      : api.listClusterCustomObject({ group, version, plural }));
+    const result = await list(namespace);
     // The informer stores the list as soon as this returns, so wait for that first.
     setImmediate(() => {
-      synced = true;
-      retryDelay = 1_000;
+      if (lastProblem) log("info", `Watching ${plural} again`, { namespace });
+      read = tried = true;
+      retryDelay = firstRetryDelay;
+      lastProblem = undefined;
       onChange();
     });
-    return list as KubernetesListObject<T>;
+    return result;
   });
 
   const start = () => {
@@ -53,7 +61,14 @@ export function watchResources<T extends KubernetesObject>(
   // The informer reconnects by itself when a watch ends normally, but stops on an error.
   const restart = (error: unknown) => {
     if (stopped || retry) return;
-    log("warn", `Watching ${plural} failed, trying again in ${retryDelay / 1000}s`, { error: describe(error) });
+    const problem = describeError(error);
+    // Say it once, not on every retry: a cluster without the Gateway API fails here for good.
+    if (problem !== lastProblem) log("warn", `Can't watch ${plural}, will keep trying`, { namespace, error: problem });
+    lastProblem = problem;
+    if (!tried) {
+      tried = true;
+      onChange();
+    }
     retry = setTimeout(() => {
       retry = undefined;
       start();
@@ -67,7 +82,8 @@ export function watchResources<T extends KubernetesObject>(
 
   return {
     list: () => [...informer.list()],
-    synced: () => synced,
+    read: () => read,
+    tried: () => tried,
     stop: () => {
       stopped = true;
       clearTimeout(retry);
@@ -76,7 +92,7 @@ export function watchResources<T extends KubernetesObject>(
   };
 }
 
-function describe(error: unknown): string {
+export function describeError(error: unknown): string {
   if (error && typeof error === "object" && "code" in error && typeof error.code === "number") {
     return `HTTP ${error.code}`;
   }
