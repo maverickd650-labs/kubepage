@@ -86,7 +86,7 @@ add it to each project to count. An expired token has to be replaced: they last 
 instance allows longer. In each project, the identity has to be able to see all secrets, which takes one of these:
 
 - A custom project role with only Describe Secret on Secrets. It can't read values. Self-hosted Infisical needs
-  a paid license for custom roles.
+  a license for custom roles, and the free [Homelab license](https://infisical.com/homelab) includes them.
 - The project role No Access with an additional privilege for Describe Secret. It can't read values either, and
   needs no license, but Infisical only allows it in projects made before August 2026.
 - The project role Viewer, which always works but **can read the value of every secret in the project**. kubepage
