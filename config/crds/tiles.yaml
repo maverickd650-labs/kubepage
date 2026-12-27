@@ -314,6 +314,34 @@ spec:
                           type: string
                           minLength: 1
                           maxLength: 253
+                    pocketid:
+                      description: Users, groups, clients and sign-ins in the last 24 hours, from Pocket ID 3 or later.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
+                            key:
+                              type: string
+                              minLength: 1
+                              maxLength: 253
                     grafana:
                       description: Dashboards, data sources and alerts.
                       type: object

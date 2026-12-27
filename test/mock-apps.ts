@@ -77,6 +77,20 @@ export const mockApps: Record<string, MockApp> = {
       },
     },
   },
+  pocketid: {
+    auth: ["x-api-key", "pocketid-key"],
+    paths: {
+      "/api/admin/users": { data: [{}], pagination: { totalPages: 5, totalItems: 5, currentPage: 1, itemsPerPage: 1 } },
+      "/api/admin/user-groups": { data: [{}], pagination: { totalPages: 3, totalItems: 3, currentPage: 1, itemsPerPage: 1 } },
+      "/api/admin/clients": { data: [{}], pagination: { totalPages: 14, totalItems: 14, currentPage: 1, itemsPerPage: 1 } },
+      "/api/admin/audit-logs": ({ url }: { url: URL }) => {
+        const day = Date.now() - Date.parse(url.searchParams.get("from") ?? "");
+        const signIns = url.searchParams.getAll("filters[event]").join() === "SIGN_IN,TOKEN_SIGN_IN,REMOTE_SIGN_IN";
+        const totalItems = signIns && Math.abs(day - 86_400_000) < 60_000 ? 9 : 250;
+        return { data: [{}], pagination: { totalPages: totalItems, totalItems, currentPage: 1, itemsPerPage: 1 } };
+      },
+    },
+  },
   grafana: {
     auth: ["authorization", `Basic ${Buffer.from("admin:grafana-password").toString("base64")}`],
     paths: {
