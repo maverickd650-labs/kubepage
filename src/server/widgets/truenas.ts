@@ -6,7 +6,7 @@ const timeout = 10_000;
 interface Answer {
   id?: number;
   result?: unknown;
-  error?: { message?: string };
+  error?: { code?: unknown };
 }
 
 /** Signs in to TrueNAS and calls some of its methods. It has only a WebSocket API for this. */
@@ -22,6 +22,7 @@ export function callTrueNas(
       maxPayload: maxSize,
     });
     const results = new Map<number, unknown>();
+    let size = 0;
     const send = (id: number, method: string, params: unknown[] = []) =>
       socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
 
@@ -44,7 +45,13 @@ export function callTrueNas(
       finish(new WidgetError("The connection was closed")),
     );
     socket.on("open", () => send(0, "auth.login_with_api_key", [key]));
-    socket.on("message", (data) => {
+    socket.on("message", (data: Buffer) => {
+      // maxPayload only limits each message.
+      size += data.length;
+      if (size > maxSize) {
+        finish(new WidgetError("The answer is too large"));
+        return;
+      }
       let answer: Answer | null;
       try {
         answer = JSON.parse(String(data));
@@ -52,9 +59,10 @@ export function callTrueNas(
         finish(new Error("not JSON"));
         return;
       }
+      const id = answer?.id;
       // Events have no id.
-      if (answer?.id === undefined) return;
-      if (answer.id === 0) {
+      if (!answer || id === undefined || (id !== 0 && !methods[id - 1])) return;
+      if (id === 0) {
         if (answer.result !== true)
           finish(new WidgetError("The key or password was refused"));
         else
@@ -63,15 +71,15 @@ export function callTrueNas(
         return;
       }
       if (answer.error) {
-        // Usually a key whose user lacks the role.
+        // Usually a key whose user lacks the role. The message could quote the key, and errors are logged.
         finish(
           new WidgetError("The key may not read this", {
-            cause: new Error(answer.error.message),
+            cause: new Error(`error code ${Number(answer.error.code)}`),
           }),
         );
         return;
       }
-      results.set(answer.id, answer.result);
+      results.set(id, answer.result);
       if (results.size === methods.length) finish();
     });
   });

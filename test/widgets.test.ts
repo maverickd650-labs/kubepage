@@ -227,6 +227,26 @@ describe("each app", () => {
       };
       expect(await answer("plex", answers)).toEqual([0, 0, 0, 0]);
     });
+    it("Plex lists more libraries than kubepage should ask about", async () => {
+      const asked: string[] = [];
+      const libraries = Array(50_000).fill({ type: "movie", key: "1" });
+      const widget = resolve(
+        { plex: all("http://app").plex } as Widget,
+        secretFor("plex"),
+      );
+      await expect(
+        widget?.read?.(async (url) => {
+          asked.push(url);
+          return { MediaContainer: { size: 0, Directory: libraries } };
+        }),
+      ).rejects.toThrow("Too many libraries");
+      expect(asked).toHaveLength(2);
+    });
+    it("Home Assistant answers with more than was asked for", async () => {
+      await expect(
+        answer("homeassistant", { "/template": Array(4).fill([1, 2]) }),
+      ).rejects.toThrow("expected three counts");
+    });
     it("the tunnel never connected", async () => {
       const { tunnelId } = tunnel;
       expect(
@@ -236,7 +256,7 @@ describe("each app", () => {
       ).toEqual(["Inactive", null]);
       await expect(
         answer("cloudflared", { [tunnelId]: { result: { status: "new" } } }),
-      ).rejects.toThrow("unknown status");
+      ).rejects.toThrow(/^unknown status$/);
     });
     it("a Prometheus query divides by zero", async () => {
       const result = [{ metric: {}, value: [0, "NaN"] }];
@@ -419,6 +439,37 @@ describe("TrueNAS", () => {
       vi.useRealTimers();
     },
   );
+  it("quotes the key in an error, which must not reach the log", async () => {
+    using nas = await answering((id) =>
+      JSON.stringify({ id, error: { code: -32001, message: "bad key abc" } }),
+    );
+    const error = await callTrueNas(nas.url, "abc", ["system.info"]).catch(
+      (error) => error,
+    );
+    expect(error.message).toBe("The key may not read this");
+    expect(String(error.cause)).toBe("Error: error code -32001");
+  });
+  it("never stops sending events", async () => {
+    const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+    await new Promise((resolve) => server.once("listening", resolve));
+    const event = JSON.stringify({ fields: "x".repeat(400 * 1024) });
+    server.on("connection", (socket) => {
+      for (let sent = 0; sent < 3; sent++) socket.send(event);
+    });
+    const { port } = server.address() as AddressInfo;
+    await expect(
+      callTrueNas(`ws://127.0.0.1:${port}`, "key", ["system.info"]),
+    ).rejects.toThrow("The answer is too large");
+    server.close();
+  });
+  it("answers something that was not asked", async () => {
+    using nas = await answering((id) =>
+      id === 1 ? JSON.stringify({ id: 7, result: "other" }) : undefined,
+    );
+    await expect(
+      callTrueNas(nas.url, "key", ["system.info", "alert.list"]),
+    ).rejects.toThrow("The connection was closed");
+  });
   it("is not there", async () => {
     await expect(
       callTrueNas("ws://127.0.0.1:1", "key", ["system.info"]),

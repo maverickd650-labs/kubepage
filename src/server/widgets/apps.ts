@@ -20,6 +20,9 @@ export interface App<O> {
   read(options: O, secrets: Secrets, request: Request): Promise<WidgetValue[]>;
 }
 
+/** Each library takes a request of its own, so an answer that lists thousands could stop the server. */
+const maxLibraries = 100;
+
 /** How to read each app that a Tile's widget can name. */
 export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
   mealie: {
@@ -96,10 +99,13 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
         get("/status/sessions"),
         get("/library/sections"),
       ]);
+      const libraries = sections.Directory ?? [];
+      if (libraries.length > maxLibraries)
+        throw new WidgetError("Too many libraries");
       const count = async (type: string, query = "") =>
         sum(
           await Promise.all(
-            (sections.Directory ?? [])
+            libraries
               .filter((section: any) => section.type === type)
               .map(async (section: any) => {
                 // Asks for no items, only how many there are.
@@ -258,13 +264,9 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
         `https://api.cloudflare.com/client/v4/accounts/${accountId}/cfd_tunnel/${tunnelId}`,
         bearer(key),
       );
-      const status = {
-        healthy: "Healthy",
-        degraded: "Degraded",
-        down: "Down",
-        inactive: "Inactive",
-      }[result.status as string];
-      if (!status) throw new Error(`unknown status ${result.status}`);
+      const status = tunnelStatuses.get(result.status);
+      // Without the status itself, because errors are logged.
+      if (!status) throw new Error("unknown status");
       const connected = Date.parse(result.conns_active_at ?? "");
       return [
         status,
@@ -301,6 +303,8 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
         ...bearer(key),
         body: { template },
       });
+      // Everything returned here goes to every browser.
+      if (counts.length !== 3) throw new Error("expected three counts");
       return counts.map(
         ([some, all]: unknown[]) => `${number(some)} / ${number(all)}`,
       );
@@ -351,6 +355,13 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
     },
   },
 };
+
+const tunnelStatuses = new Map<unknown, string>([
+  ["healthy", "Healthy"],
+  ["degraded", "Degraded"],
+  ["down", "Down"],
+  ["inactive", "Inactive"],
+]);
 
 type StashStat = NonNullable<Options["stash"]["show"]>[number];
 
