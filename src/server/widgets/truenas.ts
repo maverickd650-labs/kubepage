@@ -45,7 +45,7 @@ export function callTrueNas(
       if (answer?.id === undefined) return;
       if (answer.id === 0) {
         if (answer.result !== true) finish(new WidgetError("The key or password was refused"));
-        else methods.forEach((method, index) => send(index + 1, method));
+        else for (const [index, method] of methods.entries()) send(index + 1, method);
         return;
       }
       if (answer.error) {
