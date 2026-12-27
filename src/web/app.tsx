@@ -19,7 +19,6 @@ export function App() {
 function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
   const tabs = [...new Set(page.groups.flatMap(({ tab }) => tab ?? []))];
   const [tab, setTab] = useTab(tabs);
-  const groups = page.groups.filter((group) => !group.tab || group.tab === tab);
 
   useEffect(() => {
     document.title = page.title;
@@ -31,7 +30,7 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
       <h1 className="sr-only">{page.title}</h1>
       {page.header.length > 0 && <Header widgets={page.header} states={widgets.header} style={page.headerStyle} />}
       {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
-      <Groups groups={groups} widgets={widgets} equalHeights={page.equalHeights} />
+      <Groups groups={page.groups} tab={tab} widgets={widgets} equalHeights={page.equalHeights} />
       {page.bookmarks.length > 0 && <Bookmarks groups={page.bookmarks} />}
     </main>
   );

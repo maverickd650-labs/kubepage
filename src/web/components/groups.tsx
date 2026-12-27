@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Activity, type CSSProperties, type ReactNode } from "react";
 import type { Group, Monitor, State, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
 import { Links } from "./bookmarks";
 import { Icon } from "./icon";
@@ -10,16 +10,24 @@ interface Context {
   equalHeights: boolean;
 }
 
-export function Groups({ groups, ...context }: { groups: Group[] } & Context) {
+interface GroupsProps extends Context {
+  groups: Group[];
+  /** The chosen tab. */
+  tab: string | undefined;
+}
+
+export function Groups({ groups, tab, ...context }: GroupsProps) {
   return (
     <div className="-mx-1 flex flex-wrap">
       {groups.map((group) => (
-        <div
-          key={group.name}
-          className={`w-full px-1 ${group.showName ? "pt-1" : ""} ${group.style === "row" ? "" : "grow md:w-1/2 lg:w-1/3 xl:w-1/4"}`}
-        >
-          <GroupSection group={group} level={2} {...context} />
-        </div>
+        // Hidden rather than left out, so that a folded group is still folded when its tab is chosen again.
+        <Activity key={group.name} mode={!group.tab || group.tab === tab ? "visible" : "hidden"}>
+          <div
+            className={`w-full px-1 ${group.showName ? "pt-1" : ""} ${group.style === "row" ? "" : "grow md:w-1/2 lg:w-1/3 xl:w-1/4"}`}
+          >
+            <GroupSection group={group} level={2} {...context} />
+          </div>
+        </Activity>
       ))}
     </div>
   );
