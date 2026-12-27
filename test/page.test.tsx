@@ -60,7 +60,7 @@ const show = (page: Partial<Page>) => {
 
 const tile = (name: string, options: Partial<Tile> = {}): Tile => ({ id: `default/${name}`, name, ...options });
 const group = (name: string, tiles: Tile[], options: Partial<Group> = {}): Group => ({
-  name, showName: true, style: "column", columns: 4, tiles, groups: [], ...options,
+  name, showName: true, style: "column", columns: 4, tiles, groups: [], links: [], ...options,
 });
 const card = (name: string) => within(screen.getByText(name).closest("li") as HTMLElement);
 
@@ -235,6 +235,11 @@ it("bookmarks show an abbreviation, an icon or the first two letters, and the ho
     "GIGitHubgithub.com", "K8Docsdocs.example.com", "Chatchat.example.com",
   ]);
   expect(document.querySelectorAll("img")).toHaveLength(1);
+});
+
+it("bookmarks in a group come after its tiles", () => {
+  show({ groups: [group("Dev", [tile("Gitea")], { links: [{ name: "Docs", href: "https://docs.example.com" }] })] });
+  expect(screen.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["Gitea", "DODocsdocs.example.com"]);
 });
 
 describe("the header", () => {

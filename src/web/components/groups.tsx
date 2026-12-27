@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Group, Monitor, State, Tile, WidgetState, WidgetsMessage } from "../../shared/page";
+import { Links } from "./bookmarks";
 import { Icon } from "./icon";
 import { Section } from "./section";
 import { Widget } from "./widget";
@@ -48,6 +49,7 @@ function GroupSection({ group, level, ...context }: { group: Group; level: 2 | 3
           ))}
         </ul>
       )}
+      {group.links.length > 0 && <Links links={group.links} {...layout} />}
     </>
   );
   if (!group.showName) return <section aria-label={group.name}>{content}</section>;
