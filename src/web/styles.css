@@ -1,0 +1,55 @@
+@import "tailwindcss" theme(static);
+@import "@fontsource-variable/manrope";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The page's palette. applyPalette() points these at the chosen Tailwind colour. */
+@theme inline {
+  --color-page-50: var(--page-50);
+  --color-page-100: var(--page-100);
+  --color-page-200: var(--page-200);
+  --color-page-300: var(--page-300);
+  --color-page-400: var(--page-400);
+  --color-page-500: var(--page-500);
+  --color-page-600: var(--page-600);
+  --color-page-700: var(--page-700);
+  --color-page-800: var(--page-800);
+  --color-page-900: var(--page-900);
+}
+
+@layer base {
+  html {
+    @apply bg-page-50 text-page-700 dark:bg-page-800 dark:text-page-200;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  :focus-visible {
+    outline: 2px solid var(--page-500);
+    outline-offset: 2px;
+  }
+}
+
+@utility card {
+  @apply rounded-md bg-page-100/20 shadow-md shadow-page-900/10 dark:bg-white/5 dark:shadow-page-900/20;
+}
+
+@utility card-link {
+  @apply card transition-colors hover:bg-page-300/20 dark:hover:bg-white/10;
+}
+
+/* Tiles of a full-width group: one column on phones, two on tablets, then the chosen number. */
+@utility tile-row {
+  display: grid;
+  column-gap: --spacing(2);
+  @variant sm {
+    grid-template-columns: repeat(min(2, var(--columns)), minmax(0, 1fr));
+  }
+  @variant lg {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  }
+}

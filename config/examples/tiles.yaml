@@ -1,0 +1,99 @@
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: plex
+  namespace: default
+spec:
+  group: Media
+  name: Plex
+  description: Films and TV
+  icon: mdi-plex
+  href: https://plex.example.com
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: stash
+  namespace: default
+spec:
+  group: Media
+  name: Stash
+  description: Library
+  icon: mdi-archive
+  href: https://stash.example.com
+  order: 1
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: paperless
+  namespace: default
+spec:
+  group: Media
+  name: Paperless
+  description: Documents
+  icon: mdi-file-document
+  href: https://paperless.example.com
+  order: 2
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: mealie
+  namespace: default
+spec:
+  group: Home
+  name: Mealie
+  description: Recipes
+  icon: mdi-silverware-fork-knife
+  href: https://mealie.example.com
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: linkwarden
+  namespace: default
+spec:
+  group: Home
+  name: Linkwarden
+  description: Bookmarks
+  icon: mdi-bookmark-multiple
+  href: https://links.example.com
+  order: 1
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: router
+  namespace: default
+spec:
+  group: Home
+  name: Router
+  icon: mdi-router-network
+  href: https://192.168.1.1
+  order: 2
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: grafana
+  namespace: default
+spec:
+  group: Observability
+  name: Grafana
+  description: Dashboards
+  icon: mdi-chart-line
+  href: https://grafana.example.com
+---
+apiVersion: kubepage.maverickd650.dev/v1alpha1
+kind: Tile
+metadata:
+  name: prometheus
+  namespace: default
+spec:
+  group: Observability
+  name: Prometheus
+  description: Metrics
+  icon: mdi-fire
+  href: https://prometheus.example.com
+  order: 1

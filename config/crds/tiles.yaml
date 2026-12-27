@@ -1,0 +1,74 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: tiles.kubepage.maverickd650.dev
+spec:
+  group: kubepage.maverickd650.dev
+  scope: Namespaced
+  names:
+    kind: Tile
+    plural: tiles
+    singular: tile
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Group
+          type: string
+          jsonPath: .spec.group
+        - name: Link
+          type: string
+          jsonPath: .spec.href
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          description: Tile is one item on a Dashboard. It can live in the namespace of the app it describes.
+          type: object
+          required: [spec]
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required: [group]
+              properties:
+                dashboard:
+                  description: Name of the Dashboard to appear on.
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                  default: home
+                group:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                name:
+                  description: Shown on the page. Defaults to the name of the resource.
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                icon:
+                  description: >-
+                    mdi-<name> for a Material Design icon, a file name such as plex.svg from
+                    the Dashboard Icons collection, or a full address.
+                  type: string
+                  maxLength: 2048
+                href:
+                  type: string
+                  pattern: ^https?://
+                  maxLength: 2048
+                order:
+                  description: Lower numbers come first. Tiles with the same order are sorted by name.
+                  type: integer
+                  format: int32
+                  default: 0

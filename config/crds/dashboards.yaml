@@ -1,0 +1,176 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: dashboards.kubepage.maverickd650.dev
+spec:
+  group: kubepage.maverickd650.dev
+  scope: Namespaced
+  names:
+    kind: Dashboard
+    plural: dashboards
+    singular: dashboard
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      additionalPrinterColumns:
+        - name: Title
+          type: string
+          jsonPath: .spec.title
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          description: Dashboard describes one page - its look, its groups, its header and its bookmarks.
+          type: object
+          required: [spec]
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              properties:
+                title:
+                  description: Shown in the browser tab.
+                  type: string
+                  maxLength: 100
+                  default: Home
+                theme:
+                  description: auto follows the browser's setting.
+                  type: string
+                  enum: [auto, dark, light]
+                  default: auto
+                color:
+                  description: Colour palette for the whole page.
+                  type: string
+                  enum: [slate, gray, zinc, neutral, stone, red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose]
+                  default: slate
+                headerStyle:
+                  type: string
+                  enum: [underlined, boxed, clean, boxedWidgets]
+                  default: underlined
+                header:
+                  description: Widgets along the top of the page, left to right.
+                  type: array
+                  maxItems: 16
+                  items:
+                    description: Set exactly one widget.
+                    type: object
+                    minProperties: 1
+                    maxProperties: 1
+                    properties:
+                      search:
+                        type: object
+                        x-kubernetes-validations:
+                          - rule: "(self.provider == 'custom') == has(self.url)"
+                            message: set url when provider is custom, and only then
+                        properties:
+                          provider:
+                            type: string
+                            enum: [duckduckgo, google, bing, brave, custom]
+                            default: duckduckgo
+                          url:
+                            description: Address the search words are added to, for example https://search.example.com/?q=
+                            type: string
+                            pattern: ^https?://
+                            maxLength: 2048
+                          newTab:
+                            description: Open results in a new tab.
+                            type: boolean
+                            default: false
+                      datetime:
+                        type: object
+                        properties:
+                          dateStyle:
+                            type: string
+                            enum: [none, short, medium, long, full]
+                            default: long
+                          timeStyle:
+                            type: string
+                            enum: [none, short, medium]
+                            default: short
+                          locale:
+                            description: Language tag such as en-GB. The browser's language is used if unset.
+                            type: string
+                            pattern: ^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$
+                            maxLength: 35
+                groups:
+                  description: >-
+                    Groups in the order they appear. A Tile whose group is not listed still
+                    shows, after these.
+                  type: array
+                  maxItems: 64
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [name]
+                  items:
+                    type: object
+                    required: [name]
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      icon:
+                        type: string
+                        maxLength: 2048
+                      tab:
+                        description: Tab the group appears under. Groups without a tab show on every tab.
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      style:
+                        description: >-
+                          column places the group beside others. row gives it the full width,
+                          with its tiles side by side.
+                        type: string
+                        enum: [column, row]
+                        default: column
+                      columns:
+                        description: Tiles per line when style is row.
+                        type: integer
+                        minimum: 1
+                        maximum: 8
+                        default: 4
+                bookmarks:
+                  type: array
+                  maxItems: 32
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [group]
+                  items:
+                    type: object
+                    required: [group, links]
+                    properties:
+                      group:
+                        type: string
+                        minLength: 1
+                        maxLength: 100
+                      links:
+                        type: array
+                        maxItems: 64
+                        x-kubernetes-list-type: map
+                        x-kubernetes-list-map-keys: [name]
+                        items:
+                          type: object
+                          required: [name, href]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 100
+                            href:
+                              type: string
+                              pattern: ^https?://
+                              maxLength: 2048
+                            icon:
+                              description: Without an icon, the first two letters of the name are shown.
+                              type: string
+                              maxLength: 2048
+                            abbreviation:
+                              description: Letters to show in place of an icon.
+                              type: string
+                              maxLength: 4
