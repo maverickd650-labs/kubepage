@@ -268,14 +268,18 @@ The browser loads them from the jsDelivr CDN, unless a full address is given.
 
 ## Develop
 
+[mise](https://mise.jdx.dev) installs the tools and runs the tasks, here and in CI:
+
 ```sh
+mise install
+mise run test               # downloads a Kubernetes API server for the tests the first time
+mise run lint-fix && mise run typecheck
 npm run dev:server          # and, in a second terminal:
 npm run dev:web
-scripts/get-envtest.sh      # once, downloads a Kubernetes API server for the tests
-npm run typecheck && npm test
 npm test -- --coverage      # also lists the lines that no test runs
 ```
 
 CI fails when a change brings coverage below the limits in [vitest.config.ts](vitest.config.ts).
 
-Fields are declared only in [config/crds](config/crds). Run `npm run generate` after changing them.
+Fields are declared only in [config/crds](config/crds). Run `mise run generate` after changing them.
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rest.

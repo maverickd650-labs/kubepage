@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.ts linguist-detectable
+*.tsx linguist-detectable
+*.css linguist-detectable
+*.json linguist-detectable linguist-language=JSON
+*.json5 linguist-detectable linguist-language=JSON5
+*.md linguist-detectable linguist-language=Markdown
+*.sh linguist-detectable linguist-language=Shell
+*.yml linguist-detectable linguist-language=YAML
+*.yaml linguist-detectable linguist-language=YAML
+
+# Generated, so collapsed in reviews and left out of the language statistics.
+src/shared/crds.gen.ts linguist-generated
+package-lock.json linguist-generated
+.mise/mise.lock linguist-generated

@@ -1,0 +1,46 @@
+name: Bug Report
+description: Something isn't working as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected instead. A screenshot helps if it is about the look.
+    validations:
+      required: true
+
+  - type: textarea
+    id: resources
+    attributes:
+      label: Dashboard and Tile
+      description: The relevant manifests. Redact private addresses.
+      render: yaml
+    validations:
+      required: false
+
+  - type: textarea
+    id: status
+    attributes:
+      label: Status / logs
+      description: |
+        The `status:` block of `kubectl get tile <name> -o yaml` and/or kubepage's logs. Redact any secrets.
+      render: text
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: kubepage version
+      description: Image tag or chart version.
+    validations:
+      required: true
+
+  - type: input
+    id: k8s-version
+    attributes:
+      label: Kubernetes version
+      description: Output of `kubectl version`.
+    validations:
+      required: true

@@ -4,3 +4,10 @@ dist/
 # Made by scripts/prepare-chart.sh
 chart/charts/
 chart/values.schema.json
+
+.env
+
+# Editor/IDE
+.idea/
+.vscode/
+.DS_Store
