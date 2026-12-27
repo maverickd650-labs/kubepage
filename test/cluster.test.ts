@@ -323,6 +323,19 @@ describe.skipIf(!binaries)("with a real API server", () => {
         "show",
       ],
       [
+        "a Secret name that is a path",
+        tile("bad", {
+          group: "A",
+          widget: {
+            mealie: {
+              url: "http://a",
+              apiKeySecretRef: { name: "..", key: "key" },
+            },
+          },
+        }),
+        "apiKeySecretRef.name",
+      ],
+      [
         "the same group twice",
         dashboard({ groups: [{ name: "A" }, { name: "A" }] }, "bad"),
         "duplicate",
