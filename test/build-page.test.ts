@@ -54,6 +54,11 @@ describe("buildPage", () => {
     expect(page.bookmarks).toEqual([{ group: "Other", links }]);
   });
 
+  it("has quick launch unless the Dashboard turns it off", () => {
+    expect(buildPage(dashboard(), []).quickLaunch).toBe(true);
+    expect(buildPage(dashboard({ quickLaunch: false }), []).quickLaunch).toBe(false);
+  });
+
   it("keeps tiles with the same name in different namespaces apart", () => {
     const page = buildPage(dashboard(), [tile("web", {}, "b"), tile("web", {}, "a")]);
     expect(page.groups[0]?.tiles.map(({ id }) => id)).toEqual(["a/web", "b/web"]);

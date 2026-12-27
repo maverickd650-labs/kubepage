@@ -1,7 +1,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from "react";
 import type { HeaderWidget } from "../../shared/page";
 
-type Options = NonNullable<HeaderWidget["search"]>;
+export type Options = NonNullable<HeaderWidget["search"]>;
 
 const providers = {
   duckduckgo: "https://duckduckgo.com/?q=",
@@ -15,6 +15,12 @@ export function searchAddress(words: string, { provider = "duckduckgo", url }: P
   return prefix + encodeURIComponent(words);
 }
 
+export function searchWeb(words: string, options: Options): void {
+  const address = searchAddress(words, options);
+  if (options.newTab) window.open(address, "_blank", "noopener");
+  else window.location.assign(address);
+}
+
 export function Search(options: Options) {
   const [words, setWords] = useState("");
   const [chosen, setChosen] = useState(-1);
@@ -26,9 +32,7 @@ export function Search(options: Options) {
   const search = (text: string) => {
     if (!text.trim()) return;
     setOpen(false);
-    const address = searchAddress(text.trim(), options);
-    if (options.newTab) window.open(address, "_blank", "noopener");
-    else window.location.assign(address);
+    searchWeb(text.trim(), options);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();

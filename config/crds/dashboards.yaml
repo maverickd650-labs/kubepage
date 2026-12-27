@@ -82,6 +82,12 @@ spec:
                   description: Make tiles that are side by side equally high.
                   type: boolean
                   default: false
+                quickLaunch:
+                  description: >-
+                    Typing anywhere on the page, or Ctrl+K, finds a tile or bookmark to open. It can also
+                    search the web, if the header has a search box.
+                  type: boolean
+                  default: true
                 header:
                   description: Widgets along the top of the page, left to right.
                   type: array

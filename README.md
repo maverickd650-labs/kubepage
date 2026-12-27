@@ -106,6 +106,12 @@ spec:
 
 Groups go one level deep. Bookmarks with the name of one of these groups show in it; the others go below.
 
+## Quick launch
+
+Start typing anywhere on the page, or press Ctrl+K (⌘K on a Mac), to find a tile or bookmark on any tab. Enter opens
+the first one, and the arrow keys choose another. If the header has a search box, the last choice searches the web
+with it. Set `quickLaunch: false` in the Dashboard to turn it off.
+
 ## Header widgets
 
 List them under `header` in the Dashboard, in the order to show them:
@@ -137,7 +143,7 @@ refers to is missing, such as its Dashboard, and the reason says what. It does n
 
 ## Status
 
-Early. The page, header, tabs, themes, bookmarks, HTTPRoute links, pod status and monitors work.
+Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
 Widgets are tested against stand-ins, not against real apps, metrics-server, Longhorn or Open-Meteo.
 
 ## Install

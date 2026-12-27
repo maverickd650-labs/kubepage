@@ -17,6 +17,11 @@ export function Bookmarks({ groups }: { groups: Page["bookmarks"] }) {
   );
 }
 
+export function LinkIcon({ link }: { link: Link }) {
+  if (link.icon && !link.abbreviation) return <Icon icon={link.icon} size={20} />;
+  return link.abbreviation ?? [...link.name].slice(0, 2).join("").toUpperCase();
+}
+
 interface LinksProps {
   links: Link[];
   className?: string;
@@ -30,11 +35,7 @@ export function Links({ links, className = "", style }: LinksProps) {
         <li key={link.name} className="mb-3">
           <a href={link.href} className="card-link flex h-8 text-xs font-medium">
             <span className="flex w-11 shrink-0 items-center justify-center rounded-l-md bg-page-500/10 text-sm dark:bg-page-900/50">
-              {link.icon && !link.abbreviation ? (
-                <Icon icon={link.icon} size={20} />
-              ) : (
-                (link.abbreviation ?? [...link.name].slice(0, 2).join("").toUpperCase())
-              )}
+              <LinkIcon link={link} />
             </span>
             <span className="truncate py-2 pl-3">{link.name}</span>
             <span className="ml-auto truncate p-2 text-page-500 dark:text-page-300">

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { type ComponentType, lazy, Suspense, useEffect } from "react";
 import type { Page, WidgetsMessage } from "../shared/page";
 import { useAppearance } from "./appearance";
 import { Bookmarks } from "./components/bookmarks";
@@ -6,6 +6,11 @@ import { Groups } from "./components/groups";
 import { Header } from "./components/header";
 import { Tabs, useTab } from "./components/tabs";
 import { usePage } from "./use-page";
+
+// Apart from the rest, so that the page does not wait for it. Without it the page still works.
+const QuickLaunch = lazy<ComponentType<{ page: Page }>>(() =>
+  import("./components/quick-launch").catch(() => ({ default: () => null })),
+);
 
 export function App() {
   const { message, widgets } = usePage();
@@ -32,6 +37,11 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
       {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
       <Groups groups={page.groups} tab={tab} widgets={widgets} equalHeights={page.equalHeights} />
       {page.bookmarks.length > 0 && <Bookmarks groups={page.bookmarks} />}
+      {page.quickLaunch && (
+        <Suspense>
+          <QuickLaunch page={page} />
+        </Suspense>
+      )}
     </main>
   );
 }
