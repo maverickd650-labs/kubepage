@@ -363,8 +363,11 @@ describe("an app with its own certificate", () => {
       await requestWithin(2_000)(url, { insecureSkipVerify: true }),
     ).toEqual([1]);
   });
-  it("counts as up for a monitor, which sends nothing secret", async () => {
-    expect(await checkAddress({ url })).toMatchObject({ up: true });
+  it("is down for a monitor, which says why, unless the Tile allows it", async () => {
+    expect(await checkAddress({ url })).toEqual({ up: false, untrusted: true });
+    expect(await checkAddress({ url, insecureSkipVerify: true })).toMatchObject(
+      { up: true },
+    );
   });
 });
 

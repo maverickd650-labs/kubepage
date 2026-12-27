@@ -60,6 +60,8 @@ export interface Tile extends Pick<TileSpec, "description" | "icon" | "href"> {
 export interface Monitor {
   up: boolean;
   milliseconds?: number;
+  /** True when it is down because its TLS certificate is not trusted. */
+  untrusted?: true;
 }
 
 export type PodStatus = "running" | "partial" | "down" | "not found";

@@ -112,11 +112,12 @@ function statusProblem(status: number): string | undefined {
   return `HTTP ${status}`;
 }
 
-/** Asks for an address without reading the answer, and accepts any certificate because nothing secret is sent. */
+/** Asks for an address without reading the answer. */
 export function statusOf(
   url: string,
   method: "HEAD" | "GET",
   timeout: number,
+  insecureSkipVerify = false,
 ): Promise<number> {
   return new Promise((resolve, reject) => {
     const secure = url.startsWith("https:");
@@ -125,7 +126,7 @@ export function statusOf(
       {
         method,
         signal: AbortSignal.timeout(timeout),
-        ...(secure && { rejectUnauthorized: false }),
+        ...(secure && { rejectUnauthorized: !insecureSkipVerify }),
       },
       (response) => {
         resolve(response.statusCode ?? 0);
@@ -138,8 +139,12 @@ export function statusOf(
   });
 }
 
-export function connectionProblem(error: Error & { code?: string }): string {
-  if (/CERT|SELF_SIGNED|UNABLE_TO|ERR_TLS/.test(error.code ?? ""))
-    return "The TLS certificate is not trusted";
+/** Whether a connection failed because of the TLS certificate, such as one that is self-signed or has expired. */
+export function isUntrusted(error: Error & { code?: string }): boolean {
+  return /CERT|SELF_SIGNED|UNABLE_TO|ERR_TLS/.test(error.code ?? "");
+}
+
+export function connectionProblem(error: Error): string {
+  if (isUntrusted(error)) return "The TLS certificate is not trusted";
   return "Can't connect";
 }

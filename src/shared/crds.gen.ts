@@ -529,12 +529,16 @@ export interface TileSpec {
    */
   monitor?: {
     /**
-     * The address to ask. TLS certificates are not checked.
+     * The address to ask.
      */
     url: string;
     /**
      * The HTTP status codes that count as up, such as 404 or 200-299. The default includes asking to sign in (401, 403) and turning the check away (400, 429).
      */
     upCodes?: (number | string)[];
+    /**
+     * Accept any TLS certificate, such as a self-signed one.
+     */
+    insecureSkipVerify?: boolean;
   };
 }

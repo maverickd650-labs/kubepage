@@ -292,6 +292,10 @@ describe("tiles", () => {
       "Site: Down",
       "Pods: partial",
     ]);
+    sendWidgets({
+      monitors: { "default/B": { values: { up: false, untrusted: true } } },
+    });
+    expect(badges("B")[0]?.textContent).toBe("Site: Bad certificate");
   });
 
   it("leave a gap for an icon that does not load, until the icon changes", () => {

@@ -143,7 +143,18 @@ function TileCard({ tile, state, monitor }: TileProps) {
 function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
   // Nothing to say until the first answer.
   if (!state || "error" in state) return null;
-  const { up, milliseconds } = state.values;
+  const { up, milliseconds, untrusted } = state.values;
+  if (untrusted) {
+    return (
+      <Badge
+        label="Site"
+        color="red"
+        title="The TLS certificate is not trusted"
+      >
+        Bad certificate
+      </Badge>
+    );
+  }
   return (
     <Badge
       label="Site"

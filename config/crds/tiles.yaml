@@ -560,7 +560,7 @@ spec:
                   required: [url]
                   properties:
                     url:
-                      description: The address to ask. TLS certificates are not checked.
+                      description: The address to ask.
                       type: string
                       pattern: ^https?://
                       maxLength: 2048
@@ -582,6 +582,10 @@ spec:
                       x-kubernetes-validations:
                         - rule: "self.all(code, type(code) == int || int(code.substring(0, 3)) <= int(code.substring(4)))"
                           message: a range starts with its lowest code
+                    insecureSkipVerify:
+                      description: Accept any TLS certificate, such as a self-signed one.
+                      type: boolean
+                      default: false
             status:
               type: object
               properties:

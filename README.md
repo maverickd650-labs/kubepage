@@ -91,7 +91,10 @@ spec:
 
 It is asked every 30 seconds while a page is open. `upCodes` are the HTTP status codes that count as
 up. The default is `[200-403, 429]`, so an app that asks to sign in or turns the check away is up, and
-one that answers 404 or a server error is down. Certificates are not checked, and nothing secret is sent.
+one that answers 404 or a server error is down.
+
+If the certificate of an `https` address is not trusted, the page says so in place of up or down. For a
+self-signed one, set `insecureSkipVerify: true` beside `url`, or use an `http` address inside the cluster.
 
 ## Layout
 

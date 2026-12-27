@@ -13,7 +13,7 @@ Tiles choose the addresses it asks and the Secrets it sends, and every visitor c
 
 - Widgets send requests only with the `Request` they are given, never with `fetch()`, which follows redirects with
   the key attached. The WebSocket in `truenas.ts` is the one exception
-- Certificates are checked unless the Tile sets `insecureSkipVerify`. Only `statusOf` skips that, and it sends nothing secret
+- Certificates are checked unless the Tile sets `insecureSkipVerify`.
 - Every request has a deadline, and an answer is limited to `maxSize`
 
 **Keys:**
