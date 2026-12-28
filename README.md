@@ -67,7 +67,7 @@ that you [list when you install it](#install).
 | `prometheus`      | Scrape targets up, down and in total                                     | Nothing                                                                                                                                                                                                                                         |
 | `prometheusQuery` | The answers to up to four queries of your own                            | `queries`, each with a `label`, a `query` that gives one number, and a `format`                                                                                                                                                                 |
 | `homeassistant`   | People at home, lights and switches that are on                          | Long-lived access token of an administrator, which Home Assistant asks for to count these                                                                                                                                                       |
-| `truenas`         | CPU load, uptime, alerts                                                 | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                           |
+| `truenas`         | CPU load, uptime, alerts                                                 | API key, TrueNAS 25.04 or later, and an `https` address. From TrueNAS 28 also the `username` that the key belongs to. `insecureSkipVerify: true` if its certificate is self-signed                                                              |
 | `externalSecrets` | ExternalSecrets in total, synced and failing, time since the last sync   | No `url`, but a `clusterSecretStore` and [a permission](#external-secrets)                                                                                                                                                                      |
 
 Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
@@ -311,7 +311,8 @@ npm test -- --coverage      # also lists the lines that no test runs
 
 CI fails when a change brings coverage below the limits in [vitest.config.ts](vitest.config.ts).
 
-Fields are declared only in [config/crds](config/crds). Run `mise run generate` after changing them.
+Fields are declared in [src/crds](src/crds), and those of each app widget beside its code in
+[src/server/widgets/apps](src/server/widgets/apps). Run `mise run generate` after changing them.
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rest.
 
 ## License

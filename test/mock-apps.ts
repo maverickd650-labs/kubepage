@@ -298,10 +298,23 @@ const trueNasAnswers: Record<string, unknown> = {
   ],
 };
 
+const signedIn = (result: unknown) =>
+  result === true ||
+  (result as { response_type?: string })?.response_type === "SUCCESS";
+
 function answerTrueNas(message: string, allowed: boolean) {
   const { id, method, params } = JSON.parse(message);
   if (method === "auth.login_with_api_key")
     return { jsonrpc: "2.0", id, result: params[0] === "truenas-key" };
+  if (method === "auth.login_ex") {
+    const [{ mechanism, username, api_key }] = params;
+    const right =
+      mechanism === "API_KEY_PLAIN" &&
+      username === "kubepage" &&
+      api_key === "truenas-key";
+    const result = { response_type: right ? "SUCCESS" : "AUTH_ERR" };
+    return { jsonrpc: "2.0", id, result };
+  }
   if (allowed && method in trueNasAnswers)
     return { jsonrpc: "2.0", id, result: trueNasAnswers[method] };
   return {
@@ -340,7 +353,7 @@ export async function startMockApps(
       let allowed = false;
       socket.on("message", (data) => {
         const answer = answerTrueNas(String(data), allowed);
-        allowed ||= answer.result === true;
+        allowed ||= signedIn(answer.result);
         socket.send(JSON.stringify(answer));
       });
     },

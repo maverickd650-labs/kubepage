@@ -1,4 +1,4 @@
-import type { DashboardSpec } from "../shared/crds.gen";
+import type { DashboardSpec } from "../crds/dashboard";
 import type { Group, Page, Tile } from "../shared/page";
 import type { DashboardResource, TileResource } from "./kinds";
 import type { ResolvedTile } from "./resolve-tile";

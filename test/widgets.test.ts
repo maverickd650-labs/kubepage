@@ -15,15 +15,15 @@ import {
   vi,
 } from "vitest";
 import { WebSocketServer } from "ws";
+import type { TileSpec } from "../src/crds/tile";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
 import type { ExternalSecret } from "../src/server/widgets/api-server";
+import { callTrueNas } from "../src/server/widgets/apps/truenas";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
-import { callTrueNas } from "../src/server/widgets/truenas";
-import type { TileSpec } from "../src/shared/crds.gen";
 import { mockApps, startMockApps } from "./mock-apps";
 
 let mock: Awaited<ReturnType<typeof startMockApps>>;
@@ -166,6 +166,27 @@ describe("each app", () => {
     ).toEqual(["Scenes duration", "Scenes", "Scenes size"]);
     await expect(read("filebrowser", { source: "other" })).rejects.toThrow(
       "The key can't see that source",
+    );
+  });
+
+  it("shows the answer to a Prometheus query as a duration", async () => {
+    const queries = [
+      { label: "Age", query: "count(up)", format: "duration" as const },
+    ];
+    expect(await read("prometheusQuery", { queries })).toEqual([
+      { seconds: 148 },
+    ]);
+  });
+
+  it("asks a Stash that has no sign-in without a key", async () => {
+    const ask = vi.fn<Request>(async () => ({
+      data: { stats: { scene_count: 7 } },
+    }));
+    const widget: Widget = { stash: { url: "http://stash", show: ["scenes"] } };
+    expect(await resolve(widget, undefined)?.read?.(ask)).toEqual([7]);
+    expect(ask).toHaveBeenCalledExactlyOnceWith(
+      "http://stash/graphql",
+      expect.objectContaining({ headers: {} }),
     );
   });
 
@@ -414,15 +435,37 @@ describe("an app with its own certificate", () => {
 });
 
 describe("TrueNAS", () => {
+  describe("with a username", () => {
+    const read = (username: string) =>
+      resolve(
+        { truenas: { ...all(mock.url).truenas, username } },
+        secretFor("truenas"),
+      )?.read?.(request);
+    it("signs in as that user", async () => {
+      expect(await read("kubepage")).toEqual([
+        { percent: 7.5 },
+        { seconds: 777_600 },
+        1,
+      ]);
+    });
+    it("shows that the key is not that user's", async () => {
+      await expect(read("root")).rejects.toThrow(
+        "The key or password was refused",
+      );
+    });
+  });
+
   /** Lets the key in and answers any other method with what `reply` gives. */
-  const answering = async (reply: (id: number) => string | undefined) => {
+  const answering = async (
+    reply: (id: number) => string | undefined,
+    login: object = { result: true },
+  ) => {
     const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
     await new Promise((resolve) => server.once("listening", resolve));
     server.on("connection", (socket) =>
       socket.on("message", (data) => {
         const { id } = JSON.parse(String(data));
-        const answer =
-          id === 0 ? JSON.stringify({ id, result: true }) : reply(id);
+        const answer = id === 0 ? JSON.stringify({ id, ...login }) : reply(id);
         if (answer === undefined) socket.close();
         else socket.send(answer);
       }),
@@ -444,6 +487,33 @@ describe("TrueNAS", () => {
     ["answers with something else", () => "<html>", "not JSON"],
   ])("%s", async (_, reply, message) => {
     using nas = await answering(reply);
+    await expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow(
+      message,
+    );
+  });
+  it.each([
+    [
+      "no longer knows the sign-in without a username",
+      { error: { code: -32601, message: "Method does not exist" } },
+      "This TrueNAS version needs the username too",
+    ],
+    [
+      "says that the key has expired",
+      { result: { response_type: "EXPIRED" } },
+      "The key has expired",
+    ],
+    [
+      "is the standby half of a pair",
+      { result: { response_type: "REDIRECT", urls: ["https://other"] } },
+      "Redirected elsewhere, check the url",
+    ],
+    [
+      "gives no answer to the sign-in",
+      { result: null },
+      "The key or password was refused",
+    ],
+  ])("%s", async (_, login, message) => {
+    using nas = await answering(() => undefined, login);
     await expect(callTrueNas(nas.url, "key", ["system.info"])).rejects.toThrow(
       message,
     );

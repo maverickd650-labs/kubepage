@@ -5,7 +5,7 @@ import {
   type KubernetesListObject,
   type KubernetesObject,
 } from "@kubernetes/client-node";
-import type { DashboardSpec } from "../../shared/crds.gen";
+import type { DashboardSpec } from "../../crds/dashboard";
 import type { Disk, HeaderValues, Usage } from "../../shared/page";
 import { ask } from "./api-server";
 import type { Source } from "./poller";

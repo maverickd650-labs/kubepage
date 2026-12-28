@@ -19,6 +19,7 @@ import type {
   WidgetsMessage,
 } from "../src/shared/page";
 import { App } from "../src/web/app";
+import { Failure } from "../src/web/components/failure";
 
 /** Stands in for the server's event stream, which jsdom has no client for. */
 class Events extends EventTarget {
@@ -776,5 +777,33 @@ describe("quick launch", () => {
     await start({ quickLaunch: false });
     await userEvent.keyboard("ple{Control>}k{/Control}");
     expect(input()).toBeNull();
+  });
+});
+
+const Broken = () => {
+  throw undefined;
+};
+
+describe("a page that can't be drawn", () => {
+  it("says so, and is tried again when it changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Stands in for a fault in kubepage.
+    show({ groups: [null as unknown as Group] });
+    screen.getByRole("heading", { name: "Can't show this page" });
+    screen.getByText(/^TypeError: /);
+
+    sendPage({ groups: [group("Media", [tile("Plex")])] });
+    screen.getByText("Plex");
+    expect(screen.queryByText("Can't show this page")).toBeNull();
+  });
+
+  it("says so even when what was thrown is not an error", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Failure data={1}>
+        <Broken />
+      </Failure>,
+    );
+    screen.getByText("Unknown error");
   });
 });

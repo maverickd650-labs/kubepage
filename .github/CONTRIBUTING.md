@@ -17,7 +17,8 @@ mise run test
 
 ## Making a change
 
-1. After editing `config/crds`: `mise run generate`, and commit the result.
+1. After changing a field in `src/crds` or a widget's `options`: `mise run generate`, and commit the result in
+   `config/crds`. A new app widget is one file in `src/server/widgets/apps`, and a line in `index.ts` there.
 2. After editing any code: `mise run lint-fix`, `mise run typecheck` and `mise run test`.
 3. After editing `chart/`: `mise run helm-lint`.
 4. `mise run test-e2e` installs the image and chart in a Kind cluster that it creates and deletes. It needs Docker.

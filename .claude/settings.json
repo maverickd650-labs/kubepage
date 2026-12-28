@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"\nimport sys, json\npath = json.load(sys.stdin).get('tool_input', {}).get('file_path', '')\nif path.endswith('src/shared/crds.gen.ts'):\n    print(f'BLOCKED: {path} is generated. Edit config/crds and run: mise run generate', file=sys.stderr)\n    sys.exit(2)\n\""
+            "command": "python3 -c \"\nimport sys, json\npath = json.load(sys.stdin).get('tool_input', {}).get('file_path', '')\nif '/config/crds/' in path:\n    print(f'BLOCKED: {path} is generated. Edit src/crds or the widget and run: mise run generate', file=sys.stderr)\n    sys.exit(2)\n\""
           }
         ]
       }

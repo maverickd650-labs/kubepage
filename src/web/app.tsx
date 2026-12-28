@@ -2,6 +2,7 @@ import { type ComponentType, lazy, Suspense, useEffect } from "react";
 import type { Page, WidgetsMessage } from "../shared/page";
 import { useAppearance } from "./appearance";
 import { Bookmarks } from "./components/bookmarks";
+import { Failure } from "./components/failure";
 import { Groups } from "./components/groups";
 import { Header } from "./components/header";
 import { Tabs, useTab } from "./components/tabs";
@@ -21,7 +22,11 @@ export function App() {
 
   if (!message) return null;
   if (!message.page) return <NoDashboard {...message.dashboard} />;
-  return <PageView page={message.page} widgets={widgets} />;
+  return (
+    <Failure data={message}>
+      <PageView page={message.page} widgets={widgets} />
+    </Failure>
+  );
 }
 
 function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
