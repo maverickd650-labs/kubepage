@@ -7,6 +7,7 @@ import {
   type KubernetesListObject,
 } from "@kubernetes/client-node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Delays, usualDelays } from "../src/server/delays";
 import type { TileResource } from "../src/server/kinds";
 import { type RunningServer, startServer } from "../src/server/server";
 import type { PageMessage } from "../src/shared/page";
@@ -101,6 +102,13 @@ const permissions = [
   },
 ];
 
+// The same waits in the same proportions, only shorter. The unit tests run with the usual ones.
+const delays = Object.fromEntries(
+  Object.entries(usualDelays).map(([name, delay]) => [name, delay / 20]),
+) as unknown as Delays;
+/** Long enough for a status that is wrong to be written again, several times over. */
+const statusesSettle = () => sleep(delays.statusWrite * 5);
+
 if (!binaries && process.env.CI)
   throw new Error("The cluster tests must not be skipped in CI");
 
@@ -111,11 +119,15 @@ describe.skipIf(!binaries)("with a real API server", () => {
   beforeAll(async () => {
     api = await ApiServer.start();
     await api.apply({ apiVersion: "v1", kind: "List", items: permissions });
-    server = await startServer(api.limitedKubeConfig, {
-      port: 0,
-      dashboard: { namespace: "default", name: "home" },
-      tileNamespaces: [],
-    });
+    server = await startServer(
+      api.limitedKubeConfig,
+      {
+        port: 0,
+        dashboard: { namespace: "default", name: "home" },
+        tileNamespaces: [],
+      },
+      { delays },
+    );
   }, 60_000);
   afterAll(async () => {
     await server?.stop();
@@ -396,7 +408,7 @@ describe.skipIf(!binaries)("with a real API server", () => {
       metadata: { name: "elsewhere", namespace: "kube-system" },
     });
     await api.apply(tile("lost", { group: "Home", dashboard: "elsewhere" }));
-    await sleep(6_000);
+    await statusesSettle();
     expect(await tileStatus("lost")).toEqual([
       "False",
       "DashboardNotFound",
@@ -809,11 +821,15 @@ describe.skipIf(!binaries)("with a real API server", () => {
     ).listen(0, "127.0.0.1");
     await once(mock, "listening");
     const start = (tileNamespaces: string[]) =>
-      startServer(api.limitedKubeConfig, {
-        port: 0,
-        dashboard: { namespace: "default", name: "home" },
-        tileNamespaces,
-      });
+      startServer(
+        api.limitedKubeConfig,
+        {
+          port: 0,
+          dashboard: { namespace: "default", name: "home" },
+          tileNamespaces,
+        },
+        { delays },
+      );
     const others = await Promise.all([
       start([]),
       start(["default"]),
@@ -867,7 +883,7 @@ describe.skipIf(!binaries)("with a real API server", () => {
     // The replicas of the test before can write the same status at the same time. Let the last of those arrive.
     await sleep(1_000);
     const settled = await versions();
-    await sleep(6_000);
+    await statusesSettle();
     expect(await versions()).toEqual(settled);
   }, 60_000);
 
