@@ -73,80 +73,92 @@ export function callTrueNas(
       rejectUnauthorized: !insecureSkipVerify,
       maxPayload: maxSize,
     });
-    const results = new Map<number, unknown>();
+    /** What to do with the answer to each request that has none yet, by its id. */
+    const waiting = new Map<unknown, (answer: Answer) => void>();
+    let requests = 0;
     let size = 0;
-    const send = (id: number, method: string, params: unknown[] = []) =>
-      socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+    const ask = (method: string, params: unknown[] = []) =>
+      new Promise<Answer>((answered) => {
+        const id = requests++;
+        waiting.set(id, answered);
+        socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+      });
 
-    const finish = (error?: Error) => {
+    const stop = () => {
       clearTimeout(timer);
       socket.terminate();
-      if (error) reject(error);
-      else resolve(methods.map((_, index) => results.get(index + 1)));
+    };
+    const fail = (error: unknown) => {
+      stop();
+      reject(error);
     };
     const timer = setTimeout(
-      () =>
-        finish(new WidgetError(`No answer within ${timeout / 1000} seconds`)),
+      () => fail(new WidgetError(`No answer within ${timeout / 1000} seconds`)),
       timeout,
     );
 
+    const signIn = () =>
+      // TrueNAS 28 drops the first way, which works without knowing whose key it is.
+      username === undefined
+        ? ask("auth.login_with_api_key", [key])
+        : ask("auth.login_ex", [
+            {
+              mechanism: "API_KEY_PLAIN",
+              username,
+              api_key: key,
+              login_options: { user_info: false },
+            },
+          ]);
+    const read = async () => {
+      const problem = loginProblem(await signIn());
+      if (problem) throw new WidgetError(problem);
+      return Promise.all(
+        methods.map(async (method) => resultOf(await ask(method))),
+      );
+    };
+
     socket.on("error", (cause) =>
-      finish(new WidgetError(connectionProblem(cause), { cause })),
+      fail(new WidgetError(connectionProblem(cause), { cause })),
     );
     socket.on("close", () =>
-      finish(new WidgetError("The connection was closed")),
+      fail(new WidgetError("The connection was closed")),
     );
-    socket.on("open", () => {
-      // TrueNAS 28 drops the first way, which works without knowing whose key it is.
-      if (username === undefined) send(0, "auth.login_with_api_key", [key]);
-      else
-        send(0, "auth.login_ex", [
-          {
-            mechanism: "API_KEY_PLAIN",
-            username,
-            api_key: key,
-            login_options: { user_info: false },
-          },
-        ]);
-    });
+    socket.on("open", () =>
+      read().then((results) => {
+        stop();
+        resolve(results);
+      }, fail),
+    );
     socket.on("message", (data: Buffer) => {
       // maxPayload only limits each message.
       size += data.length;
       if (size > maxSize) {
-        finish(new WidgetError("The answer is too large"));
+        fail(new WidgetError("The answer is too large"));
         return;
       }
       let answer: Answer | null;
       try {
         answer = JSON.parse(String(data));
       } catch {
-        finish(new Error("not JSON"));
+        fail(new Error("not JSON"));
         return;
       }
-      const id = answer?.id;
-      // Events have no id.
-      if (!answer || id === undefined || (id !== 0 && !methods[id - 1])) return;
-      if (id === 0) {
-        const problem = loginProblem(answer);
-        if (problem) finish(new WidgetError(problem));
-        else
-          for (const [index, method] of methods.entries())
-            send(index + 1, method);
-        return;
-      }
-      if (answer.error) {
-        // Usually a key whose user lacks the role. The message could quote the key, and errors are logged.
-        finish(
-          new WidgetError("The key may not read this", {
-            cause: new Error(`error code ${Number(answer.error.code)}`),
-          }),
-        );
-        return;
-      }
-      results.set(id, answer.result);
-      if (results.size === methods.length) finish();
+      // Events have no id, so nothing waits for them.
+      const answered = waiting.get(answer?.id);
+      if (!answer || !answered) return;
+      waiting.delete(answer.id);
+      answered(answer);
     });
   });
+}
+
+function resultOf({ result, error }: Answer): unknown {
+  // Usually a key whose user lacks the role. The message could quote the key, and errors are logged.
+  if (error)
+    throw new WidgetError("The key may not read this", {
+      cause: new Error(`error code ${Number(error.code)}`),
+    });
+  return result;
 }
 
 function loginProblem({ result, error }: Answer): string | undefined {
