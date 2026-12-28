@@ -209,7 +209,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/maverickd650-labs/charts/kubepage
   ref:
-    tag: 0.2.0 # x-release-please-version
+    tag: 0.3.0 # x-release-please-version
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
