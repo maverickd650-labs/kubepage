@@ -21,13 +21,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const kind = {
+  plural: "tiles",
+  apiPath: "/apis/x/v1",
+  list: async () => ({ items: [] }),
+};
+
 it("waits longer after each failure, but starts over once a watch has worked for a while", async () => {
   const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const kind = {
-    plural: "tiles",
-    apiPath: "/apis/x/v1",
-    list: async () => ({ items: [] }),
-  };
   const watched = watchResources({} as KubeConfig, kind, undefined, () => {});
   const retriesWithin = async (time: number) => {
     const before = informer.start.mock.calls.length;
@@ -44,5 +45,19 @@ it("waits longer after each failure, but starts over once a watch has worked for
   await vi.advanceTimersByTimeAsync(6 * 60_000);
   expect(await retriesWithin(1_000)).toBe(1);
   expect(output).toHaveBeenCalledTimes(2);
+  watched.stop();
+});
+
+it("never waits longer than 30 seconds between retries", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const watched = watchResources({} as KubeConfig, kind, undefined, () => {});
+  for (const seconds of [1, 2, 4, 8, 16, 30, 30]) {
+    const before = informer.start.mock.calls.length;
+    informer.fail();
+    await vi.advanceTimersByTimeAsync(seconds * 1_000 - 1);
+    expect(informer.start).toHaveBeenCalledTimes(before);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(informer.start).toHaveBeenCalledTimes(before + 1);
+  }
   watched.stop();
 });
