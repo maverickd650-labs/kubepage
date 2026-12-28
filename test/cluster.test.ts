@@ -863,7 +863,10 @@ describe.skipIf(!binaries)("with a real API server", () => {
       ).toBe(true);
       return items.map(({ metadata }) => metadata?.resourceVersion);
     };
-    const settled = await retry(versions);
+    await retry(versions);
+    // The replicas of the test before can write the same status at the same time. Let the last of those arrive.
+    await sleep(1_000);
+    const settled = await versions();
     await sleep(6_000);
     expect(await versions()).toEqual(settled);
   }, 60_000);
