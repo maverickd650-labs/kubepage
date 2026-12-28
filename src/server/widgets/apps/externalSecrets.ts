@@ -15,6 +15,7 @@ export const externalSecrets = defineApp({
     },
   ),
   labels: ["Total", "Synced", "Failing", "Last sync"],
+  listsExternalSecrets: true,
   async read({ clusterSecretStore }, _, __, listExternalSecrets) {
     const all = await listExternalSecrets(clusterSecretStore);
     const ready = (value: string) =>

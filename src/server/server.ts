@@ -13,6 +13,7 @@ import type { Config } from "./config";
 import { type Delays, usualDelays } from "./delays";
 import { Feed } from "./feed";
 import { kinds } from "./kinds";
+import { Permission } from "./permission";
 import { resolveTile } from "./resolve-tile";
 import { type Kind, type Watched, watchResources } from "./resources";
 import { SecretStore } from "./secrets";
@@ -66,6 +67,12 @@ export async function startServer(
   const status = new StatusWriter(kubeConfig, changed, delays);
 
   const secrets = new SecretStore(kubeConfig, changed, delays);
+  const externalSecrets = new Permission(
+    kubeConfig,
+    { group: "external-secrets.io", resource: "externalsecrets", verb: "list" },
+    changed,
+    delays,
+  );
   const tilePoller = new Poller<WidgetValue[]>(
     () => widgets.schedule(),
     request,
@@ -108,6 +115,7 @@ export async function startServer(
     if (!dashboard) {
       for (const poller of pollers) poller.update(new Map());
       secrets.prune();
+      externalSecrets.prune();
       suggestionsUrl = undefined;
       status.update(undefined, lost);
       return { dashboard: config.dashboard, page: null };
@@ -117,12 +125,14 @@ export async function startServer(
       pods: watched.pods.read() ? watched.pods.list() : undefined,
       readSecret: secrets.read,
       listExternalSecrets,
+      mayListExternalSecrets: externalSecrets.allowed,
     };
     const own = watched.tiles
       .list()
       .filter((tile) => belongsTo(tile, dashboard))
       .map((tile) => resolveTile(tile, cluster));
     secrets.prune();
+    externalSecrets.prune();
     tilePoller.update(
       new Map(
         own.flatMap(({ resource, widget }) =>
@@ -183,6 +193,7 @@ export async function startServer(
       new Promise((resolve) => {
         status.stop();
         secrets.stop();
+        externalSecrets.stop();
         for (const poller of pollers) poller.pause();
         for (const source of Object.values(watched)) source.stop();
         server.close(() => resolve());

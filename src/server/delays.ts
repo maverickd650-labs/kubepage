@@ -6,6 +6,7 @@ export interface Delays {
   /** Between two writes of the same resource's status. */
   statusWrite: number;
   statusRetry: number;
+  /** Between two reads of a Secret, or two checks of a permission. The retry is for one that is missing. */
   secretRefresh: number;
   secretRetry: number;
   /** Between two reads of a widget that doesn't set its own interval. */

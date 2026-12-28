@@ -15,6 +15,7 @@ import {
 import { createApp } from "../src/server/app";
 import { readConfig } from "../src/server/config";
 import { Feed } from "../src/server/feed";
+import { Permission } from "../src/server/permission";
 import { SecretStore } from "../src/server/secrets";
 import { StatusWriter } from "../src/server/status";
 import { headerReader } from "../src/server/widgets/header";
@@ -252,6 +253,97 @@ describe("SecretStore", () => {
     expect(get).toHaveBeenCalledTimes(1);
     expect(read()).toBeUndefined();
     store.stop();
+  });
+});
+
+describe("Permission", () => {
+  const start = () => {
+    const ask = vi.fn(
+      async (_: object): Promise<object> => ({ status: { allowed: true } }),
+    );
+    const onChange = vi.fn();
+    const action = { group: "a", resource: "things", verb: "list" };
+    const permission = new Permission(
+      kubeConfig({ createSelfSubjectAccessReview: ask }),
+      action,
+      onChange,
+    );
+    return { action, ask, onChange, permission };
+  };
+  beforeEach(() => void vi.useFakeTimers());
+
+  it("asks once something needs it, and reports only changes", async () => {
+    const { action, ask, onChange, permission } = start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ask).not.toHaveBeenCalled();
+
+    expect(permission.allowed()).toBeUndefined();
+    permission.allowed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(permission.allowed()).toBe(true);
+    expect(ask.mock.calls).toEqual([
+      [{ body: { spec: { resourceAttributes: action } } }],
+    ]);
+
+    // Taken away: noticed within a minute. Given back: within ten seconds.
+    ask.mockResolvedValue({ status: { allowed: false } });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(permission.allowed()).toBe(false);
+    ask.mockResolvedValue({ status: { allowed: true } });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(permission.allowed()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onChange).toHaveBeenCalledTimes(3);
+    permission.stop();
+  });
+
+  it("keeps the last answer while the API server is in trouble", async () => {
+    const { ask, permission } = start();
+    ask.mockRejectedValue(httpError(500));
+    permission.allowed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(permission.allowed()).toBeUndefined();
+    ask.mockResolvedValue({ status: { allowed: false } });
+    await vi.advanceTimersByTimeAsync(10_000);
+    ask.mockRejectedValue(httpError(500));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(permission.allowed()).toBe(false);
+    expect(output).toHaveBeenCalledTimes(2);
+    permission.stop();
+  });
+
+  it("takes an answer that doesn't say yes as a no", async () => {
+    const { ask, permission } = start();
+    ask.mockResolvedValue({});
+    permission.allowed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(permission.allowed()).toBe(false);
+    permission.stop();
+  });
+
+  it("claims nothing is missing where it may not ask", async () => {
+    const { ask, permission } = start();
+    ask.mockRejectedValue(httpError(403));
+    permission.allowed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(permission.allowed()).toBe(true);
+    permission.stop();
+  });
+
+  it("stops asking when nothing needs it any more", async () => {
+    const { ask, permission } = start();
+    permission.allowed();
+    permission.prune();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    permission.prune();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(permission.allowed()).toBeUndefined();
+    permission.stop();
+    // The answer to that last question came too late to count.
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(ask).toHaveBeenCalledTimes(3);
   });
 });
 

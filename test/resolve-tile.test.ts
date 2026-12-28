@@ -10,6 +10,7 @@ const tile = (spec: Partial<TileSpec>) => ({
 });
 const readSecret = () => undefined;
 const listExternalSecrets = async () => [];
+const mayListExternalSecrets = () => true;
 const route = (hostnames?: string[], namespace = "apps") => ({
   metadata: { name: "app", namespace },
   spec: { hostnames },
@@ -39,6 +40,7 @@ describe("links", () => {
       pods: [],
       readSecret,
       listExternalSecrets,
+      mayListExternalSecrets,
     });
     return href ?? problem?.reason;
   };
@@ -95,6 +97,7 @@ describe("pod status", () => {
       pods,
       readSecret,
       listExternalSecrets,
+      mayListExternalSecrets,
     }).pods;
   it.each([
     ["all ready", [pod(true), pod(true)], "running"],
