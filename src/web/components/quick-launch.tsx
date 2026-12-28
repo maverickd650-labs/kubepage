@@ -1,18 +1,20 @@
-import { Command, defaultFilter } from "cmdk";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { Dialog } from "@base-ui/react/dialog";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Group, Page } from "../../shared/page";
+import { matchName } from "../match-name";
 import { LinkIcon } from "./bookmarks";
 import { Icon } from "./icon";
 import { type Options, searchWeb } from "./search";
 
-interface Target {
-  /** Unique among the targets. */
+interface Choice {
+  /** Unique among the choices. */
   id: string;
   name: string;
   description?: string;
-  href: string;
   icon?: ReactNode;
-  kind: "App" | "Bookmark";
+  kind: "App" | "Bookmark" | "Search";
+  open: () => void;
 }
 
 /** Finds a tile or bookmark by typing anywhere on the page. */
@@ -61,75 +63,79 @@ export default function QuickLaunch({ page }: { page: Page }) {
   };
   const search = page.header.find(({ search }) => search)?.search;
   const text = words.trim();
-  const found = open ? findTargets(targetsOf(page), text) : [];
+  const choices = open ? findChoices(choicesOf(page), text) : [];
+  if (search && text)
+    choices.push({
+      id: "search",
+      name: searchName(search),
+      kind: "Search",
+      open: () => searchWeb(text, search),
+    });
 
   return (
-    <Command.Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      label="Quick launch"
-      shouldFilter={false}
-      vimBindings={false}
-      loop
-      overlayClassName="fixed inset-0 z-20 bg-page-500/50 dark:bg-page-900/50"
-      contentClassName="fixed inset-x-4 top-[min(6.875rem,10vh)] z-20 mx-auto max-w-[27.5rem] overflow-hidden rounded-md bg-page-50 text-page-900 shadow-lg dark:bg-page-800 dark:text-page-200"
-    >
-      <Command.Input
-        autoFocus
-        placeholder="Open..."
-        value={words}
-        onValueChange={setWords}
-        className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
-      />
-      <Command.List className="max-h-[60vh] overflow-y-auto border-t border-page-300 p-2 empty:hidden dark:border-page-700">
-        {found.map(({ id, name, description, href, icon, kind }) => (
-          <Item
-            key={id}
-            id={id}
-            icon={icon}
-            name={name}
-            description={description}
-            kind={kind}
-            onSelect={() => {
-              onOpenChange(false);
-              window.location.assign(href);
-            }}
-          />
-        ))}
-        {search && text && (
-          <Item
-            id="search"
-            name={searchName(search)}
-            kind="Search"
-            onSelect={() => {
-              onOpenChange(false);
-              searchWeb(text, search);
-            }}
-          />
-        )}
-        <Command.Empty className="px-4 py-3 text-sm">
-          Nothing found
-        </Command.Empty>
-      </Command.List>
-    </Command.Dialog>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      {/* Otherwise it stays for a moment after it closes, and takes letters that are typed then. */}
+      {open && (
+        <Dialog.Portal>
+          <Dialog.Backdrop className="fixed inset-0 z-20 bg-page-500/50 dark:bg-page-900/50" />
+          <Dialog.Popup
+            aria-label="Quick launch"
+            className="fixed inset-x-4 top-[min(6.875rem,10vh)] z-20 mx-auto max-w-[27.5rem] overflow-hidden rounded-md bg-page-50 text-page-900 shadow-lg outline-none dark:bg-page-800 dark:text-page-200"
+          >
+            <Autocomplete.Root
+              inline
+              open
+              items={choices}
+              filter={null}
+              itemToStringValue={({ name }) => name}
+              value={words}
+              onValueChange={setWords}
+              autoHighlight="always"
+              keepHighlight
+            >
+              <Autocomplete.Input
+                // The dialog moves the focus a moment later, and what is typed until then would be lost.
+                autoFocus
+                aria-label="Quick launch"
+                placeholder="Open..."
+                onKeyDown={(event) => {
+                  // Otherwise a space opens the first choice while nothing is typed.
+                  if (event.key === " ") event.preventBaseUIHandler();
+                }}
+                className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
+              />
+              <div className="flex max-h-[60vh] flex-col border-t border-page-300 dark:border-page-700">
+                <Autocomplete.Empty className="px-6 py-5 text-sm empty:hidden">
+                  Nothing found
+                </Autocomplete.Empty>
+                <Autocomplete.List className="overflow-y-auto p-2 empty:hidden">
+                  {(choice: Choice) => (
+                    <Item
+                      key={choice.id}
+                      choice={choice}
+                      onSelect={() => {
+                        onOpenChange(false);
+                        choice.open();
+                      }}
+                    />
+                  )}
+                </Autocomplete.List>
+              </div>
+            </Autocomplete.Root>
+          </Dialog.Popup>
+        </Dialog.Portal>
+      )}
+    </Dialog.Root>
   );
 }
 
-interface ItemProps {
-  id: string;
-  icon?: ReactNode;
-  name: string;
-  description?: string;
-  kind: string;
-  onSelect: () => void;
-}
-
-function Item({ id, icon, name, description, kind, onSelect }: ItemProps) {
+function Item({ choice, onSelect }: { choice: Choice; onSelect: () => void }) {
+  const { icon, name, description, kind } = choice;
   return (
-    <Command.Item
-      value={id}
-      onSelect={onSelect}
-      className="flex h-12 cursor-pointer items-center gap-4 rounded-md px-4 aria-selected:bg-page-300/50 dark:aria-selected:bg-page-700/50"
+    <Autocomplete.Item
+      value={choice}
+      onClick={onSelect}
+      className="flex h-12 cursor-pointer items-center gap-4 rounded-md px-4 data-highlighted:bg-page-300/50 dark:data-highlighted:bg-page-700/50"
     >
       {icon && (
         <span className="flex w-5 shrink-0 justify-center text-sm">{icon}</span>
@@ -141,7 +147,7 @@ function Item({ id, icon, name, description, kind, onSelect }: ItemProps) {
       <span className="shrink-0 text-xs font-medium text-page-600 dark:text-page-400">
         {kind}
       </span>
-    </Command.Item>
+    </Autocomplete.Item>
   );
 }
 
@@ -156,29 +162,29 @@ const searchName = ({ provider = "duckduckgo" }: Options) =>
   `${searchNames[provider]} search`;
 
 /** Everything on the page that can be opened, on every tab, in the order of the page. */
-function targetsOf({ groups, bookmarks }: Page): Target[] {
+function choicesOf({ groups, bookmarks }: Page): Choice[] {
   const linksOf = (group: string, links: Group["links"]) =>
     links.map(
-      (link): Target => ({
+      (link): Choice => ({
         id: `bookmark/${group}/${link.name}`,
         name: link.name,
-        href: link.href,
         icon: <LinkIcon link={link} />,
         kind: "Bookmark",
+        open: () => window.location.assign(link.href),
       }),
     );
-  const inGroup = (group: Group): Target[] => [
+  const inGroup = (group: Group): Choice[] => [
     ...group.groups.flatMap(inGroup),
-    ...group.tiles.flatMap(({ id, name, description, href, icon }): Target[] =>
+    ...group.tiles.flatMap(({ id, name, description, href, icon }): Choice[] =>
       href
         ? [
             {
               id: `tile/${id}`,
               name,
               description,
-              href,
               icon: icon && <Icon icon={icon} size={20} />,
               kind: "App",
+              open: () => window.location.assign(href),
             },
           ]
         : [],
@@ -192,20 +198,17 @@ function targetsOf({ groups, bookmarks }: Page): Target[] {
 }
 
 /** The best match first. A name can miss a few letters, a description can't and comes after the names. */
-export function findTargets<T extends Pick<Target, "name" | "description">>(
-  targets: T[],
-  words: string,
-): T[] {
-  if (!words) return targets;
-  const score = ({ name, description }: T) => {
-    const byName = defaultFilter(name, words);
+function findChoices(choices: Choice[], words: string): Choice[] {
+  if (!words) return choices;
+  const score = ({ name, description }: Choice) => {
+    const byName = matchName(name, words);
     // Lower scores are letters scattered over the name.
     if (byName > 0.1) return byName;
     return description?.toLowerCase().includes(words.toLowerCase()) ? 0.1 : 0;
   };
-  return targets
-    .map((target) => ({ target, score: score(target) }))
+  return choices
+    .map((choice) => ({ choice, score: score(choice) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score)
-    .map(({ target }) => target);
+    .map(({ choice }) => choice);
 }

@@ -690,15 +690,6 @@ describe("quick launch", () => {
   ];
 
   const start = async (page: Partial<Page> = {}) => {
-    // What cmdk uses and jsdom lacks.
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        unobserve() {}
-      },
-    );
-    Element.prototype.scrollIntoView ??= () => {};
     const assign = vi.fn();
     show({ groups: [media, tools], bookmarks, quickLaunch: true, ...page });
     vi.stubGlobal("location", { assign, hash: "" });
@@ -737,6 +728,26 @@ describe("quick launch", () => {
     ]);
     await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(assign).toHaveBeenCalledWith("https://grafana.example.com");
+  });
+
+  it("goes round with the arrow keys, and opens a click", async () => {
+    const assign = await start();
+    await userEvent.keyboard("{Control>}k{/Control}{ArrowUp}");
+    const selected = () =>
+      document.querySelector("[role=option][data-highlighted]")?.textContent;
+    expect(selected()).toBe("K8Kubernetes docsBookmark");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(selected()).toBe("PaperlessDocumentsApp");
+    await userEvent.click(screen.getByRole("option", { name: /GitHub/ }));
+    expect(assign.mock.calls).toEqual([["https://github.com"]]);
+    expect(input()).toBeNull();
+  });
+
+  it("does not open anything for a space", async () => {
+    const assign = await start();
+    await userEvent.keyboard("{Control>}k{/Control} ");
+    expect(input()?.value).toBe(" ");
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("finds descriptions too, and says when there is nothing", async () => {
