@@ -312,6 +312,15 @@ describe("Permission", () => {
     permission.stop();
   });
 
+  it("takes an answer that doesn't say yes as a no", async () => {
+    const { ask, permission } = start();
+    ask.mockResolvedValue({});
+    permission.allowed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(permission.allowed()).toBe(false);
+    permission.stop();
+  });
+
   it("claims nothing is missing where it may not ask", async () => {
     const { ask, permission } = start();
     ask.mockRejectedValue(httpError(403));
