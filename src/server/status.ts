@@ -4,6 +4,7 @@ import {
   PatchStrategy,
   setHeaderOptions,
 } from "@kubernetes/client-node";
+import { type Delays, usualDelays } from "./delays";
 import {
   type DashboardResource,
   group,
@@ -14,9 +15,6 @@ import {
 import { log } from "./log";
 import type { Problem, ResolvedTile } from "./resolve-tile";
 import { describeError } from "./resources";
-
-const minInterval = 5_000;
-const retryDelay = 30_000;
 
 /**
  * Writes the Ready condition of each resource when it is not already right.
@@ -35,6 +33,7 @@ export class StatusWriter {
   constructor(
     kubeConfig: KubeConfig,
     private readonly again: () => void,
+    private readonly delays: Delays = usualDelays,
   ) {
     this.#api = kubeConfig.makeApiClient(CustomObjectsApi);
   }
@@ -65,12 +64,12 @@ export class StatusWriter {
     const now = Date.now();
     const last = this.#lastWrite.get(key) ?? 0;
     // Also stops two versions of kubepage that disagree from writing in a tight loop.
-    if (now - last < minInterval) {
-      this.#tryAgainIn(minInterval);
+    if (now - last < this.delays.statusWrite) {
+      this.#tryAgainIn(this.delays.statusWrite);
       return;
     }
     for (const [other, time] of this.#lastWrite)
-      if (now - time > minInterval) this.#lastWrite.delete(other);
+      if (now - time > this.delays.statusWrite) this.#lastWrite.delete(other);
     this.#lastWrite.set(key, now);
 
     const { name = "", namespace = "" } = resource.metadata ?? {};
@@ -100,7 +99,7 @@ export class StatusWriter {
           });
         }
         this.#failing = true;
-        this.#tryAgainIn(retryDelay);
+        this.#tryAgainIn(this.delays.statusRetry);
       });
   }
 

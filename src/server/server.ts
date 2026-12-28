@@ -10,6 +10,7 @@ import type {
 import { createApp } from "./app";
 import { belongsTo, buildPage, tileId, withoutDashboard } from "./build-page";
 import type { Config } from "./config";
+import { type Delays, usualDelays } from "./delays";
 import { Feed } from "./feed";
 import { kinds } from "./kinds";
 import { resolveTile } from "./resolve-tile";
@@ -32,8 +33,15 @@ export interface RunningServer {
 export async function startServer(
   kubeConfig: KubeConfig,
   config: Config,
-  /** How widgets reach their apps. Tests replace it. */
-  request?: () => Request,
+  /** Tests replace these. */
+  {
+    request,
+    delays = usualDelays,
+  }: {
+    /** How widgets reach their apps. */
+    request?: () => Request;
+    delays?: Delays;
+  } = {},
 ): Promise<RunningServer> {
   const { dashboards, tiles, routes, pods } = kinds(kubeConfig);
   const changed = () => page.schedule();
@@ -43,7 +51,7 @@ export async function startServer(
   ) =>
     combine(
       (namespaces.length ? namespaces : [undefined]).map((namespace) =>
-        watchResources(kubeConfig, kind, namespace, changed),
+        watchResources(kubeConfig, kind, namespace, changed, delays),
       ),
     );
 
@@ -55,18 +63,24 @@ export async function startServer(
     routes: watch(routes, config.tileNamespaces),
     pods: watch(pods, config.tileNamespaces),
   };
-  const status = new StatusWriter(kubeConfig, changed);
+  const status = new StatusWriter(kubeConfig, changed, delays);
 
-  const secrets = new SecretStore(kubeConfig, changed);
+  const secrets = new SecretStore(kubeConfig, changed, delays);
   const tilePoller = new Poller<WidgetValue[]>(
     () => widgets.schedule(),
     request,
+    delays,
   );
   const headerPoller = new Poller<HeaderValues>(
     () => widgets.schedule(),
     request,
+    delays,
   );
-  const monitorPoller = new Poller<Monitor>(() => widgets.schedule());
+  const monitorPoller = new Poller<Monitor>(
+    () => widgets.schedule(),
+    undefined,
+    delays,
+  );
   const pollers = [tilePoller, headerPoller, monitorPoller];
   const widgets = new Feed(
     (): WidgetsMessage => ({

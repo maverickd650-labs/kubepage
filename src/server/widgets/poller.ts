@@ -1,9 +1,8 @@
 import type { State } from "../../shared/page";
+import { type Delays, usualDelays } from "../delays";
 import { log } from "../log";
 import { type Request, requestWithin, WidgetError } from "./request";
 
-const usualInterval = 30_000;
-const checkInterval = 5_000;
 const timeout = 10_000;
 
 /** Something to read again and again. */
@@ -33,6 +32,7 @@ export class Poller<Values> {
   constructor(
     private readonly onChange: () => void,
     private readonly request: () => Request = () => requestWithin(timeout),
+    private readonly delays: Delays = usualDelays,
   ) {}
 
   /** A widget that is not in here has not been read yet. */
@@ -71,8 +71,8 @@ export class Poller<Values> {
     if (this.#timer) return;
     // Numbers from the last visit would look current.
     for (const entry of this.#entries.values())
-      if (!entry.source.problem && isDue(entry)) entry.state = undefined;
-    this.#timer = setInterval(() => this.#readDue(), checkInterval);
+      if (!entry.source.problem && this.#isDue(entry)) entry.state = undefined;
+    this.#timer = setInterval(() => this.#readDue(), this.delays.widgetCheck);
     this.#readDue();
     this.onChange();
   }
@@ -84,7 +84,16 @@ export class Poller<Values> {
 
   #readDue(): void {
     for (const [id, entry] of this.#entries)
-      if (isDue(entry)) void this.#read(id, entry);
+      if (this.#isDue(entry)) void this.#read(id, entry);
+  }
+
+  #isDue({ source, state, readAt }: Entry<Values>): boolean {
+    const { widgetRead } = this.delays;
+    const { interval = widgetRead } = source;
+    // Something read only now and then should not stay broken for that long.
+    const wait =
+      state && "error" in state ? Math.min(interval, widgetRead) : interval;
+    return Date.now() - readAt >= wait;
   }
 
   async #read(id: string, entry: Entry<Values>): Promise<void> {
@@ -117,12 +126,4 @@ export class Poller<Values> {
     entry.state = state;
     this.onChange();
   }
-}
-
-function isDue<Values>({ source, state, readAt }: Entry<Values>): boolean {
-  const { interval = usualInterval } = source;
-  // Something read only now and then should not stay broken for that long.
-  const wait =
-    state && "error" in state ? Math.min(interval, usualInterval) : interval;
-  return Date.now() - readAt >= wait;
 }

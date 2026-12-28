@@ -1,10 +1,8 @@
 import { CoreV1Api, type KubeConfig } from "@kubernetes/client-node";
+import { type Delays, usualDelays } from "./delays";
 import { log } from "./log";
 import type { Problem } from "./resolve-tile";
 import { describeError } from "./resources";
-
-const refreshDelay = 60_000;
-const retryDelay = 10_000;
 
 export type Secret = { data: Record<string, string> } | { problem: Problem };
 
@@ -34,6 +32,7 @@ export class SecretStore {
   constructor(
     kubeConfig: KubeConfig,
     private readonly onChange: () => void,
+    private readonly delays: Delays = usualDelays,
   ) {
     this.#api = kubeConfig.makeApiClient(CoreV1Api);
   }
@@ -67,7 +66,7 @@ export class SecretStore {
 
   async #load(namespace: string, name: string, entry: Entry): Promise<void> {
     const before = JSON.stringify(entry.secret);
-    let delay = retryDelay;
+    let delay = this.delays.secretRetry;
     try {
       const { data = {} } = await this.#api.readNamespacedSecret({
         namespace,
@@ -80,7 +79,7 @@ export class SecretStore {
       entry.secret = {
         data: Object.fromEntries(Object.entries(data).map(decode)),
       };
-      delay = refreshDelay;
+      delay = this.delays.secretRefresh;
     } catch (error) {
       const code = (error as { code?: unknown } | undefined)?.code;
       if (code === 404) {

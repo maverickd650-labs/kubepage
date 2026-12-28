@@ -4,6 +4,7 @@ import {
   type KubernetesObject,
   makeInformer,
 } from "@kubernetes/client-node";
+import { type Delays, usualDelays } from "./delays";
 import { log } from "./log";
 
 export interface Watched<T> {
@@ -22,8 +23,6 @@ export interface Kind<T extends KubernetesObject> {
   list(namespace: string | undefined): Promise<KubernetesListObject<T>>;
 }
 
-const firstRetryDelay = 1_000;
-const maxRetryDelay = 30_000;
 /** An error this long after the last one is a new problem. Well over the time between two retries. */
 const newProblemAfter = 5 * 60_000;
 
@@ -33,11 +32,12 @@ export function watchResources<T extends KubernetesObject>(
   { plural, apiPath, list }: Kind<T>,
   namespace: string | undefined,
   onChange: () => void,
+  delays: Delays = usualDelays,
 ): Watched<T> {
   const path = namespace
     ? `${apiPath}/namespaces/${encodeURIComponent(namespace)}/${plural}`
     : `${apiPath}/${plural}`;
-  let retryDelay = firstRetryDelay;
+  let retryDelay = delays.watchRetry;
   let read = false;
   let tried = false;
   let stopped = false;
@@ -51,7 +51,7 @@ export function watchResources<T extends KubernetesObject>(
     setImmediate(() => {
       if (lastProblem) log("info", `Watching ${plural} again`, { namespace });
       read = tried = true;
-      retryDelay = firstRetryDelay;
+      retryDelay = delays.watchRetry;
       lastProblem = undefined;
       onChange();
     });
@@ -67,7 +67,7 @@ export function watchResources<T extends KubernetesObject>(
     const problem = describeError(error);
     // A watch that resumes where it stopped doesn't list again, so only the time tells that it had recovered.
     if (Date.now() - lastFailure > newProblemAfter) {
-      retryDelay = firstRetryDelay;
+      retryDelay = delays.watchRetry;
       lastProblem = undefined;
     }
     lastFailure = Date.now();
@@ -86,7 +86,7 @@ export function watchResources<T extends KubernetesObject>(
       retry = undefined;
       start();
     }, retryDelay);
-    retryDelay = Math.min(retryDelay * 2, maxRetryDelay);
+    retryDelay = Math.min(retryDelay * 2, delays.watchRetryMax);
   };
 
   informer.on("change", onChange);
