@@ -10,6 +10,7 @@ export interface Cluster {
   pods: Pod[] | undefined;
   readSecret: SecretReader;
   listExternalSecrets: ExternalSecretReader;
+  mayListExternalSecrets: () => boolean | undefined;
 }
 
 export interface Problem {
@@ -37,6 +38,7 @@ export function resolveTile(
     resource,
     cluster.readSecret,
     cluster.listExternalSecrets,
+    cluster.mayListExternalSecrets,
   );
   return {
     resource,

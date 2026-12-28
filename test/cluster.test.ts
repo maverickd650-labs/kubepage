@@ -788,9 +788,14 @@ describe.skipIf(!binaries)("with a real API server", () => {
         )
         .catch(() => {});
       await retry(async () =>
-        expect(received).toContain(
-          '"default/vault":{"error":"kubepage is not allowed to read this"}',
-        ),
+        expect(await tileStatus("vault")).toEqual([
+          "False",
+          "ExternalSecretsForbidden",
+          undefined,
+        ]),
+      );
+      await retry(async () =>
+        expect(received).toContain('"default/vault":{"error":"Not set up'),
       );
 
       await api.apply(allowed);
@@ -809,6 +814,9 @@ describe.skipIf(!binaries)("with a real API server", () => {
         async () =>
           expect(received).toContain('"default/vault":{"values":[3,1,1,null]}'),
         45,
+      );
+      await retry(async () =>
+        expect(await tileStatus("vault")).toEqual(["True", "Shown", undefined]),
       );
     } finally {
       abort.abort();

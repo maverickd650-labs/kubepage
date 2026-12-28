@@ -18,6 +18,8 @@ export interface App<Options extends TSchema = TSchema> {
   options: Options;
   /** Shown under the values, in the same order. */
   labels: string[] | ((options: Static<Options>) => string[]);
+  /** Set if it uses listExternalSecrets, so that the Tile can say when kubepage may not. */
+  listsExternalSecrets?: true;
   read(
     options: Static<Options>,
     secrets: Secrets,

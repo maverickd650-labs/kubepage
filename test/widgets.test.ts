@@ -60,6 +60,7 @@ const resolve = (widget: Widget, secret: Secret | undefined) =>
     },
     () => secret,
     externalSecrets,
+    () => true,
   );
 const apiKeySecretRef = { name: "app", key: "token" };
 const tunnel = {
@@ -683,6 +684,35 @@ describe("search suggestions", () => {
   });
 });
 
+describe("the permission to list ExternalSecrets", () => {
+  const resolveWith = (allowed: boolean | undefined, widget: Widget) =>
+    resolveWidget(
+      {
+        metadata: { name: "app", namespace: "apps" },
+        spec: { group: "A", widget },
+      },
+      () => ({ data: { token: "x" } }),
+      externalSecrets,
+      () => allowed,
+    );
+  const { externalSecrets: widget, mealie } = all("http://app");
+  it("is waited for", () => {
+    const resolved = resolveWith(undefined, { externalSecrets: widget });
+    expect([resolved?.read, resolved?.problem]).toEqual([undefined, undefined]);
+  });
+  it("is named when it is missing", () => {
+    const resolved = resolveWith(false, { externalSecrets: widget });
+    expect(resolved?.read).toBeUndefined();
+    expect(resolved?.problem).toEqual({
+      reason: "ExternalSecretsForbidden",
+      message: expect.stringContaining("listExternalSecrets: true"),
+    });
+  });
+  it("does not matter to other widgets", () => {
+    expect(resolveWith(false, { mealie })?.problem).toBeUndefined();
+  });
+});
+
 describe("the Secret", () => {
   const { mealie } = all("http://mealie");
   it("is waited for", () => {
@@ -718,6 +748,7 @@ describe("the Secret", () => {
         },
         readSecret,
         externalSecrets,
+        () => true,
       );
       return readSecret.mock.lastCall;
     };

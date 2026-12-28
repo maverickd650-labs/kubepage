@@ -93,7 +93,8 @@ spec:
 
 It asks the Kubernetes API, not the store, so there is no key. It needs a permission that the chart only gives with
 `listExternalSecrets: true`: to list ExternalSecrets in the whole cluster. Kubernetes can't limit that to one store.
-kubepage asks the API server for only those of the store in the Tile, and the browser gets only the numbers.
+kubepage asks the API server for only those of the store in the Tile, and the browser gets only the numbers. Without
+the permission, the Tile is not `Ready` and its reason is `ExternalSecretsForbidden`.
 
 An ExternalSecret holds the names of keys in the store, and any templates with whatever is typed into them. The values
 from the store are in the Secret that it makes, which the permission does not cover.
@@ -174,7 +175,8 @@ coordinates are not sent to the browser.
 ## Ready
 
 Both resources have a `Ready` condition, so Flux can wait for them. It is `False` when something the Tile
-refers to is missing, such as its Dashboard, and the reason says what. It does not turn `False` because an app is down.
+refers to is missing, such as its Dashboard, or when kubepage may not read a Secret or list the ExternalSecrets that
+its widget needs. The reason says what. It does not turn `False` because an app is down.
 
 ## Status
 
@@ -282,6 +284,7 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
 status or widgets that depend on it. The chart gives the last one only with `listExternalSecrets: true`.
+It asks the API server whether it has that one, which Kubernetes lets every account do for itself.
 A Tile whose Dashboard does not exist is only reported if kubepage may list Dashboards in every namespace. Give
 the `secrets` permission with a Role that names the Secrets under `resourceNames`, not cluster-wide.
 
