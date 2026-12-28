@@ -31,7 +31,7 @@ spec:
 Use `href` in place of `routeRef` for anything without an HTTPRoute, such as a router.
 
 The API server rejects misspelled fields and invalid values, and `kubectl explain tile.spec` lists what
-is available. Open pages update by themselves when a resource changes. There is a full example in
+is available. Open pages update by themselves when a resource changes. There is a page to start from in
 [config/examples](config/examples).
 
 ## App widgets
@@ -178,8 +178,9 @@ refers to is missing, such as its Dashboard, and the reason says what. It does n
 ## Status
 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
-Widgets are tested against stand-ins, not against metrics-server, Longhorn, Open-Meteo or real apps, except that
-`filebrowser` and `pocketid` were tried once with File Browser Quantum 2.1.1 and Pocket ID 3.4.0.
+The tests run the widgets against stand-ins for the apps. Most widgets are also in use with the real ones.
+`filebrowser` and `pocketid` were tried once with File Browser Quantum 2.1.1 and Pocket ID 3.4.0, and
+`externalSecrets` has not run against a real External Secrets yet.
 
 ## Install
 
@@ -208,7 +209,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/maverickd650-labs/charts/kubepage
   ref:
-    tag: 0.1.1
+    tag: 0.2.0 # x-release-please-version
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
@@ -240,9 +241,6 @@ spec:
           - name: internal
             namespace: network
 ```
-
-While the packages are private, the OCIRepository needs a `secretRef` and the chart
-`defaultPodOptions.imagePullSecrets`.
 
 To use the chart from a clone, run `scripts/prepare-chart.sh` first.
 
@@ -282,9 +280,9 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | `external-secrets.io`       | `externalsecrets`                   | `list`          |
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
-status or widgets that depend on it. The chart gives the last one only with `listExternalSecrets: true`. A Tile whose Dashboard does not exist is only reported if kubepage may list
-Dashboards in every namespace. Give the `secrets` permission with a Role that names the Secrets under
-`resourceNames`, not cluster-wide.
+status or widgets that depend on it. The chart gives the last one only with `listExternalSecrets: true`.
+A Tile whose Dashboard does not exist is only reported if kubepage may list Dashboards in every namespace. Give
+the `secrets` permission with a Role that names the Secrets under `resourceNames`, not cluster-wide.
 
 ## Icons
 
