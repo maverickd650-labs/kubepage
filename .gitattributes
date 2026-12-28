@@ -10,6 +10,6 @@
 *.yaml linguist-detectable linguist-language=YAML
 
 # Generated, so collapsed in reviews and left out of the language statistics.
-src/shared/crds.gen.ts linguist-generated
+config/crds/*.yaml linguist-generated
 package-lock.json linguist-generated
 .mise/mise.lock linguist-generated

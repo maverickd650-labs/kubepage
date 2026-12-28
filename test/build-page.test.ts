@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { DashboardSpec } from "../src/crds/dashboard";
+import type { TileSpec } from "../src/crds/tile";
 import { belongsTo, buildPage } from "../src/server/build-page";
-import type { DashboardSpec, TileSpec } from "../src/shared/crds.gen";
 
 const dashboard = (spec: DashboardSpec = {}) => ({
   metadata: { name: "home", namespace: "default" },

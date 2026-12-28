@@ -1,4 +1,5 @@
-import type { DashboardSpec, TileSpec } from "./crds.gen";
+import type { DashboardSpec } from "../crds/dashboard";
+import type { TileSpec } from "../crds/tile";
 
 /** Everything the browser needs to draw the page. Built on the server from the custom resources. */
 export interface Page {

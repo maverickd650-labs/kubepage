@@ -5,7 +5,8 @@ import {
   type KubernetesListObject,
   type KubernetesObject,
 } from "@kubernetes/client-node";
-import type { DashboardSpec, TileSpec } from "../shared/crds.gen";
+import type { DashboardSpec } from "../crds/dashboard";
+import type { TileSpec } from "../crds/tile";
 import type { Kind } from "./resources";
 
 export const group = "kubepage.maverickd650.dev";

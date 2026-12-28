@@ -12,8 +12,8 @@ coverage:
 comment:
   require_changes: true
 
-# The entry point of the page, which only the built app runs, and the types generated from the CRDs.
+# The entry point of the page, which only the built app runs, and the schemas that the CRDs are generated from.
 ignore:
   - "src/web/main.tsx"
-  - "src/shared/crds.gen.ts"
+  - "src/crds/**"
   - "test/**"

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { TileSpec } from "../src/crds/tile";
 import type { Pod } from "../src/server/kinds";
 import { resolveTile } from "../src/server/resolve-tile";
 import { nextStatus } from "../src/server/status";
-import type { TileSpec } from "../src/shared/crds.gen";
 
 const tile = (spec: Partial<TileSpec>) => ({
   metadata: { name: "app", namespace: "apps", generation: 2 },

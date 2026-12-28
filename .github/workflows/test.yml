@@ -26,10 +26,10 @@ jobs:
           persist-credentials: false
       - name: Setup environment
         uses: ./.github/actions/setup
-      - name: Check that the generated types match the CRDs
+      - name: Check that the CRDs match the schemas
         run: |
           mise run generate
-          git diff --exit-code src/shared/crds.gen.ts
+          git diff --exit-code config/crds
       - run: mise run typecheck
       - run: mise run build
       - run: mise run test

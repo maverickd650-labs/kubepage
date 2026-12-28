@@ -3,7 +3,8 @@ import type { TileResource } from "../kinds";
 import type { Problem } from "../resolve-tile";
 import type { SecretReader } from "../secrets";
 import type { ExternalSecretReader } from "./api-server";
-import { type App, apps, type Secrets } from "./apps";
+import { apps } from "./apps";
+import type { App, Secrets } from "./apps/app";
 import type { Source } from "./poller";
 
 export interface ResolvedWidget extends Source<WidgetValue[]> {
@@ -25,7 +26,7 @@ export function resolveWidget(
   const [name, options] = Object.entries(spec.widget ?? {})[0] ?? [];
   // A name this version doesn't know can only come from a newer resource definition.
   if (!name || !options || !Object.hasOwn(apps, name)) return undefined;
-  const app = apps[name as keyof typeof apps] as App<typeof options>;
+  const app = apps[name as keyof typeof apps] as App;
   const labels =
     typeof app.labels === "function" ? app.labels(options) : app.labels;
 

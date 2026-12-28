@@ -311,7 +311,8 @@ npm test -- --coverage      # also lists the lines that no test runs
 
 CI fails when a change brings coverage below the limits in [vitest.config.ts](vitest.config.ts).
 
-Fields are declared only in [config/crds](config/crds). Run `mise run generate` after changing them.
+Fields are declared in [src/crds](src/crds), and those of each app widget beside its code in
+[src/server/widgets/apps](src/server/widgets/apps). Run `mise run generate` after changing them.
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rest.
 
 ## License

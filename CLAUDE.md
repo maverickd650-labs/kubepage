@@ -3,8 +3,8 @@
 Tasks are in `.mise/config.toml`, and CI runs the same ones: `mise run lint-fix`, `typecheck`, `test`, `build`,
 `helm-lint` and `test-e2e` (needs Docker). Run the first three after changing code. `lint-fix` also formats it.
 
-- Fields are declared in `config/crds/*.yaml`. `src/shared/crds.gen.ts` is generated from them with
-  `mise run generate`; never edit it by hand.
+- Fields are declared with TypeBox in `src/crds`, and those of each app widget in its file in `src/server/widgets/apps`.
+  `config/crds/*.yaml` is generated from them with `mise run generate`; never edit it by hand.
 - The design follows Homepage (gethomepage.dev), which is GPL-3.0. Match it from screenshots of the
   running app. Do not copy its source or styles.
 - Keep to two resource kinds. Give every field a type, limit or enum so the API server can validate it.

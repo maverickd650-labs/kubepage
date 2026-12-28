@@ -15,15 +15,15 @@ import {
   vi,
 } from "vitest";
 import { WebSocketServer } from "ws";
+import type { TileSpec } from "../src/crds/tile";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
 import type { ExternalSecret } from "../src/server/widgets/api-server";
+import { callTrueNas } from "../src/server/widgets/apps/truenas";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
 import { resolveWidget } from "../src/server/widgets/resolve";
-import { callTrueNas } from "../src/server/widgets/truenas";
-import type { TileSpec } from "../src/shared/crds.gen";
 import { mockApps, startMockApps } from "./mock-apps";
 
 let mock: Awaited<ReturnType<typeof startMockApps>>;

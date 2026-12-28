@@ -27,7 +27,7 @@ outputs = [".envtest/kube-apiserver"]
 run = "scripts/get-envtest.sh && touch .envtest/kube-apiserver"
 
 [tasks.generate]
-description = "Generate the TypeScript types from the CRDs"
+description = "Generate the CRDs from the TypeBox schemas"
 depends = ["deps"]
 run = "npm run generate"
 

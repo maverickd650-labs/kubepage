@@ -1,5 +1,41 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
+import { Type } from "typebox";
 import WebSocket from "ws";
-import { connectionProblem, maxSize, WidgetError } from "./request";
+import { apiKeySecretRef, flag, secureAddress } from "../../../crds/fields";
+import { connectionProblem, maxSize, WidgetError } from "../request";
+import { at, defineApp, number } from "./app";
+
+export const truenas = defineApp({
+  options: Type.Object(
+    {
+      url: secureAddress(
+        "TrueNAS withdraws a key that is sent without encryption, so this has to be https.",
+      ),
+      apiKeySecretRef,
+      insecureSkipVerify: Type.Optional(
+        flag(
+          "Accept any TLS certificate. TrueNAS comes with a self-signed one.",
+        ),
+      ),
+    },
+    { description: "Load, uptime and alerts, from TrueNAS 25.04 or later." },
+  ),
+  labels: ["Load", "Uptime", "Alerts"],
+  async read({ url, insecureSkipVerify }, { key }) {
+    const address = at(url, "/api/current").replace(/^http/, "ws");
+    const [info, alerts] = (await callTrueNas(
+      address,
+      key,
+      ["system.info", "alert.list"],
+      insecureSkipVerify,
+    )) as any[];
+    return [
+      { percent: (number(info.loadavg[0]) / number(info.cores)) * 100 },
+      { seconds: number(info.uptime_seconds) },
+      number(alerts.filter(({ dismissed }: any) => !dismissed).length),
+    ];
+  },
+});
 
 const timeout = 10_000;
 

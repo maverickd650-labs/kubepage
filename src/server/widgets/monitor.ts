@@ -1,4 +1,4 @@
-import type { TileSpec } from "../../shared/crds.gen";
+import type { TileSpec } from "../../crds/tile";
 import type { Monitor } from "../../shared/page";
 import { isUntrusted, statusOf } from "./request";
 
