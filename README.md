@@ -94,8 +94,8 @@ It asks the Kubernetes API, not the store, so there is no key. It needs a permis
 `listExternalSecrets: true`: to list ExternalSecrets in the whole cluster. Kubernetes can't limit that to one store.
 kubepage asks the API server for only those of the store in the Tile, and the browser gets only the numbers.
 
-An ExternalSecret holds the names of keys in the store and any templates, not the values, which are in the Secret that
-it makes. The permission does not cover those Secrets.
+An ExternalSecret holds the names of keys in the store, and any templates with whatever is typed into them. The values
+from the store are in the Secret that it makes, which the permission does not cover.
 
 An ExternalSecret counts by its `spec.secretStoreRef`. One that names the store only for single entries, under
 `sourceRef`, does not count.
@@ -281,8 +281,8 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | `longhorn.io`               | `nodes`                             | `list`          |
 | `external-secrets.io`       | `externalsecrets`                   | `list`          |
 
-Only the first two are always needed, and the chart gives the last one only with `listExternalSecrets: true`. Leave out any other and the page still works, without the links,
-status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
+Only the first two are always needed. Leave out any other and the page still works, without the links,
+status or widgets that depend on it. The chart gives the last one only with `listExternalSecrets: true`. A Tile whose Dashboard does not exist is only reported if kubepage may list
 Dashboards in every namespace. Give the `secrets` permission with a Role that names the Secrets under
 `resourceNames`, not cluster-wide.
 
