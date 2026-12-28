@@ -57,9 +57,9 @@ export default function QuickLaunch({ page }: { page: Page }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const onOpenChange = (open: boolean) => {
-    setOpen(open);
-    if (!open) setWords("");
+  const close = () => {
+    setOpen(false);
+    setWords("");
   };
   const search = page.header.find(({ search }) => search)?.search;
   const text = words.trim();
@@ -73,7 +73,7 @@ export default function QuickLaunch({ page }: { page: Page }) {
     });
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={close}>
       {/* Otherwise it stays for a moment after it closes, and takes letters that are typed then. */}
       {open && (
         <Dialog.Portal>
@@ -87,7 +87,6 @@ export default function QuickLaunch({ page }: { page: Page }) {
               open
               items={choices}
               filter={null}
-              itemToStringValue={({ name }) => name}
               value={words}
               onValueChange={setWords}
               autoHighlight="always"
@@ -114,7 +113,7 @@ export default function QuickLaunch({ page }: { page: Page }) {
                       key={choice.id}
                       choice={choice}
                       onSelect={() => {
-                        onOpenChange(false);
+                        close();
                         choice.open();
                       }}
                     />

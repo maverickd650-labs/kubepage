@@ -743,6 +743,26 @@ describe("quick launch", () => {
     expect(input()).toBeNull();
   });
 
+  it("shows the icon of a tile", async () => {
+    const plex = tile("Plex", {
+      href: "https://plex.example.com",
+      icon: "plex",
+    });
+    await start({ groups: [group("Media", [plex])], bookmarks: [] });
+    await userEvent.keyboard("ple");
+    const icon = screen.getByRole("option").querySelector("img");
+    expect(icon?.src).toMatch(/\/plex\.png$/);
+  });
+
+  it("leaves a key alone that something else has handled", async () => {
+    await start();
+    const handle = (event: Event) => event.preventDefault();
+    document.addEventListener("keydown", handle);
+    await userEvent.keyboard("p");
+    document.removeEventListener("keydown", handle);
+    expect(input()).toBeNull();
+  });
+
   it("does not open anything for a space", async () => {
     const assign = await start();
     await userEvent.keyboard("{Control>}k{/Control} ");
