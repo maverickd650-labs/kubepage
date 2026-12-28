@@ -778,3 +778,17 @@ describe("quick launch", () => {
     expect(input()).toBeNull();
   });
 });
+
+describe("a page that can't be drawn", () => {
+  it("says so, and is tried again when it changes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Stands in for a fault in kubepage.
+    show({ groups: [null as unknown as Group] });
+    screen.getByRole("heading", { name: "Can't show this page" });
+    screen.getByText(/^TypeError: /);
+
+    sendPage({ groups: [group("Media", [tile("Plex")])] });
+    screen.getByText("Plex");
+    expect(screen.queryByText("Can't show this page")).toBeNull();
+  });
+});
