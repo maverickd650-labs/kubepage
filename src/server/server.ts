@@ -17,6 +17,7 @@ import { type Kind, type Watched, watchResources } from "./resources";
 import { SecretStore } from "./secrets";
 import { StatusWriter } from "./status";
 import { suggest } from "./suggestions";
+import { externalSecretReader } from "./widgets/api-server";
 import { headerReader } from "./widgets/header";
 import { checkAddress } from "./widgets/monitor";
 import { Poller } from "./widgets/poller";
@@ -74,6 +75,7 @@ export async function startServer(
       monitors: monitorPoller.states,
     }),
   );
+  const listExternalSecrets = externalSecretReader(kubeConfig);
   const readHeader = headerReader(kubeConfig);
 
   let suggestionsUrl: string | undefined;
@@ -100,6 +102,7 @@ export async function startServer(
       routes: watched.routes.read() ? watched.routes.list() : undefined,
       pods: watched.pods.read() ? watched.pods.list() : undefined,
       readSecret: secrets.read,
+      listExternalSecrets,
     };
     const own = watched.tiles
       .list()

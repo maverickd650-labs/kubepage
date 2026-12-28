@@ -7,6 +7,7 @@ import {
 } from "@kubernetes/client-node";
 import type { DashboardSpec } from "../../shared/crds.gen";
 import type { Disk, HeaderValues, Usage } from "../../shared/page";
+import { ask } from "./api-server";
 import type { Source } from "./poller";
 import { quantity } from "./quantity";
 import { type Request, WidgetError } from "./request";
@@ -23,8 +24,6 @@ type LonghornNode = KubernetesObject & {
     >;
   };
 };
-
-const timeout = 10_000;
 
 /** Finds the header widgets that show something the server has to read. By place in the header. */
 export function headerReader(
@@ -165,32 +164,6 @@ export async function readWeather(
   if (typeof temperature !== "number" || typeof code !== "number")
     throw new Error("expected a number");
   return { weather: { temperature, code, day: is_day === 1 } };
-}
-
-/** Waits for the API server, and says what is wrong in words that fit on the page. */
-async function ask<T>(answer: Promise<T>, notFound: string): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new WidgetError("No answer from the API server")),
-      timeout,
-    );
-  });
-  try {
-    return await Promise.race([answer, late]);
-  } catch (cause) {
-    if (cause instanceof WidgetError) throw cause;
-    const code = (cause as { code?: unknown } | undefined)?.code;
-    const problem =
-      code === 403
-        ? "kubepage is not allowed to read this"
-        : code === 404
-          ? notFound
-          : "Can't reach the API server";
-    throw new WidgetError(problem, { cause });
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 const sum = (values: number[]) =>

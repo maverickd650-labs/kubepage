@@ -1,4 +1,4 @@
-# All but readableSecrets are values of the bjw-s common chart, and any other value of it works too:
+# All but readableSecrets and listExternalSecrets are values of the bjw-s common chart, and any other value of it works too:
 # https://github.com/bjw-s-labs/helm-charts/tree/main/charts/library/common
 
 # The Secrets that kubepage may read, for the keys of app widgets: their names, by namespace.
@@ -6,6 +6,9 @@
 #   readableSecrets:
 #     default: [kubepage]
 readableSecrets: {}
+
+# Lets kubepage list the ExternalSecrets of every namespace, for the externalSecrets widget. Not the Secrets they make.
+listExternalSecrets: false
 
 defaultPodOptions:
   automountServiceAccountToken: true

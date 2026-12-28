@@ -579,6 +579,19 @@ spec:
                                 type: string
                                 enum: [number, percent, bytes, duration]
                                 default: number
+                    externalSecrets:
+                      description: >-
+                        How many ExternalSecrets of a ClusterSecretStore there are, are synced and are failing, and the
+                        time since the last sync. kubepage must be allowed to list them.
+                      type: object
+                      required: [clusterSecretStore]
+                      properties:
+                        clusterSecretStore:
+                          description: Only the ExternalSecrets that name this store in spec.secretStoreRef count.
+                          type: string
+                          minLength: 1
+                          pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
+                          maxLength: 253
                 monitor:
                   description: Shows whether an address answers. Use it for things without pods, or beside podLabels.
                   type: object

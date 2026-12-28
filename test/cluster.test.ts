@@ -710,6 +710,99 @@ describe.skipIf(!binaries)("with a real API server", () => {
     }
   }, 90_000);
 
+  it("counts the ExternalSecrets of one ClusterSecretStore, once it may list them", async () => {
+    const abort = new AbortController();
+    const externalSecret = (
+      name: string,
+      store: object,
+      ready?: string,
+      namespace = "default",
+    ) => ({
+      apiVersion: "external-secrets.io/v1",
+      kind: "ExternalSecret",
+      metadata: { name, namespace },
+      spec: { secretStoreRef: store },
+      ...(ready && {
+        status: { conditions: [{ type: "Ready", status: ready }] },
+      }),
+    });
+    const vault = { kind: "ClusterSecretStore", name: "vault" };
+    const allowed = {
+      apiVersion: rbac,
+      kind: "ClusterRole",
+      metadata: { name: "kubepage-external-secrets" },
+      rules: [
+        {
+          apiGroups: ["external-secrets.io"],
+          resources: ["externalsecrets"],
+          verbs: ["list"],
+        },
+      ],
+    };
+    let received = "";
+    try {
+      await api.applyFile("test/fixtures/external-secret-crd.yaml");
+      for (const resource of [
+        externalSecret("synced", vault, "True"),
+        externalSecret("failing", vault, "False", "kube-system"),
+        externalSecret("new", vault),
+        externalSecret("other", { ...vault, name: "other" }, "True"),
+        // A store of the same name that belongs to a namespace.
+        externalSecret("own", { ...vault, kind: "SecretStore" }, "True"),
+        externalSecret("entries", {}, "True"),
+      ]) {
+        const { status, ...rest } = resource;
+        await retry(() => api.apply(rest));
+        if (status) await api.applyStatus(resource);
+      }
+      await api.apply(dashboard({}));
+      await api.apply(
+        tile("vault", {
+          group: "Home",
+          widget: { externalSecrets: { clusterSecretStore: "vault" } },
+        }),
+      );
+      const response = await fetch(
+        `http://127.0.0.1:${server.port}/api/events`,
+        { signal: abort.signal },
+      );
+      void textOf(response)
+        .pipeTo(
+          new WritableStream({
+            write: (chunk) => {
+              received += chunk;
+            },
+          }),
+        )
+        .catch(() => {});
+      await retry(async () =>
+        expect(received).toContain(
+          '"default/vault":{"error":"kubepage is not allowed to read this"}',
+        ),
+      );
+
+      await api.apply(allowed);
+      await api.apply({
+        apiVersion: rbac,
+        kind: "ClusterRoleBinding",
+        metadata: { name: "kubepage-external-secrets" },
+        roleRef: {
+          apiGroup: "rbac.authorization.k8s.io",
+          kind: "ClusterRole",
+          name: "kubepage-external-secrets",
+        },
+        subjects: [user],
+      });
+      await retry(
+        async () =>
+          expect(received).toContain('"default/vault":{"values":[3,1,1,null]}'),
+        45,
+      );
+    } finally {
+      abort.abort();
+    }
+  }, 90_000);
+
   it("another replica shows the same page, and one with fewer namespaces shows only their tiles", async () => {
     const mock = createServer((_, response) =>
       response.end('["k",["kubectl"]]'),

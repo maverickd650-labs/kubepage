@@ -17,6 +17,7 @@ import {
 import { WebSocketServer } from "ws";
 import type { Secret } from "../src/server/secrets";
 import { suggest } from "../src/server/suggestions";
+import type { ExternalSecret } from "../src/server/widgets/api-server";
 import { checkAddress } from "../src/server/widgets/monitor";
 import { Poller } from "../src/server/widgets/poller";
 import { type Request, requestWithin } from "../src/server/widgets/request";
@@ -41,6 +42,16 @@ const request: Request = (url, options) =>
   );
 
 type Widget = NonNullable<TileSpec["widget"]>;
+const synced = (status: "True" | "False", secondsAgo: number) => ({
+  status: {
+    refreshTime: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+    conditions: [{ type: "Ready", status }],
+  },
+});
+const externalSecrets = async (store: string): Promise<ExternalSecret[]> =>
+  store === "vault"
+    ? [synced("True", 7200), synced("True", 600), synced("False", 9000), {}]
+    : [];
 const resolve = (widget: Widget, secret: Secret | undefined) =>
   resolveWidget(
     {
@@ -48,6 +59,7 @@ const resolve = (widget: Widget, secret: Secret | undefined) =>
       spec: { group: "A", widget },
     },
     () => secret,
+    externalSecrets,
   );
 const apiKeySecretRef = { name: "app", key: "token" };
 const tunnel = {
@@ -78,6 +90,7 @@ const all = (url: string): Required<Widget> => ({
       { label: "None", query: "nothing" },
     ],
   },
+  externalSecrets: { clusterSecretStore: "vault" },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -112,6 +125,7 @@ describe("each app", () => {
     ["homeassistant", ["2 / 3", "4 / 21", "7 / 12"]],
     ["truenas", [{ percent: 7.5 }, { seconds: 777_600 }, 1]],
     ["prometheusQuery", [148, { percent: 12.34 }, { bytes: 3e12 }, null]],
+    ["externalSecrets", [4, 2, 1, { seconds: expect.closeTo(600, 0) }]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(
@@ -120,7 +134,15 @@ describe("each app", () => {
   });
 
   it("covers every widget a Tile can have", () => {
-    expect(Object.keys(mockApps)).toEqual(Object.keys(all("")));
+    // This one asks the Kubernetes API, not an app.
+    const { externalSecrets: _, ...asked } = all("");
+    expect(Object.keys(mockApps)).toEqual(Object.keys(asked));
+  });
+
+  it("shows no last sync for a store that nothing uses", async () => {
+    expect(
+      await read("externalSecrets", { clusterSecretStore: "other" }),
+    ).toEqual([0, 0, 0, null]);
   });
 
   it("follows the optional settings", async () => {
@@ -617,6 +639,7 @@ describe("the Secret", () => {
           spec: { group: "A", widget },
         },
         readSecret,
+        externalSecrets,
       );
       return readSecret.mock.lastCall;
     };

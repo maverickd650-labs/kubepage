@@ -37,7 +37,8 @@ kind load docker-image "$image" --name "$cluster"
 helm upgrade --install kubepage chart \
   --set controllers.main.containers.main.image.repository="${image%:*}" \
   --set controllers.main.containers.main.image.tag="${image##*:}" \
-  --set 'readableSecrets.default={kubepage}'
+  --set 'readableSecrets.default={kubepage}' \
+  --set listExternalSecrets=true
 kubectl apply --server-side -f config/examples
 kubectl rollout status deployment/kubepage --timeout 90s
 kubectl wait --for condition=Ready dashboard/home --timeout 30s
@@ -46,3 +47,8 @@ kubectl port-forward service/kubepage 3000 &
 forward=$!
 curl --fail --silent --retry 10 --retry-connrefused http://localhost:3000/ | grep '<div id="root">'
 curl --fail --silent http://localhost:3000/api/page | jq --exit-status '.page.groups | length > 0'
+
+# kubepage may list ExternalSecrets, but not the Secrets they make.
+account=system:serviceaccount:default:kubepage
+kubectl auth can-i list externalsecrets.external-secrets.io --all-namespaces --as "$account"
+if kubectl auth can-i list secrets --all-namespaces --as "$account"; then exit 1; fi
