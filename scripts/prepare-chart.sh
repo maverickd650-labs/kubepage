@@ -4,14 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../chart"
 
-if [[ "${1:-}" != --offline ]]; then
-  # By digest, because helm dependency build trusts whatever the registry has under the version.
-  read -r version digest < <(sed -nE 's/^ +version: ([^ ]+) # (sha256:[0-9a-f]{64})$/\1 \2/p' Chart.yaml) ||
-    { echo "Chart.yaml has no version with a digest for the common chart" >&2; exit 1; }
-  mkdir -p charts
-  rm -f charts/common*.tgz
-  helm pull "oci://ghcr.io/bjw-s-labs/helm/common:$version@$digest" --destination charts
-fi
+# By digest, because helm dependency build trusts whatever the registry has under the version.
+read -r version digest < <(sed -nE 's/^ +version: ([^ ]+) # (sha256:[0-9a-f]{64})$/\1 \2/p' Chart.yaml) ||
+  { echo "Chart.yaml has no version with a digest for the common chart" >&2; exit 1; }
+mkdir -p charts
+rm -f charts/common*.tgz
+helm pull "oci://ghcr.io/bjw-s-labs/helm/common:$version@$digest" --destination charts
 tar -xzOf charts/common*.tgz common/values.schema.json | jq '
   del(."$id")
   | .properties.common = { type: "object" }
