@@ -17,6 +17,11 @@ if [[ -n "${CLAUDE_ENV_FILE:-}" ]]; then
   echo 'export PATH="$HOME/.local/share/mise/shims:$PATH"' >> "$CLAUDE_ENV_FILE"
 fi
 
+# Cloud sessions have a Chromium, and can't reach the address that the browser tests would download theirs from.
+if [[ -n "${CLAUDE_ENV_FILE:-}" && -x /opt/pw-browsers/chromium ]]; then
+  echo 'export BROWSER_PATH=/opt/pw-browsers/chromium' >> "$CLAUDE_ENV_FILE"
+fi
+
 mise trust --yes .mise/config.toml
 mise install --locked
 mise run deps

@@ -26,6 +26,12 @@ sources = ["scripts/get-envtest.sh"]
 outputs = [".envtest/kube-apiserver"]
 run = "scripts/get-envtest.sh && touch .envtest/kube-apiserver"
 
+[tasks.browser]
+description = "Download the Chromium that the browser tests use"
+depends = ["deps"]
+# BROWSER_PATH names one that is already there.
+run = '[ -n "${BROWSER_PATH:-}" ] || npx playwright-core install --no-shell chromium'
+
 [tasks.generate]
 description = "Generate the CRDs from the TypeBox schemas"
 depends = ["deps"]
@@ -47,8 +53,8 @@ depends = ["deps"]
 run = "npm run typecheck"
 
 [tasks.test]
-description = "Run the tests, those against a real Kubernetes API server included"
-depends = ["deps", "envtest"]
+description = "Run the tests, those against a real Kubernetes API server and in a real browser included"
+depends = ["deps", "envtest", "browser", "build"]
 run = "npm test"
 
 [tasks.audit]

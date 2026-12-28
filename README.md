@@ -303,7 +303,7 @@ The browser loads them from the jsDelivr CDN, unless a full address is given.
 
 ```sh
 mise install
-mise run test               # downloads a Kubernetes API server for the tests the first time
+mise run test               # downloads a Kubernetes API server and Chromium for the tests the first time
 mise run lint-fix && mise run typecheck
 npm run dev:server          # and, in a second terminal:
 npm run dev:web
