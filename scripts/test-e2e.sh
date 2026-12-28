@@ -49,6 +49,8 @@ curl --fail --silent --retry 10 --retry-connrefused http://localhost:3000/ | gre
 curl --fail --silent http://localhost:3000/api/page | jq --exit-status '.page.groups | length > 0'
 
 # kubepage may list ExternalSecrets, but not the Secrets they make.
+kubectl apply --server-side -f test/fixtures/external-secret-crd.yaml
+kubectl wait --for condition=Established crd/externalsecrets.external-secrets.io --timeout 30s
 account=system:serviceaccount:default:kubepage
 kubectl auth can-i list externalsecrets.external-secrets.io --all-namespaces --as "$account"
 if kubectl auth can-i list secrets --all-namespaces --as "$account"; then exit 1; fi
