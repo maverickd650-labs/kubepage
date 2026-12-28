@@ -602,6 +602,19 @@ spec:
                           minLength: 1
                           pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
                           maxLength: 253
+                    renovateOperator:
+                      description:
+                        Repositories, open pull requests, updates that wait for approval and failed runs of the
+                        Renovate Operator by mogenius. If it has a login, it has to allow anonymous
+                        reading.
+                      type: object
+                      required: [url]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
                 monitor:
                   description: Shows whether an address answers. Use it for things without pods, or beside podLabels.
                   type: object

@@ -91,6 +91,7 @@ const all = (url: string): Required<Widget> => ({
     ],
   },
   externalSecrets: { clusterSecretStore: "vault" },
+  renovateOperator: { url: `${url}/renovateOperator` },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -126,6 +127,7 @@ describe("each app", () => {
     ["truenas", [{ percent: 7.5 }, { seconds: 777_600 }, 1]],
     ["prometheusQuery", [148, { percent: 12.34 }, { bytes: 3e12 }, null]],
     ["externalSecrets", [4, 2, 1, { seconds: expect.closeTo(600, 0) }]],
+    ["renovateOperator", [3, 8, 5, 1]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(
@@ -198,7 +200,7 @@ describe("each app", () => {
 
   it.each(
     Object.keys(mockApps).filter(
-      (name) => !name.startsWith("prometheus"),
+      (name) => mockApps[name]?.auth || name === "truenas",
     ) as (keyof Widget)[],
   )("%s says when its key is refused", async (name) => {
     const wrong = {
@@ -255,6 +257,12 @@ describe("each app", () => {
         null,
         null,
       ]);
+    });
+    it("Renovate Operator has not finished a run", async () => {
+      const projects = [{ name: "example/one", status: "scheduled" }];
+      expect(
+        await answer("renovateOperator", { "/renovatejobs": [{ projects }] }),
+      ).toEqual([1, null, null, 0]);
     });
     it("Paperless-ngx has no inbox tag", async () => {
       expect(

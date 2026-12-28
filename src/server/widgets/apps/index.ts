@@ -10,6 +10,7 @@ import { plex } from "./plex";
 import { pocketid } from "./pocketid";
 import { prometheus } from "./prometheus";
 import { prometheusQuery } from "./prometheusQuery";
+import { renovateOperator } from "./renovateOperator";
 import { stash } from "./stash";
 import { truenas } from "./truenas";
 import { unifi } from "./unifi";
@@ -31,4 +32,5 @@ export const apps = {
   truenas,
   prometheusQuery,
   externalSecrets,
+  renovateOperator,
 };
