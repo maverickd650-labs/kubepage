@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.4.0](https://github.com/maverickd650-labs/kubepage/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* add a quick launch button and hover details on touchscreens ([db49167](https://github.com/maverickd650-labs/kubepage/commit/db49167b47377721bb7576d7ea254d6a47b06cbf))
+* add a quick launch button and hover details on touchscreens ([174189e](https://github.com/maverickd650-labs/kubepage/commit/174189e43aeec9dde3bea3e9c97a5f69c4735db3))
+* add a Renovate Operator widget ([b59b7c0](https://github.com/maverickd650-labs/kubepage/commit/b59b7c0d827cddba4fdb6f0a88e60b6e8f42afc3))
+* add a Renovate Operator widget ([a9497e2](https://github.com/maverickd650-labs/kubepage/commit/a9497e293865543789f2dae3a600bf60f9840b6a))
+* report a missing External Secrets permission in Ready ([194631c](https://github.com/maverickd650-labs/kubepage/commit/194631cedbe0a8a7869ffcf6713c7611113f3b48))
+* report a missing External Secrets permission in Ready ([adeaa94](https://github.com/maverickd650-labs/kubepage/commit/adeaa9443a69deca63c444915fd7363f57ee0f35))
+
+
+### Tests
+
+* cover an empty answer about a permission ([c59cfc4](https://github.com/maverickd650-labs/kubepage/commit/c59cfc472094438522af97e13be082a33338a304))
+* cover the full width of the page ([593e35a](https://github.com/maverickd650-labs/kubepage/commit/593e35afd1bcc1520ae4182aa5da187f56b11653))
+* cover the longest wait between watch retries ([d1f774b](https://github.com/maverickd650-labs/kubepage/commit/d1f774b294f41086b830d5c3b8ca290213d1b4e5))
+* open the built page in a real browser ([9410a6e](https://github.com/maverickd650-labs/kubepage/commit/9410a6e48554da0d8299881516ef39ac0b452762))
+* open the built page in a real browser ([fb072bc](https://github.com/maverickd650-labs/kubepage/commit/fb072bcd40a7fdfb4c763b91c31436d5faf4c173))
+* shorten the waits in the cluster tests ([6ed507e](https://github.com/maverickd650-labs/kubepage/commit/6ed507e64a82c08f8ceced7908a4fe17adb49b68))
+* shorten the waits in the cluster tests ([2115329](https://github.com/maverickd650-labs/kubepage/commit/21153296244e0dcb739234bfcd81cdd55ab20349))
+
+
+### Miscellaneous Chores
+
+* **deps:** update ghcr.io/bjw-s-labs/helm/common docker tag to v5.5.2 ([be0b1ee](https://github.com/maverickd650-labs/kubepage/commit/be0b1ee5eff60aca27e84e66eeaa49f6521566fb))
+* **deps:** update ghcr.io/bjw-s-labs/helm/common docker tag to v5.5.2 ([6c58cf2](https://github.com/maverickd650-labs/kubepage/commit/6c58cf2f898da89059d49517c9ebef59fbcdd250))
+* wait 3 days before updating npm packages ([43d8f60](https://github.com/maverickd650-labs/kubepage/commit/43d8f605155c9b4d11c93bbc83ad16523ff54de1))
+* wait 3 days before updating npm packages ([ba5608f](https://github.com/maverickd650-labs/kubepage/commit/ba5608f2f0ec18ebb251543f2ceefcda0b6e33f2))
+
 ## [0.3.0](https://github.com/maverickd650-labs/kubepage/compare/v0.2.0...v0.3.0) (2026-12-28)
 
 
