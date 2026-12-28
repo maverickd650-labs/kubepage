@@ -546,6 +546,11 @@ spec:
                               minLength: 1
                               pattern: ^[-._a-zA-Z0-9]+$
                               maxLength: 253
+                        username:
+                          description: The TrueNAS user that the API key belongs to. TrueNAS 28 and later need it.
+                          type: string
+                          minLength: 1
+                          maxLength: 256
                         insecureSkipVerify:
                           description: Accept any TLS certificate. TrueNAS comes with a self-signed one.
                           type: boolean
