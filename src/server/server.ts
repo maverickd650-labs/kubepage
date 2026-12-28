@@ -152,6 +152,7 @@ export async function startServer(
       onWatched: (watched) => {
         for (const poller of pollers)
           watched ? poller.resume() : poller.pause();
+        if (watched) widgets.refresh();
       },
     },
     "dist/web",

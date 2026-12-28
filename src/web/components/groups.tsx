@@ -167,9 +167,9 @@ function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
 }
 
 const badgeColors = {
-  green: "text-emerald-600 dark:text-emerald-500/80",
-  orange: "text-orange-500 dark:text-orange-400/80",
-  red: "text-rose-600 dark:text-rose-500/80",
+  green: "text-emerald-700 dark:text-emerald-400",
+  orange: "text-orange-800 dark:text-orange-400",
+  red: "text-rose-700 dark:text-rose-400",
 };
 
 interface BadgeProps {

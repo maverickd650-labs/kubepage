@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/server/app";
 import { Feed } from "../src/server/feed";
+import { textOf } from "./text-of";
 
 const app = (webRoot = "none") => {
   const page = new Feed(() => ({ page: null }));
@@ -72,5 +73,30 @@ describe("the server", () => {
     expect(next.status).toBe(200);
     await Promise.all([next, ...pages.slice(1)].map(({ close }) => close()));
     expect(onWatched.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("lets old numbers be cleared before it sends any", async () => {
+    let numbers = { tiles: { plex: 1 } };
+    const widgets = new Feed(() => numbers);
+    widgets.refresh();
+    const server = createApp(
+      {
+        page: new Feed(() => undefined),
+        widgets,
+        suggest: async () => [],
+        onWatched: (watched) => {
+          if (watched) numbers = { tiles: { plex: 2 } };
+          widgets.refresh();
+        },
+      },
+      "none",
+    );
+    const reader = textOf(await server.request("/api/events")).getReader();
+    let sent = "";
+    while (!sent.includes("event: widgets"))
+      sent += (await reader.read()).value;
+    await reader.cancel();
+    expect(sent).toContain('{"plex":2}');
+    expect(sent).not.toContain('{"plex":1}');
   });
 });

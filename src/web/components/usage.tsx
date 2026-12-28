@@ -15,12 +15,14 @@ export function UsageBlock({
     <Block icon={icon} name={name}>
       <Line
         icon="mdi-memory"
+        label="CPU"
         title={`CPU of ${name}`}
         text={used ? formatPercent(used.cpu, total.cpu) : "-"}
       />
       <Bar part={used?.cpu ?? 0} total={total.cpu} />
       <Line
         icon="mdi-chip"
+        label="Free memory"
         title={
           memory ? `Memory of ${name}: ${memory} used` : `Memory of ${name}`
         }
@@ -64,16 +66,21 @@ function Block({
 
 function Line({
   icon,
+  label,
   title,
   text,
 }: {
   icon: string;
+  label: string;
   title: string;
   text: string;
 }) {
   return (
     <div className="flex items-center justify-between" title={title}>
-      <span className="pl-0.5">{text}</span>
+      <span className="pl-0.5">
+        <span className="sr-only">{label}: </span>
+        {text}
+      </span>
       <Glyph icon={icon} size={12} />
     </div>
   );
