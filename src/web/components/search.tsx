@@ -34,6 +34,23 @@ export function searchWeb(words: string, options: Options): void {
   else window.location.assign(address);
 }
 
+export function SearchGlyph({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      aria-hidden
+    >
+      <circle cx="10" cy="10" r="7" />
+      <path d="m15.5 15.5 6 6" />
+    </svg>
+  );
+}
+
 export function Search(options: Options) {
   const [words, setWords] = useState("");
   const [chosen, setChosen] = useState(-1);
@@ -99,18 +116,7 @@ export function Search(options: Options) {
         aria-label="Search"
         className="flex w-11 cursor-pointer items-center justify-center rounded-r-[5px] bg-page-600/40 text-white dark:bg-white/10"
       >
-        <svg
-          viewBox="0 0 24 24"
-          className="size-3.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          aria-hidden
-        >
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15.5 15.5 6 6" />
-        </svg>
+        <SearchGlyph className="size-3.5" />
       </button>
       {showing && (
         <ul
