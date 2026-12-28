@@ -145,7 +145,7 @@ export function callTrueNas(
       }
       // Events have no id, so nothing waits for them.
       const answered = waiting.get(answer?.id);
-      if (!answer || !answered) return;
+      if (!answer || typeof answered !== "function") return;
       waiting.delete(answer.id);
       answered(answer);
     });
