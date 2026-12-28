@@ -169,6 +169,27 @@ describe("each app", () => {
     );
   });
 
+  it("shows the answer to a Prometheus query as a duration", async () => {
+    const queries = [
+      { label: "Age", query: "count(up)", format: "duration" as const },
+    ];
+    expect(await read("prometheusQuery", { queries })).toEqual([
+      { seconds: 148 },
+    ]);
+  });
+
+  it("asks a Stash that has no sign-in without a key", async () => {
+    const ask = vi.fn<Request>(async () => ({
+      data: { stats: { scene_count: 7 } },
+    }));
+    const widget: Widget = { stash: { url: "http://stash", show: ["scenes"] } };
+    expect(await resolve(widget, undefined)?.read?.(ask)).toEqual([7]);
+    expect(ask).toHaveBeenCalledExactlyOnceWith(
+      "http://stash/graphql",
+      expect.objectContaining({ headers: {} }),
+    );
+  });
+
   it("does not pick one of several answers to a Prometheus query", async () => {
     await expect(
       read("prometheusQuery", { queries: [{ label: "Up", query: "up" }] }),
