@@ -6,7 +6,12 @@
     "github>maverickd650-labs/.github//renovate/default.json5",
     // Security fixes in packages that only our dependencies depend on.
     ":maintainLockFilesMonthly",
+    // Waits 3 days before updating an npm package, so that a compromised release has time to be
+    // found. Security fixes don't wait.
+    "security:minimumReleaseAgeNpm",
   ],
+  // Makes npm keep to those 3 days too, for the packages that only our dependencies depend on.
+  npm: { minimumReleaseAgePackageManagerSync: true },
   // The only chart is the common chart, which the manager below updates along with its digest.
   helmv3: { enabled: false },
   customManagers: [
