@@ -523,6 +523,15 @@ export interface TileSpec {
         format?: "number" | "percent" | "bytes" | "duration";
       }[];
     };
+    /**
+     * How many ExternalSecrets of a ClusterSecretStore there are, are synced and are failing, and the time since the last sync. kubepage must be allowed to list them.
+     */
+    externalSecrets?: {
+      /**
+       * Only the ExternalSecrets that name this store in spec.secretStoreRef count.
+       */
+      clusterSecretStore: string;
+    };
   };
   /**
    * Shows whether an address answers. Use it for things without pods, or beside podLabels.

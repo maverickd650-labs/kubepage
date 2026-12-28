@@ -21,5 +21,6 @@ tar -xzOf charts/common*.tgz common/values.schema.json | jq '
         type: "array", minItems: 1, uniqueItems: true, items: { type: "string", minLength: 1 }
       }
     }
+  | .properties.listExternalSecrets = { type: "boolean" }
   | .additionalProperties = false
 ' > values.schema.json

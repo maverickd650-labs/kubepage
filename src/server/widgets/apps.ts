@@ -1,6 +1,7 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: apps answer with any JSON, and a field that is not there counts as an error
 import type { TileSpec } from "../../shared/crds.gen";
 import type { WidgetValue } from "../../shared/page";
+import type { ExternalSecretReader } from "./api-server";
 import { type Request, WidgetError } from "./request";
 import { callTrueNas } from "./truenas";
 
@@ -17,7 +18,12 @@ export interface Secrets {
 export interface App<O> {
   /** Shown under the values, in the same order. */
   labels: string[] | ((options: O) => string[]);
-  read(options: O, secrets: Secrets, request: Request): Promise<WidgetValue[]>;
+  read(
+    options: O,
+    secrets: Secrets,
+    request: Request,
+    listExternalSecrets: ExternalSecretReader,
+  ): Promise<WidgetValue[]>;
 }
 
 /** Each library takes a request of its own, so an answer that lists thousands could stop the server. */
@@ -352,6 +358,35 @@ export const apps: { [Name in keyof Options]: App<Options[Name]> } = {
           return format === "duration" ? { seconds: value } : value;
         }),
       );
+    },
+  },
+
+  externalSecrets: {
+    labels: ["Total", "Synced", "Failing", "Last sync"],
+    async read({ clusterSecretStore }, _, __, listExternalSecrets) {
+      const all = await listExternalSecrets(clusterSecretStore);
+      const ready = (value: string) =>
+        all.filter(({ status }) =>
+          status?.conditions?.some(
+            ({ type, status }) => type === "Ready" && status === value,
+          ),
+        ).length;
+      const syncs = all.flatMap(({ status }) =>
+        status?.refreshTime ? [Date.parse(status.refreshTime)] : [],
+      );
+      return [
+        all.length,
+        ready("True"),
+        // One that has not been tried yet is neither.
+        ready("False"),
+        syncs.length === 0
+          ? null
+          : {
+              seconds: number(
+                Math.max(0, (Date.now() - Math.max(...syncs)) / 1000),
+              ),
+            },
+      ];
     },
   },
 };

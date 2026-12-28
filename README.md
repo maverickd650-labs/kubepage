@@ -68,6 +68,7 @@ that you [list when you install it](#install).
 | `prometheusQuery` | The answers to up to four queries of your own                            | `queries`, each with a `label`, a `query` that gives one number, and a `format`                                                                                                                                                                 |
 | `homeassistant`   | People at home, lights and switches that are on                          | Long-lived access token of an administrator, which Home Assistant asks for to count these                                                                                                                                                       |
 | `truenas`         | CPU load, uptime, alerts                                                 | API key, TrueNAS 25.04 or later, and an `https` address. `insecureSkipVerify: true` if its certificate is self-signed                                                                                                                           |
+| `externalSecrets` | ExternalSecrets in total, synced and failing, time since the last sync   | No `url`, but a `clusterSecretStore` and [a permission](#external-secrets)                                                                                                                                                                      |
 
 Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
 does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
@@ -77,6 +78,27 @@ Anyone who may create a Tile, in any namespace that kubepage reads them from, ca
 may read to an address they choose. So list only Secrets made for kubepage, and grant creating Tiles as you would
 grant reading those. `TILE_NAMESPACES` limits where Tiles count. They can also have it send requests to
 any address it can reach, inside the cluster too, and learn whether something answers.
+
+### External Secrets
+
+This counts the ExternalSecrets of one ClusterSecretStore, in every namespace:
+
+```yaml
+spec:
+  widget:
+    externalSecrets:
+      clusterSecretStore: vault
+```
+
+It asks the Kubernetes API, not the store, so there is no key. It needs a permission that the chart only gives with
+`listExternalSecrets: true`: to list ExternalSecrets in the whole cluster. Kubernetes can't limit that to one store.
+kubepage asks the API server for only those of the store in the Tile, and the browser gets only the numbers.
+
+An ExternalSecret holds the names of keys in the store, and any templates with whatever is typed into them. The values
+from the store are in the Secret that it makes, which the permission does not cover.
+
+An ExternalSecret counts by its `spec.secretStoreRef`. One that names the store only for single entries, under
+`sourceRef`, does not count.
 
 ## Monitors
 
@@ -257,9 +279,10 @@ DASHBOARD_NAMESPACE=default npm start   # http://localhost:3000
 | core                        | `nodes`                             | `list`          |
 | `metrics.k8s.io`            | `nodes`                             | `list`          |
 | `longhorn.io`               | `nodes`                             | `list`          |
+| `external-secrets.io`       | `externalsecrets`                   | `list`          |
 
 Only the first two are always needed. Leave out any other and the page still works, without the links,
-status or widgets that depend on it. A Tile whose Dashboard does not exist is only reported if kubepage may list
+status or widgets that depend on it. The chart gives the last one only with `listExternalSecrets: true`. A Tile whose Dashboard does not exist is only reported if kubepage may list
 Dashboards in every namespace. Give the `secrets` permission with a Role that names the Secrets under
 `resourceNames`, not cluster-wide.
 

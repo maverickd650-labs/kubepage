@@ -9,6 +9,7 @@ const tile = (spec: Partial<TileSpec>) => ({
   spec: { group: "A", ...spec },
 });
 const readSecret = () => undefined;
+const listExternalSecrets = async () => [];
 const route = (hostnames?: string[], namespace = "apps") => ({
   metadata: { name: "app", namespace },
   spec: { hostnames },
@@ -37,6 +38,7 @@ describe("links", () => {
       routes,
       pods: [],
       readSecret,
+      listExternalSecrets,
     });
     return href ?? problem?.reason;
   };
@@ -87,7 +89,13 @@ describe("pod status", () => {
   const status = (
     pods: Pod[] | undefined,
     podLabels: Record<string, string> | undefined = { app: "x" },
-  ) => resolveTile(tile({ podLabels }), { routes: [], pods, readSecret }).pods;
+  ) =>
+    resolveTile(tile({ podLabels }), {
+      routes: [],
+      pods,
+      readSecret,
+      listExternalSecrets,
+    }).pods;
   it.each([
     ["all ready", [pod(true), pod(true)], "running"],
     ["some ready", [pod(true), pod(false)], "partial"],
