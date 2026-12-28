@@ -243,6 +243,14 @@ describe("the page", () => {
     expect(dark()).toBe(true);
   });
 
+  it("is as wide as a container, or as the window", () => {
+    show({});
+    const main = screen.getByRole("main");
+    expect(main.classList.contains("container")).toBe(true);
+    sendPage({ fullWidth: true });
+    expect(main.classList.contains("container")).toBe(false);
+  });
+
   it("can have a background, whose address can't add other styles", () => {
     show({
       background: {
