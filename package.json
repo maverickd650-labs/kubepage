@@ -18,10 +18,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/manrope": "^6.0.0",
     "@hono/node-server": "^2.2.0",
     "@kubernetes/client-node": "^2.0.3",
-    "cmdk": "^1.1.1",
     "hono": "^5.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

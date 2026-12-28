@@ -3,6 +3,7 @@ import { formatClock } from "../src/web/components/clock";
 import { resolveIcon } from "../src/web/components/icon";
 import { searchAddress } from "../src/web/components/search";
 import { formatValue } from "../src/web/components/widget";
+import { matchName } from "../src/web/match-name";
 
 describe("resolveIcon", () => {
   it.each([
@@ -112,5 +113,27 @@ describe("formatValue", () => {
     [{ seconds: 90_000 }, "1d 1h"],
   ])("%j", (value, text) => {
     expect(formatValue(value, "en-GB")).toBe(text);
+  });
+});
+
+describe("matchName", () => {
+  it("wants every letter, in order", () => {
+    expect(matchName("Plex", "Plex")).toBe(1);
+    expect(matchName("Plex", "plx")).toBeGreaterThan(0);
+    expect(matchName("Plex", "pxl")).toBe(0);
+    expect(matchName("Plex", "plexx")).toBe(0);
+  });
+
+  it.each([
+    ["the whole name", "Plex", "Plexamp", "plex"],
+    ["the start before a later word", "Home Assistant", "My Home", "home"],
+    ["a later word before the middle", "Pocket ID", "Grid", "id"],
+    ["a space before another sign", "Read news", "Read/news", "news"],
+    ["a dash like a space", "Paperless-ngx", "Paperless/ngx", "ngx"],
+    ["letters together before those apart", "Plex", "Paperless", "ple"],
+    ["the first letters of words", "Home Assistant", "Chat", "ha"],
+    ["fewer words skipped", "A b news", "A b c news", "anews"],
+  ])("prefers %s", (_, better, worse, words) => {
+    expect(matchName(better, words)).toBeGreaterThan(matchName(worse, words));
   });
 });
