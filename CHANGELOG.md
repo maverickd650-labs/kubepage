@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.3.0](https://github.com/maverickd650-labs/kubepage/compare/v0.2.0...v0.3.0) (2026-12-28)
+
+
+### Features
+
+* count the ExternalSecrets of a ClusterSecretStore ([40ae8da](https://github.com/maverickd650-labs/kubepage/commit/40ae8daa474e9527ba7122464935bb5ef9f53181))
+* count the ExternalSecrets of a ClusterSecretStore ([557c6e2](https://github.com/maverickd650-labs/kubepage/commit/557c6e2153718c164eb486ea2914a82c9ed463af))
+* generate the CRDs from TypeBox, support TrueNAS 28 and show drawing errors ([6446f7a](https://github.com/maverickd650-labs/kubepage/commit/6446f7ac5b67d38e562c148ae82b0b4359105d21))
+* show a message when the page can't be drawn, instead of a blank page ([d0a79ce](https://github.com/maverickd650-labs/kubepage/commit/d0a79cea3a122d73dbfa658fef45d25c5738977b))
+* support the sign-in that TrueNAS 28 needs, with a username in the truenas widget ([7d7dcdd](https://github.com/maverickd650-labs/kubepage/commit/7d7dcdd8870de29eed0c75e2f46a7a9181a3bb4e))
+
+
+### Bug Fixes
+
+* keep numbers on a returning tab, and make badges and header readings accessible ([63c3755](https://github.com/maverickd650-labs/kubepage/commit/63c375519bfb6af92708b0f4f2a8af79c3f4b960))
+* keep numbers on a returning tab, and make badges and header readings accessible ([8e8a47d](https://github.com/maverickd650-labs/kubepage/commit/8e8a47d23cd19113f79c2e4a610056aaf10fb52a))
+
+
+### Code Refactoring
+
+* check that a TrueNAS answer has a request waiting for it by type ([2138190](https://github.com/maverickd650-labs/kubepage/commit/2138190a4ebc57d5b9d5e26b01383abc3f610bc3))
+* generate the CRDs from TypeBox schemas, and give each app widget its own file ([f3e0b3a](https://github.com/maverickd650-labs/kubepage/commit/f3e0b3ace91cf7ee46ef1bf52e61c0b0fc8a033e))
+* match TrueNAS's answers to the requests that wait for them ([13759fd](https://github.com/maverickd650-labs/kubepage/commit/13759fdfe6a4fd4fc41325dcedec13c5e43acfd7))
+* replace cmdk with Base UI in quick launch ([26ebf06](https://github.com/maverickd650-labs/kubepage/commit/26ebf069b031b2c0dff39d12c742c633a805b6e1))
+* replace cmdk with Base UI in quick launch ([57bbb8e](https://github.com/maverickd650-labs/kubepage/commit/57bbb8e790eb2021db4283757dedee03e5d33d95))
+
+
+### Documentation
+
+* bring the README up to date, and its version with each release ([28f442f](https://github.com/maverickd650-labs/kubepage/commit/28f442f46fc21e26381850d14ccb039f66737991))
+* format the table of widgets ([ac6cba8](https://github.com/maverickd650-labs/kubepage/commit/ac6cba8e246901e693dd6ea883468a2f98d98167))
+* say what an ExternalSecret can hold ([41c8726](https://github.com/maverickd650-labs/kubepage/commit/41c872657d3f999b49f3902b2d84412dcee45a79))
+
+
+### Tests
+
+* cover the last branches of the app widgets and the failure message ([f0a6bba](https://github.com/maverickd650-labs/kubepage/commit/f0a6bbaa8de388060742e6e8541788f238cc02a7))
+* cover the last lines and branches of quick launch ([c0ef6e1](https://github.com/maverickd650-labs/kubepage/commit/c0ef6e1dc08f73406ecb73baacea0d263b2ec255))
+* define ExternalSecrets before asking who may list them ([deaebed](https://github.com/maverickd650-labs/kubepage/commit/deaebed82128ce930568f0a4a4052e2c5473bceb))
+* wait for the writes of every replica before comparing statuses ([57df65d](https://github.com/maverickd650-labs/kubepage/commit/57df65d149c949bd4ff85678f9e58b01ea556684))
+
+
+### Miscellaneous Chores
+
+* **deps:** update jdx/mise-action action to v5.7.1 ([34e6af8](https://github.com/maverickd650-labs/kubepage/commit/34e6af81262038ad0ae66f11b49a01f198e40361))
+* **deps:** update jdx/mise-action action to v5.7.1 ([66b990f](https://github.com/maverickd650-labs/kubepage/commit/66b990f5ddfed10b4e983382654f3e912871fecd))
+* remove an unused option from prepare-chart.sh ([1931d8c](https://github.com/maverickd650-labs/kubepage/commit/1931d8c7c1066eb8ff615c0ae3b8f1e2e084084b))
+
 ## [0.2.0](https://github.com/maverickd650-labs/kubepage/compare/v0.1.3...v0.2.0) (2026-12-27)
 
 
