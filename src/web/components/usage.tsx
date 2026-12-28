@@ -28,6 +28,11 @@ export function UsageBlock({
         }
         // What is free, as in Homepage.
         text={used ? formatMemory(total.memory - used.memory) : "-"}
+        touchText={
+          used
+            ? `${formatGibibytes(total.memory - used.memory)} of ${formatMemory(total.memory)} free`
+            : undefined
+        }
       />
       <Bar part={used?.memory ?? 0} total={total.memory} />
     </Block>
@@ -69,17 +74,21 @@ function Line({
   label,
   title,
   text,
+  touchText,
 }: {
   icon: string;
   label: string;
   title: string;
   text: string;
+  /** Takes the place of the text on screens that can't hover, to say what is in the title. */
+  touchText?: string;
 }) {
   return (
-    <div className="flex items-center justify-between" title={title}>
+    <div className="flex items-center justify-between gap-2" title={title}>
       <span className="pl-0.5">
         <span className="sr-only">{label}: </span>
-        {text}
+        <span className={touchText && "touch:hidden"}>{text}</span>
+        {touchText && <span className="hidden touch:inline">{touchText}</span>}
       </span>
       <Glyph icon={icon} size={12} />
     </div>
@@ -116,7 +125,13 @@ function formatPercent(part: number, total: number): string {
 
 /** In GiB, because that is how memory is sized and how Kubernetes writes it. */
 export function formatMemory(bytes: number, locale?: string): string {
+  return `${formatGibibytes(bytes, locale)} GiB`;
+}
+
+function formatGibibytes(bytes: number, locale?: string): string {
   const gibibytes = bytes / 2 ** 30;
   const maximumFractionDigits = gibibytes < 10 ? 1 : 0;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits }).format(gibibytes)} GiB`;
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(
+    gibibytes,
+  );
 }

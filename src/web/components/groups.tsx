@@ -162,6 +162,11 @@ function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
       title={milliseconds === undefined ? undefined : `${milliseconds} ms`}
     >
       {up ? "Up" : "Down"}
+      {milliseconds !== undefined && (
+        <span className="hidden normal-case touch:inline">
+          {` ${milliseconds} ms`}
+        </span>
+      )}
     </Badge>
   );
 }

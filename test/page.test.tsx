@@ -243,6 +243,14 @@ describe("the page", () => {
     expect(dark()).toBe(true);
   });
 
+  it("is as wide as a container, or as the window", () => {
+    show({});
+    const main = screen.getByRole("main");
+    expect(main.classList.contains("container")).toBe(true);
+    sendPage({ fullWidth: true });
+    expect(main.classList.contains("container")).toBe(false);
+  });
+
   it("can have a background, whose address can't add other styles", () => {
     show({
       background: {
@@ -313,7 +321,7 @@ describe("tiles", () => {
         .getAllByText(/^(Pods|Site):/)
         .map((label) => label.parentElement);
     expect(badges("A").map((badge) => badge?.textContent)).toEqual([
-      "Site: Up",
+      "Site: Up 12 ms",
       "Pods: running",
     ]);
     expect(badges("A")[0]?.title).toBe("12 ms");
@@ -502,9 +510,9 @@ describe("the header", () => {
     const banner = screen.getByRole("banner");
     expect(banner.textContent).toBe("");
     sendHeader(usage, disks, weather);
-    // Memory is what is free. A node that can't be measured has dashes.
+    // Memory is what is free, in a text for a mouse and one for touchscreens, of which the styles show one. A node that can't be measured has dashes.
     expect(banner.textContent).toBe(
-      "CPU: 25%Free memory: 24 GiBhomeCPU: -Free memory: -node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain",
+      "CPU: 25%Free memory: 24 GiB24 of 32 GiB freehomeCPU: -Free memory: -node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain",
     );
     screen.getByTitle("Memory of home: 8 GiB of 32 GiB used");
     expect(screen.getByRole("link").getAttribute("href")).toBe(
@@ -730,6 +738,15 @@ describe("quick launch", () => {
     expect(assign).toHaveBeenCalledWith("https://grafana.example.com");
   });
 
+  it("opens with the button for touchscreens, ready to type", async () => {
+    const assign = await start();
+    await userEvent.click(screen.getByRole("button", { name: "Quick launch" }));
+    expect(document.activeElement).toBe(input());
+    await userEvent.keyboard("graf{Enter}");
+    expect(assign.mock.calls).toEqual([["https://grafana.example.com"]]);
+    expect(input()).toBeNull();
+  });
+
   it("goes round with the arrow keys, and opens a click", async () => {
     const assign = await start();
     await userEvent.keyboard("{Control>}k{/Control}{ArrowUp}");
@@ -808,6 +825,7 @@ describe("quick launch", () => {
     await start({ quickLaunch: false });
     await userEvent.keyboard("ple{Control>}k{/Control}");
     expect(input()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Quick launch" })).toBeNull();
   });
 });
 

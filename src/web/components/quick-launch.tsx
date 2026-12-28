@@ -5,7 +5,7 @@ import type { Group, Page } from "../../shared/page";
 import { matchName } from "../match-name";
 import { LinkIcon } from "./bookmarks";
 import { Icon } from "./icon";
-import { type Options, searchWeb } from "./search";
+import { type Options, SearchGlyph, searchWeb } from "./search";
 
 interface Choice {
   /** Unique among the choices. */
@@ -17,7 +17,7 @@ interface Choice {
   open: () => void;
 }
 
-/** Finds a tile or bookmark by typing anywhere on the page. */
+/** Finds a tile or bookmark by typing anywhere on the page, or with a button on touchscreens. */
 export default function QuickLaunch({ page }: { page: Page }) {
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState("");
@@ -74,6 +74,16 @@ export default function QuickLaunch({ page }: { page: Page }) {
 
   return (
     <Dialog.Root open={open} onOpenChange={close}>
+      {/* Typing opens it elsewhere, but a phone has no keyboard until there is something to type in. */}
+      <button
+        type="button"
+        aria-label="Quick launch"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="fixed right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-10 hidden size-12 cursor-pointer items-center justify-center rounded-full bg-page-600 text-white shadow-lg touch:flex"
+      >
+        <SearchGlyph className="size-5" />
+      </button>
       {/* Otherwise it stays for a moment after it closes, and takes letters that are typed then. */}
       {open && (
         <Dialog.Portal>
@@ -103,7 +113,7 @@ export default function QuickLaunch({ page }: { page: Page }) {
                 }}
                 className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
               />
-              <div className="flex max-h-[60vh] flex-col border-t border-page-300 dark:border-page-700">
+              <div className="flex max-h-[60vh] flex-col touch:max-h-[35vh] border-t border-page-300 dark:border-page-700">
                 <Autocomplete.Empty className="px-6 py-5 text-sm empty:hidden">
                   Nothing found
                 </Autocomplete.Empty>

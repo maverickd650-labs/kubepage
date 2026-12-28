@@ -146,7 +146,7 @@ Groups go one level deep. Bookmarks with the name of one of these groups show in
 
 Start typing anywhere on the page, or press Ctrl+K (⌘K on a Mac), to find a tile or bookmark on any tab. Enter opens
 the first one, and the arrow keys choose another. If the header has a search box, the last choice searches the web
-with it. Set `quickLaunch: false` in the Dashboard to turn it off.
+with it. Touchscreens have a button for it in the bottom right corner. Set `quickLaunch: false` in the Dashboard to turn it off.
 
 ## Header widgets
 
