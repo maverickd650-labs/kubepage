@@ -282,6 +282,47 @@ export const mockApps: Record<string, MockApp> = {
       },
     },
   },
+  renovateOperator: {
+    paths: {
+      "/api/v1/renovatejobs": [
+        {
+          name: "apps",
+          namespace: "default",
+          projects: [
+            {
+              name: "example/one",
+              status: "completed",
+              prActivity: {
+                automerged: 5,
+                created: 1,
+                updated: 2,
+                needsApproval: 4,
+                unchanged: 3,
+              },
+            },
+            { name: "example/two", status: "failed" },
+          ],
+        },
+        {
+          name: "cluster",
+          namespace: "default",
+          projects: [
+            {
+              name: "example/three",
+              status: "running",
+              prActivity: {
+                automerged: 0,
+                created: 0,
+                updated: 0,
+                needsApproval: 1,
+                unchanged: 2,
+              },
+            },
+          ],
+        },
+      ],
+    },
+  },
 };
 
 /** TrueNAS answers over a WebSocket. */
