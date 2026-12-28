@@ -79,8 +79,9 @@ export function createApp(
           wake();
         });
       };
-      const unsubscribe = [follow("page", page), follow("widgets", widgets)];
+      // Before anything is sent, because it takes out the numbers from the last visit.
       if (++browsers === 1) onWatched(true);
+      const unsubscribe = [follow("page", page), follow("widgets", widgets)];
       stream.onAbort(() => {
         for (const stop of unsubscribe) stop();
         if (--browsers === 0) onWatched(false);

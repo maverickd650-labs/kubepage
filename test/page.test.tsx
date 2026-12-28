@@ -194,6 +194,34 @@ describe("the page", () => {
     expect(Events.current.readyState).toBe(Events.CLOSED);
   });
 
+  it("keeps the numbers after connecting again until there are new ones", () => {
+    show({
+      groups: [
+        group("Media", [
+          tile("Plex", { labels: ["Films"] }),
+          tile("Stash", { labels: ["Scenes"] }),
+        ]),
+      ],
+    });
+    const films = { "default/Plex": { values: [412] } };
+    sendWidgets({
+      tiles: { ...films, "default/Stash": { values: [977] } },
+    });
+
+    // The server has nothing yet, then only the first.
+    act(() => void Events.current.dispatchEvent(new Event("open")));
+    sendWidgets({});
+    screen.getByText("412");
+    sendWidgets({ tiles: { "default/Plex": { values: [413] } } });
+    screen.getByText("413");
+    screen.getByText("977");
+
+    // Its widget changed, so the number is no longer right.
+    sendWidgets({});
+    expect(screen.queryByText("413")).toBeNull();
+    screen.getByText("977");
+  });
+
   it("follows the theme, or the system when that is auto", () => {
     const dark = () => document.documentElement.classList.contains("dark");
     const setSystem = (matches: boolean) => {
@@ -475,7 +503,7 @@ describe("the header", () => {
     sendHeader(usage, disks, weather);
     // Memory is what is free. A node that can't be measured has dashes.
     expect(banner.textContent).toBe(
-      "25%24 GiBhome--node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain",
+      "CPU: 25%Free memory: 24 GiBhomeCPU: -Free memory: -node-1600 GBFree1 TBTotallonghornTown, 7.5°CLight rain",
     );
     screen.getByTitle("Memory of home: 8 GiB of 32 GiB used");
     expect(screen.getByRole("link").getAttribute("href")).toBe(
