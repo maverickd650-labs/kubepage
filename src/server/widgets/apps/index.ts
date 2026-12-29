@@ -1,3 +1,4 @@
+import { alertmanager } from "./alertmanager";
 import { cloudflared } from "./cloudflared";
 import { externalSecrets } from "./externalSecrets";
 import { filebrowser } from "./filebrowser";
@@ -33,4 +34,5 @@ export const apps = {
   prometheusQuery,
   externalSecrets,
   renovateOperator,
+  alertmanager,
 };
