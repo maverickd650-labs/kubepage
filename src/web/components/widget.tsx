@@ -1,34 +1,37 @@
+import { For, Show } from "solid-js";
 import type { WidgetState, WidgetValue } from "../../shared/page";
 
 /** The numbers of an app. Shows a dash for each until they arrive. */
-export function Widget({
-  labels,
-  state,
-}: {
+export function Widget(props: {
   labels: string[];
   state: WidgetState | undefined;
 }) {
-  if (state && "error" in state) {
-    return (
-      <div className="m-1 flex min-h-11 items-center justify-center rounded-sm bg-rose-900/80 p-1 text-center text-xs font-medium text-rose-50">
-        {state.error}
-      </div>
-    );
-  }
+  const error = () =>
+    props.state && "error" in props.state ? props.state.error : undefined;
+  const values = () =>
+    props.state && "values" in props.state ? props.state.values : [];
   return (
-    <dl className="flex flex-wrap">
-      {labels.map((label, index) => (
-        <div
-          key={label}
-          className="m-1 flex flex-1 flex-col-reverse justify-end rounded-sm bg-page-200/50 p-1 text-center dark:bg-page-900/20"
-        >
-          <dt className="text-xs font-bold uppercase">{label}</dt>
-          <dd className="text-sm font-thin">
-            {formatValue(state?.values[index] ?? null)}
-          </dd>
+    <Show
+      when={error() === undefined}
+      fallback={
+        <div class="m-1 flex min-h-11 items-center justify-center rounded-sm bg-rose-900/80 p-1 text-center text-xs font-medium text-rose-50">
+          {error()}
         </div>
-      ))}
-    </dl>
+      }
+    >
+      <dl class="flex flex-wrap">
+        <For each={props.labels}>
+          {(label, index) => (
+            <div class="m-1 flex flex-1 flex-col-reverse justify-end rounded-sm bg-page-200/50 p-1 text-center dark:bg-page-900/20">
+              <dt class="text-xs font-bold uppercase">{label}</dt>
+              <dd class="text-sm font-thin">
+                {formatValue(values()[index()] ?? null)}
+              </dd>
+            </div>
+          )}
+        </For>
+      </dl>
+    </Show>
   );
 }
 

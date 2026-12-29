@@ -1,38 +1,42 @@
-import { type ReactNode, useId, useState } from "react";
+import { Dynamic } from "@solidjs/web";
+import { createSignal, createUniqueId, type ParentProps, Show } from "solid-js";
 import { Icon } from "./icon";
 
 interface Props {
   name: string;
   icon?: string;
   level?: 2 | 3;
-  children: ReactNode;
 }
 
 /** A heading that folds away what is under it. */
-export function Section({ name, icon, level = 2, children }: Props) {
-  const Heading = `h${level}` as const;
-  const [open, setOpen] = useState(true);
-  const id = useId();
+export function Section(props: ParentProps<Props>) {
+  const [open, setOpen] = createSignal(true);
+  const id = createUniqueId();
   return (
     <section>
-      <Heading className="text-xl font-medium text-page-800 dark:text-page-300">
+      <Dynamic
+        component={props.level === 3 ? "h3" : "h2"}
+        class="text-xl font-medium text-page-800 dark:text-page-300"
+      >
         <button
           type="button"
-          className="flex w-full cursor-pointer items-center text-left"
-          aria-expanded={open}
+          class="flex w-full cursor-pointer items-center text-left"
+          aria-expanded={open() ? "true" : "false"}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((open) => !open)}
         >
-          {icon && (
-            <span className="mr-2 ml-1">
-              <Icon icon={icon} size={24} />
-            </span>
-          )}
-          {name}
+          <Show when={props.icon}>
+            {(icon) => (
+              <span class="mr-2 ml-1">
+                <Icon icon={icon()} size={24} />
+              </span>
+            )}
+          </Show>
+          {props.name}
         </button>
-      </Heading>
-      <div id={id} hidden={!open} className="pt-3">
-        {children}
+      </Dynamic>
+      <div id={id} hidden={!open()} class="pt-3">
+        {props.children}
       </div>
     </section>
   );

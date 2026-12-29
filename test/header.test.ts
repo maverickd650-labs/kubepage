@@ -6,8 +6,6 @@ import {
   readWeather,
 } from "../src/server/widgets/header";
 import { quantity } from "../src/server/widgets/quantity";
-import { formatMemory } from "../src/web/components/usage";
-import { describeWeather } from "../src/web/components/weather";
 
 const Gi = 2 ** 30;
 
@@ -145,18 +143,4 @@ describe("weather", () => {
       { search: { suggestions: true, newTab: true } },
     ]);
   });
-
-  it("has words for a code it does not know", () => {
-    expect(describeWeather(61, true)).toEqual([
-      "Light rain",
-      "mdi-weather-rainy",
-    ]);
-    expect(describeWeather(0, false)).toEqual(["Clear", "mdi-weather-night"]);
-    expect(describeWeather(42, true)[0]).toBe("Unknown weather");
-  });
-});
-
-it("formatMemory is precise only for small amounts", () => {
-  expect(formatMemory(52.4 * Gi, "en-GB")).toBe("52 GiB");
-  expect(formatMemory(1.52 * Gi, "en-GB")).toBe("1.5 GiB");
 });

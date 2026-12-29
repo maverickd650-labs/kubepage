@@ -1,17 +1,17 @@
-import { useEffect, useState } from "react";
+import { type Accessor, createSignal, onSettled } from "solid-js";
 import type { PageMessage, WidgetsMessage } from "../shared/page";
 
 const none: WidgetsMessage = { tiles: {}, header: {}, monitors: {} };
 
 /** The current page and its widgets' numbers, kept up to date by the server while someone can see them. */
 export function usePage(): {
-  message: PageMessage | undefined;
-  widgets: WidgetsMessage;
+  message: Accessor<PageMessage | undefined>;
+  widgets: Accessor<WidgetsMessage>;
 } {
-  const [message, setMessage] = useState<PageMessage>();
-  const [widgets, setWidgets] = useState(none);
+  const [message, setMessage] = createSignal<PageMessage>();
+  const [widgets, setWidgets] = createSignal(none);
 
-  useEffect(() => {
+  onSettled(() => {
     let source: EventSource | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let version: string | undefined;
@@ -71,7 +71,7 @@ export function usePage(): {
       document.removeEventListener("visibilitychange", follow);
       disconnect();
     };
-  }, []);
+  });
 
   return { message, widgets };
 }

@@ -1,8 +1,25 @@
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["test/**/*.test.{ts,tsx}"],
+    projects: [
+      {
+        test: {
+          name: "server",
+          include: ["test/**/*.test.ts"],
+          exclude: ["test/web.test.ts"],
+        },
+      },
+      // Apart, because Solid's plugin picks the browser's version of every package.
+      {
+        plugins: [solid()],
+        test: {
+          name: "page",
+          include: ["test/page.test.tsx", "test/web.test.ts"],
+        },
+      },
+    ],
     coverage: {
       // Always on in CI, where the cluster tests run too. The limits can't be met without those.
       enabled: Boolean(process.env.CI),

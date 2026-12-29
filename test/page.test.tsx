@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render as renderTo } from "@solidjs/web";
+import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
+import { flush } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   Group,
@@ -41,6 +36,24 @@ class Events extends EventTarget {
   }
 }
 
+let unmount = () => {};
+const render = (page: Parameters<typeof renderTo>[0]) => {
+  const container = document.body.appendChild(document.createElement("div"));
+  const dispose = renderTo(page, container);
+  unmount = () => {
+    dispose();
+    container.remove();
+    unmount = () => {};
+  };
+  flush();
+  return { container, unmount };
+};
+/** Does something and draws what changed. */
+const act = (change: () => void) => {
+  change();
+  flush();
+};
+
 /** The system's light or dark setting. */
 const system = Object.assign(new EventTarget(), { matches: false });
 
@@ -50,9 +63,21 @@ beforeEach(() => {
   window.location.hash = "";
   vi.stubGlobal("EventSource", Events);
   vi.stubGlobal("matchMedia", () => system);
+  // jsdom has no modal dialogs, and does not close one with Escape.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+    this.querySelector<HTMLElement>("[autofocus]")?.focus();
+    this.addEventListener("keydown", ({ key }) => {
+      if (key === "Escape") this.close();
+    });
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.dispatchEvent(new Event("close"));
+  };
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => {
-  cleanup();
+  unmount();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -88,7 +113,7 @@ const sendPage = (page: Partial<Page>) =>
 const sendWidgets = (widgets: Partial<WidgetsMessage>) =>
   send("widgets", { tiles: {}, header: {}, monitors: {}, ...widgets });
 const show = (page: Partial<Page>) => {
-  render(<App />);
+  render(() => <App />);
   sendPage(page);
 };
 
@@ -134,7 +159,7 @@ it("reloads when the server is upgraded, but not when it only reconnects", () =>
 
 describe("the page", () => {
   it("is empty until the server answers, and then follows it", () => {
-    const { container } = render(<App />);
+    const { container } = render(() => <App />);
     expect(container.innerHTML).toBe("");
     expect(Events.current.url).toBe("/api/events");
 
@@ -148,7 +173,7 @@ describe("the page", () => {
   });
 
   it("says which Dashboard to create when there is none", () => {
-    render(<App />);
+    render(() => <App />);
     send("page", { dashboard: { namespace: "web", name: "main" }, page: null });
     expect(screen.getByRole("main").textContent).toContain(
       "Create a Dashboard named main in the web namespace",
@@ -157,7 +182,7 @@ describe("the page", () => {
 
   it("connects again after an error the browser gives up on, and only then", () => {
     vi.useFakeTimers();
-    const { unmount } = render(<App />);
+    const { unmount } = render(() => <App />);
     Events.current.onerror();
     vi.advanceTimersByTime(60_000);
     expect(Events.opened).toHaveLength(1);
@@ -338,7 +363,7 @@ describe("tiles", () => {
   it("leave a gap for an icon that does not load, until the icon changes", () => {
     const show = (icon: string) =>
       sendPage({ groups: [group("Media", [tile("Plex", { icon })])] });
-    render(<App />);
+    render(() => <App />);
     show("plx");
     const image = () => document.querySelector("img");
     act(() => void image()?.dispatchEvent(new Event("error")));
@@ -702,7 +727,8 @@ describe("quick launch", () => {
     show({ groups: [media, tools], bookmarks, quickLaunch: true, ...page });
     vi.stubGlobal("location", { assign, hash: "" });
     // It is loaded apart from the page, and shows nothing until it opens.
-    await act(() => vi.dynamicImportSettled());
+    await vi.dynamicImportSettled();
+    flush();
     return assign;
   };
   const input = () =>
@@ -834,6 +860,17 @@ const Broken = () => {
 };
 
 describe("a page that can't be drawn", () => {
+  it("says so when it could be drawn before, and recovers", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    show({ groups: [group("Media", [tile("Plex")])] });
+    screen.getByText("Plex");
+    sendPage({ groups: [null as unknown as Group] });
+    screen.getByRole("heading", { name: "Can't show this page" });
+    sendPage({ groups: [group("Media", [tile("Stash")])] });
+    screen.getByText("Stash");
+    expect(screen.queryByText("Can't show this page")).toBeNull();
+  });
+
   it("says so, and is tried again when it changes", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     // Stands in for a fault in kubepage.
@@ -848,11 +885,11 @@ describe("a page that can't be drawn", () => {
 
   it("says so even when what was thrown is not an error", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    render(
+    render(() => (
       <Failure data={1}>
         <Broken />
-      </Failure>,
-    );
+      </Failure>
+    ));
     screen.getByText("Unknown error");
   });
 });

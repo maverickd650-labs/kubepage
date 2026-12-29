@@ -326,6 +326,25 @@ describe.skipIf(!ready)("the built page in a browser", () => {
     },
   );
 
+  it("gives the focus back when quick launch closes", async () => {
+    const tab = await open();
+    const box = tab.getByRole("searchbox");
+    const dialog = tab.getByRole("dialog");
+    await expect
+      .poll(async () => {
+        await box.focus();
+        await tab.keyboard.press("Control+k");
+        return dialog.isVisible();
+      })
+      .toBe(true);
+    // Beside the dialog.
+    await tab.mouse.click(5, 500);
+    await dialog.waitFor({ state: "detached" });
+    expect(
+      await box.evaluate((element) => element === document.activeElement),
+    ).toBe(true);
+  });
+
   it("follows a change without a reload", async () => {
     const tab = await open();
     serve({ groups: [group("New", [tile("Immich")])] });

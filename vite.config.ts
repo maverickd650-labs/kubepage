@@ -2,8 +2,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, gzip } from "node:zlib";
+import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 /** Puts a .br and a .gz file next to each script and stylesheet, which the server sends to browsers that take them. */
@@ -30,7 +30,7 @@ const precompress = (): Plugin => ({
 
 export default defineConfig({
   root: "src/web",
-  plugins: [react(), tailwindcss(), precompress()],
+  plugins: [solid(), tailwindcss(), precompress()],
   build: { outDir: "../../dist/web", emptyOutDir: true },
   server: { proxy: { "/api": "http://localhost:3000" } },
 });

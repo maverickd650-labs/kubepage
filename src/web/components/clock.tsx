@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createSignal, onSettled } from "solid-js";
 import type { HeaderWidget } from "../../shared/page";
 
 type Options = NonNullable<HeaderWidget["datetime"]>;
@@ -22,14 +22,14 @@ export function formatClock(
 }
 
 export function Clock(options: Options) {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
+  const [now, setNow] = createSignal(new Date());
+  onSettled(() => {
     const timer = setInterval(() => setNow(new Date()), 1_000);
     return () => clearInterval(timer);
-  }, []);
+  });
   return (
-    <time className="block text-xl whitespace-nowrap tabular-nums text-page-800 dark:text-page-200">
-      {formatClock(now, options)}
+    <time class="block text-xl whitespace-nowrap tabular-nums text-page-800 dark:text-page-200">
+      {formatClock(now(), options)}
     </time>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createMemo, createSignal, Match, Switch } from "solid-js";
 
 const cdn = "https://cdn.jsdelivr.net";
 
@@ -35,48 +35,54 @@ export function resolveIcon(icon: string): ResolvedIcon {
   };
 }
 
+const mask = (url: string) => `url("${url}") center / contain no-repeat`;
+const box = (size: number) => ({ width: `${size}px`, height: `${size}px` });
+
 /** A Material Design icon in the colour of the text. */
-export function Glyph({ icon, size }: { icon: string; size: number }) {
+export function Glyph(props: { icon: string; size: number }) {
   return (
     <span
-      aria-hidden
-      className="block shrink-0 bg-current"
-      style={{
-        width: size,
-        height: size,
-        mask: `url("${resolveIcon(icon).url}") center / contain no-repeat`,
-      }}
+      aria-hidden="true"
+      class="block shrink-0 bg-current"
+      style={{ ...box(props.size), mask: mask(resolveIcon(props.icon).url) }}
     />
   );
 }
 
-export function Icon({ icon, size }: { icon: string; size: number }) {
-  const { url, shape, color } = resolveIcon(icon);
-  const [failed, setFailed] = useState<string>();
-  const box = { width: size, height: size };
-  if (shape) {
-    return (
-      <span
-        aria-hidden
-        className={`block shrink-0 ${color ? "" : "bg-linear-to-b from-page-400 to-page-700"}`}
-        style={{
-          ...box,
-          backgroundColor: color,
-          mask: `url("${url}") center / contain no-repeat`,
-        }}
-      />
-    );
-  }
-  if (failed === url) return <span className="block shrink-0" style={box} />;
+export function Icon(props: { icon: string; size: number }) {
+  const icon = createMemo(() => resolveIcon(props.icon));
+  const [failed, setFailed] = createSignal<string>();
   return (
-    <img
-      src={url}
-      alt=""
-      // Not before its tab is chosen.
-      loading="lazy"
-      className="shrink-0 object-contain"
-      style={box}
-      onError={() => setFailed(url)}
-    />
+    <Switch
+      fallback={
+        <img
+          src={icon().url}
+          alt=""
+          // Not before its tab is chosen.
+          loading="lazy"
+          class="shrink-0 object-contain"
+          style={box(props.size)}
+          onError={() => setFailed(icon().url)}
+        />
+      }
+    >
+      <Match when={icon().shape}>
+        <span
+          aria-hidden="true"
+          class={[
+            "block shrink-0",
+            { "bg-linear-to-b from-page-400 to-page-700": !icon().color },
+          ]}
+          style={{
+            ...box(props.size),
+            "background-color": icon().color,
+            mask: mask(icon().url),
+          }}
+        />
+      </Match>
+      <Match when={failed() === icon().url}>
+        <span class="block shrink-0" style={box(props.size)} />
+      </Match>
+    </Switch>
   );
 }

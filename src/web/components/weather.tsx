@@ -1,33 +1,28 @@
+import { createMemo } from "solid-js";
 import type { HeaderWidget, Weather as Values } from "../../shared/page";
 import { Glyph } from "./icon";
 
-export function Weather({
-  label,
-  units,
-  temperature,
-  code,
-  day,
-}: NonNullable<HeaderWidget["weather"]> & Values) {
-  const [text, icon] = describeWeather(code, day);
-  const unit = units === "imperial" ? "fahrenheit" : "celsius";
-  const degrees = new Intl.NumberFormat(undefined, {
-    style: "unit",
-    unit,
-    maximumFractionDigits: 1,
-  }).format(temperature);
+export function Weather(props: NonNullable<HeaderWidget["weather"]> & Values) {
+  const described = createMemo(() => describeWeather(props.code, props.day));
+  const degrees = () =>
+    new Intl.NumberFormat(undefined, {
+      style: "unit",
+      unit: props.units === "imperial" ? "fahrenheit" : "celsius",
+      maximumFractionDigits: 1,
+    }).format(props.temperature);
   return (
     // Open-Meteo's licence asks for a link to it.
     <a
       href="https://open-meteo.com/"
       title="Weather data by Open-Meteo.com"
-      className="flex items-center gap-3"
+      class="flex items-center gap-3"
     >
-      <Glyph icon={icon} size={40} />
-      <span className="flex flex-col">
-        <span className="text-sm">
-          {label ? `${label}, ${degrees}` : degrees}
+      <Glyph icon={described()[1]} size={40} />
+      <span class="flex flex-col">
+        <span class="text-sm">
+          {props.label ? `${props.label}, ${degrees()}` : degrees()}
         </span>
-        <span className="text-xs">{text}</span>
+        <span class="text-xs">{described()[0]}</span>
       </span>
     </a>
   );

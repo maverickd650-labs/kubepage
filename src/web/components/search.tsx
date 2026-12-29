@@ -1,14 +1,17 @@
+// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: the box has the role combobox whenever it has these
 // biome-ignore-all lint/a11y/useSemanticElements: a form with the role search needs no element around it
 // biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the suggestions are a combobox's listbox, which HTML has no element for
 // biome-ignore-all lint/a11y/useFocusableInteractive: the focus stays in the combobox, and aria-activedescendant names the option
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: the combobox handles the keys
 import {
-  type FormEvent,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useState,
-} from "react";
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+} from "solid-js";
 import type { HeaderWidget } from "../../shared/page";
 
 export type Options = NonNullable<HeaderWidget["search"]>;
@@ -34,16 +37,16 @@ export function searchWeb(words: string, options: Options): void {
   else window.location.assign(address);
 }
 
-export function SearchGlyph({ className }: { className: string }) {
+export function SearchGlyph(props: { class: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className={className}
+      class={props.class}
       fill="none"
       stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      aria-hidden
+      stroke-width="3"
+      stroke-linecap="round"
+      aria-hidden="true"
     >
       <circle cx="10" cy="10" r="7" />
       <path d="m15.5 15.5 6 6" />
@@ -51,25 +54,23 @@ export function SearchGlyph({ className }: { className: string }) {
   );
 }
 
-export function Search(options: Options) {
-  const [words, setWords] = useState("");
-  const [chosen, setChosen] = useState(-1);
-  const [open, setOpen] = useState(false);
-  const suggestions = useSuggestions(options.suggestions && open ? words : "");
-  const id = useId();
-  const showing = open && suggestions.length > 0;
+export function Search(props: Options) {
+  const [words, setWords] = createSignal("");
+  const [chosen, setChosen] = createSignal(-1);
+  const [open, setOpen] = createSignal(false);
+  const suggestions = useSuggestions(() =>
+    props.suggestions && open() ? words() : "",
+  );
+  const id = createUniqueId();
+  const showing = () => open() && suggestions().length > 0;
 
   const search = (text: string) => {
     if (!text.trim()) return;
     setOpen(false);
-    searchWeb(text.trim(), options);
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    search((showing && suggestions[chosen]) || words);
+    searchWeb(text.trim(), props);
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!showing) return;
+    if (!showing()) return;
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
@@ -77,81 +78,90 @@ export function Search(options: Options) {
       event.preventDefault();
       // One position more than there are suggestions, for the words as typed.
       const step = event.key === "ArrowDown" ? 1 : -1;
-      const positions = suggestions.length + 1;
-      setChosen(((chosen + 1 + step + positions) % positions) - 1);
+      const positions = suggestions().length + 1;
+      setChosen((chosen) => ((chosen + 1 + step + positions) % positions) - 1);
     }
   };
+  /** For the attributes that only a search box with suggestions has. */
+  const combobox = (value: string | undefined) =>
+    props.suggestions ? value : undefined;
 
   return (
     <form
       role="search"
-      onSubmit={submit}
-      onBlur={() => setOpen(false)}
-      className="relative flex h-8 rounded-md border border-page-300 bg-white/50 focus-within:border-page-500 dark:border-page-200/50 dark:bg-white/10 dark:focus-within:border-page-200"
+      onSubmit={(event) => {
+        event.preventDefault();
+        search((showing() && suggestions()[chosen()]) || words());
+      }}
+      onFocusOut={() => setOpen(false)}
+      class="relative flex h-8 rounded-md border border-page-300 bg-white/50 focus-within:border-page-500 dark:border-page-200/50 dark:bg-white/10 dark:focus-within:border-page-200"
     >
       <input
         type="search"
         aria-label="Search the web"
         placeholder="Search..."
-        autoComplete="off"
-        value={words}
-        onChange={(event) => {
-          setWords(event.target.value);
+        autocomplete="off"
+        value={words()}
+        onInput={(event) => {
+          setWords(event.currentTarget.value);
           setChosen(-1);
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        {...(options.suggestions && {
-          role: "combobox",
-          "aria-autocomplete": "list",
-          "aria-expanded": showing,
-          "aria-controls": id,
-          "aria-activedescendant":
-            showing && chosen >= 0 ? `${id}-${chosen}` : undefined,
-        })}
-        className="min-w-0 grow px-3 text-xs text-page-900 outline-none placeholder:text-page-900 dark:text-white dark:placeholder:text-white/80"
+        role={props.suggestions ? "combobox" : undefined}
+        aria-autocomplete={props.suggestions ? "list" : undefined}
+        aria-expanded={
+          props.suggestions ? (showing() ? "true" : "false") : undefined
+        }
+        aria-controls={combobox(id)}
+        aria-activedescendant={combobox(
+          showing() && chosen() >= 0 ? `${id}-${chosen()}` : undefined,
+        )}
+        class="min-w-0 grow px-3 text-xs text-page-900 outline-none placeholder:text-page-900 dark:text-white dark:placeholder:text-white/80"
       />
       <button
         type="submit"
         aria-label="Search"
-        className="flex w-11 cursor-pointer items-center justify-center rounded-r-[5px] bg-page-600/40 text-white dark:bg-white/10"
+        class="flex w-11 cursor-pointer items-center justify-center rounded-r-[5px] bg-page-600/40 text-white dark:bg-white/10"
       >
-        <SearchGlyph className="size-3.5" />
+        <SearchGlyph class="size-3.5" />
       </button>
-      {showing && (
+      <Show when={showing()}>
         <ul
           id={id}
           role="listbox"
           aria-label="Suggestions"
-          className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md bg-page-50 py-1 text-xs text-page-900 shadow-lg dark:bg-page-800 dark:text-white"
+          class="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md bg-page-50 py-1 text-xs text-page-900 shadow-lg dark:bg-page-800 dark:text-white"
         >
-          {suggestions.map((suggestion, index) => (
-            <li
-              key={suggestion}
-              id={`${id}-${index}`}
-              role="option"
-              aria-selected={index === chosen}
-              // Keeps the focus in the box, so that the list is still there for the click.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setWords(suggestion);
-                search(suggestion);
-              }}
-              className="cursor-pointer truncate px-3 py-1.5 hover:bg-page-300/30 aria-selected:bg-page-300/40 dark:hover:bg-white/10 dark:aria-selected:bg-white/10"
-            >
-              {suggestion}
-            </li>
-          ))}
+          <For each={suggestions()}>
+            {(suggestion, index) => (
+              <li
+                id={`${id}-${index()}`}
+                role="option"
+                aria-selected={index() === chosen() ? "true" : "false"}
+                // Keeps the focus in the box, so that the list is still there for the click.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setWords(suggestion);
+                  search(suggestion);
+                }}
+                class="cursor-pointer truncate px-3 py-1.5 hover:bg-page-300/30 aria-selected:bg-page-300/40 dark:hover:bg-white/10 dark:aria-selected:bg-white/10"
+              >
+                {suggestion}
+              </li>
+            )}
+          </For>
         </ul>
-      )}
+      </Show>
     </form>
   );
 }
 
 /** Asks the server once typing pauses. Keeps the last suggestions until new ones arrive. */
-function useSuggestions(words: string): string[] {
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  useEffect(() => {
+function useSuggestions(words: Accessor<string>): Accessor<string[]> {
+  const [suggestions, setSuggestions] = createSignal<string[]>([]);
+  const asked = createMemo(words);
+  createEffect(asked, (words) => {
     if (!words.trim()) {
       setSuggestions([]);
       return;
@@ -173,6 +183,6 @@ function useSuggestions(words: string): string[] {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [words]);
+  });
   return suggestions;
 }

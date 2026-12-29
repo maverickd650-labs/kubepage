@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { formatClock } from "../src/web/components/clock";
 import { resolveIcon } from "../src/web/components/icon";
 import { searchAddress } from "../src/web/components/search";
+import { formatMemory } from "../src/web/components/usage";
+import { describeWeather } from "../src/web/components/weather";
 import { formatValue } from "../src/web/components/widget";
 import { matchName } from "../src/web/match-name";
 
@@ -136,4 +138,18 @@ describe("matchName", () => {
   ])("prefers %s", (_, better, worse, words) => {
     expect(matchName(better, words)).toBeGreaterThan(matchName(worse, words));
   });
+});
+
+it("describeWeather has words for a code it does not know", () => {
+  expect(describeWeather(61, true)).toEqual([
+    "Light rain",
+    "mdi-weather-rainy",
+  ]);
+  expect(describeWeather(0, false)).toEqual(["Clear", "mdi-weather-night"]);
+  expect(describeWeather(42, true)[0]).toBe("Unknown weather");
+});
+
+it("formatMemory is precise only for small amounts", () => {
+  expect(formatMemory(52.4 * 2 ** 30, "en-GB")).toBe("52 GiB");
+  expect(formatMemory(1.52 * 2 ** 30, "en-GB")).toBe("1.5 GiB");
 });

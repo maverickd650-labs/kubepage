@@ -1,117 +1,111 @@
+import { type ParentProps, Show } from "solid-js";
 import type { Disk, Usage } from "../../shared/page";
 import { Glyph } from "./icon";
 import { formatValue } from "./widget";
 
 /** CPU above memory, for the cluster or for one node. */
-export function UsageBlock({
-  name,
-  used,
-  total,
-  icon,
-}: Usage & { icon: string }) {
-  const memory =
-    used && `${formatMemory(used.memory)} of ${formatMemory(total.memory)}`;
+export function UsageBlock(props: Usage & { icon: string }) {
+  // What is free, as in Homepage.
+  const free = () => props.used && props.total.memory - props.used.memory;
+  const memoryTitle = () => {
+    const title = `Memory of ${props.name}`;
+    return props.used
+      ? `${title}: ${formatMemory(props.used.memory)} of ${formatMemory(props.total.memory)} used`
+      : title;
+  };
   return (
-    <Block icon={icon} name={name}>
+    <Block icon={props.icon} name={props.name}>
       <Line
         icon="mdi-memory"
         label="CPU"
-        title={`CPU of ${name}`}
-        text={used ? formatPercent(used.cpu, total.cpu) : "-"}
+        title={`CPU of ${props.name}`}
+        text={props.used ? formatPercent(props.used.cpu, props.total.cpu) : "-"}
       />
-      <Bar part={used?.cpu ?? 0} total={total.cpu} />
+      <Bar part={props.used?.cpu ?? 0} total={props.total.cpu} />
       <Line
         icon="mdi-chip"
         label="Free memory"
-        title={
-          memory ? `Memory of ${name}: ${memory} used` : `Memory of ${name}`
-        }
-        // What is free, as in Homepage.
-        text={used ? formatMemory(total.memory - used.memory) : "-"}
-        touchText={
-          used
-            ? `${formatGibibytes(total.memory - used.memory)} of ${formatMemory(total.memory)} free`
-            : undefined
-        }
+        title={memoryTitle()}
+        text={formatFree(free())}
+        touchText={touchFree(free(), props.total.memory)}
       />
-      <Bar part={used?.memory ?? 0} total={total.memory} />
+      <Bar part={props.used?.memory ?? 0} total={props.total.memory} />
     </Block>
   );
 }
 
-export function DiskBlock({ name, free, total }: Disk) {
+const formatFree = (free: number | null) =>
+  free === null ? "-" : formatMemory(free);
+const touchFree = (free: number | null, total: number) =>
+  free === null
+    ? undefined
+    : `${formatGibibytes(free)} of ${formatMemory(total)} free`;
+
+export function DiskBlock(props: Disk) {
   return (
-    <Block icon="mdi-harddisk" name={name}>
-      <Pair value={formatValue({ bytes: free })} label="Free" />
-      <Pair value={formatValue({ bytes: total })} label="Total" />
-      <Bar part={total - free} total={total} />
+    <Block icon="mdi-harddisk" name={props.name}>
+      <Pair value={formatValue({ bytes: props.free })} label="Free" />
+      <Pair value={formatValue({ bytes: props.total })} label="Total" />
+      <Bar part={props.total - props.free} total={props.total} />
     </Block>
   );
 }
 
-function Block({
-  icon,
-  name,
-  children,
-}: {
-  icon: string;
-  name: string;
-  children: React.ReactNode;
-}) {
+function Block(props: ParentProps<{ icon: string; name: string }>) {
   return (
-    <div className="flex items-center gap-3 py-1.5">
-      <Glyph icon={icon} size={20} />
-      <div className="min-w-[85px] text-xs">
-        {children}
-        <div className="max-w-32 truncate pt-1 text-center">{name}</div>
+    <div class="flex items-center gap-3 py-1.5">
+      <Glyph icon={props.icon} size={20} />
+      <div class="min-w-[85px] text-xs">
+        {props.children}
+        <div class="max-w-32 truncate pt-1 text-center">{props.name}</div>
       </div>
     </div>
   );
 }
 
-function Line({
-  icon,
-  label,
-  title,
-  text,
-  touchText,
-}: {
+interface LineProps {
   icon: string;
   label: string;
   title: string;
   text: string;
   /** Takes the place of the text on screens that can't hover, to say what is in the title. */
   touchText?: string;
-}) {
+}
+
+function Line(props: LineProps) {
   return (
-    <div className="flex items-center justify-between gap-2" title={title}>
-      <span className="pl-0.5">
-        <span className="sr-only">{label}: </span>
-        <span className={touchText && "touch:hidden"}>{text}</span>
-        {touchText && <span className="hidden touch:inline">{touchText}</span>}
+    <div class="flex items-center justify-between gap-2" title={props.title}>
+      <span class="pl-0.5">
+        <span class="sr-only">{props.label}: </span>
+        <span class={{ "touch:hidden": !!props.touchText }}>{props.text}</span>
+        <Show when={props.touchText}>
+          <span class="hidden touch:inline">{props.touchText}</span>
+        </Show>
       </span>
-      <Glyph icon={icon} size={12} />
+      <Glyph icon={props.icon} size={12} />
     </div>
   );
 }
 
-function Pair({ value, label }: { value: string; label: string }) {
+function Pair(props: { value: string; label: string }) {
   return (
-    <div className="flex justify-between gap-3 pr-1 pl-0.5">
-      <span>{value}</span>
-      <span>{label}</span>
+    <div class="flex justify-between gap-3 pr-1 pl-0.5">
+      <span>{props.value}</span>
+      <span>{props.label}</span>
     </div>
   );
 }
 
-function Bar({ part, total }: { part: number; total: number }) {
-  const width =
-    total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0;
+function Bar(props: { part: number; total: number }) {
+  const width = () =>
+    props.total > 0
+      ? Math.min(100, Math.max(0, (props.part / props.total) * 100))
+      : 0;
   return (
-    <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-page-800/30 dark:bg-page-200/20">
+    <div class="mt-0.5 h-1 overflow-hidden rounded-full bg-page-800/30 dark:bg-page-200/20">
       <div
-        className="h-full rounded-full bg-page-800/70 dark:bg-page-200/50"
-        style={{ width: `${width}%` }}
+        class="h-full rounded-full bg-page-800/70 dark:bg-page-200/50"
+        style={{ width: `${width()}%` }}
       />
     </div>
   );
