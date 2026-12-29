@@ -61,7 +61,7 @@ export function Icon(props: { icon: string; size: number }) {
           // Not before its tab is chosen.
           loading="lazy"
           class="shrink-0 object-contain"
-          style={box(props.size)}
+          style={{ ...box(props.size) }}
           onError={() => setFailed(icon().url)}
         />
       }
@@ -69,10 +69,7 @@ export function Icon(props: { icon: string; size: number }) {
       <Match when={icon().shape}>
         <span
           aria-hidden="true"
-          class={[
-            "block shrink-0",
-            { "bg-linear-to-b from-page-400 to-page-700": !icon().color },
-          ]}
+          class={`block shrink-0 ${icon().color ? "" : "bg-linear-to-b from-page-400 to-page-700"}`}
           style={{
             ...box(props.size),
             "background-color": icon().color,
@@ -81,7 +78,7 @@ export function Icon(props: { icon: string; size: number }) {
         />
       </Match>
       <Match when={failed() === icon().url}>
-        <span class="block shrink-0" style={box(props.size)} />
+        <span class="block shrink-0" style={{ ...box(props.size) }} />
       </Match>
     </Switch>
   );

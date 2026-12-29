@@ -360,6 +360,18 @@ describe("tiles", () => {
     expect(badges("B")[0]?.textContent).toBe("Site: Bad certificate");
   });
 
+  it("colour an icon that is one shape, with the page's colour or its own", () => {
+    render(() => <App />);
+    const shape = (icon: string) => {
+      sendPage({ groups: [group("Media", [tile("Plex", { icon })])] });
+      return document.querySelector<HTMLElement>("li span[aria-hidden]");
+    };
+    expect(shape("mdi-play")?.className).toContain("from-page-400");
+    const own = shape("mdi-play-#ff0000");
+    expect(own?.className).not.toContain("from-page-400");
+    expect(own?.style.backgroundColor).toBe("rgb(255, 0, 0)");
+  });
+
   it("leave a gap for an icon that does not load, until the icon changes", () => {
     const show = (icon: string) =>
       sendPage({ groups: [group("Media", [tile("Plex", { icon })])] });
@@ -387,6 +399,39 @@ describe("groups", () => {
     expect(screen.queryByRole("link")).toBeNull();
     await userEvent.click(heading);
     screen.getByRole("link");
+  });
+
+  it("follow changes inside a group and in the bookmarks", () => {
+    const send = (...names: string[]) =>
+      sendPage({
+        groups: [
+          group("Outer", [], {
+            groups: names.map((name) =>
+              group(name, [tile(`in ${name}`, { labels: ["Films"] })], {
+                links: [{ name: `link ${name}`, href: "https://a.example" }],
+              }),
+            ),
+          }),
+        ],
+        bookmarks: names.map((name) => ({
+          group: `read ${name}`,
+          links: names.map((link) => ({ name: link, href: "not an address" })),
+        })),
+      });
+    render(() => <App />);
+    send("One", "Two");
+    sendWidgets({ tiles: { "default/in One": { values: [412] } } });
+    const first = card("in One");
+    first.getByText("412");
+
+    send("Two", "One", "Three");
+    expect(
+      screen.getAllByText(/^in /).map(({ textContent }) => textContent),
+    ).toEqual(["in Two", "in One", "in Three"]);
+    // The same element, only moved.
+    first.getByText("412");
+    screen.getByRole("button", { name: "read Three" });
+    expect(screen.getAllByText("Three", { selector: "a *" })).toHaveLength(3);
   });
 
   it("nest, with heading levels that follow", () => {
@@ -551,6 +596,13 @@ describe("the header", () => {
       ],
     });
     expect(banner.textContent).toContain("longhorn7.5°F");
+  });
+
+  it("shows nothing in use on a node without a size", () => {
+    show({ header: [{ cluster: {} }] });
+    const none = { cpu: 0, memory: 0 };
+    sendHeader({ usage: [{ name: "node", used: none, total: none }] });
+    expect(screen.getByRole("banner").textContent).toContain("CPU: 0%");
   });
 
   it("names the widget that has a problem", () => {
@@ -820,6 +872,24 @@ describe("quick launch", () => {
     await userEvent.keyboard("xyz");
     expect(options()).toEqual([]);
     screen.getByText("Nothing found");
+  });
+
+  it("has nothing to choose or open when nothing is found", async () => {
+    const assign = await start();
+    await userEvent.keyboard("xyz{ArrowDown}{Enter}");
+    expect(input()?.value).toBe("xyz");
+    expect(input()?.hasAttribute("aria-activedescendant")).toBe(false);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("closes with a click beside it, but not with one on it", async () => {
+    await start();
+    await userEvent.keyboard("xyz");
+    await userEvent.click(screen.getByText("Nothing found"));
+    expect(input()).not.toBeNull();
+    // The browser gives a click on the backdrop to the dialog itself.
+    await userEvent.click(screen.getByRole("dialog"));
+    expect(input()).toBeNull();
   });
 
   it("starts again after Escape", async () => {

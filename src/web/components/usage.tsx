@@ -77,7 +77,7 @@ function Line(props: LineProps) {
     <div class="flex items-center justify-between gap-2" title={props.title}>
       <span class="pl-0.5">
         <span class="sr-only">{props.label}: </span>
-        <span class={{ "touch:hidden": !!props.touchText }}>{props.text}</span>
+        <span class={props.touchText ? "touch:hidden" : ""}>{props.text}</span>
         <Show when={props.touchText}>
           <span class="hidden touch:inline">{props.touchText}</span>
         </Show>
