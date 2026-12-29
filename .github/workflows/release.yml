@@ -60,8 +60,13 @@ jobs:
       - name: Package and push the chart
         run: |
           scripts/prepare-chart.sh
+          sed -i "s/{{ .Chart.AppVersion }}/&@$digest/" chart/values.yaml
           helm package chart --version "$version" --app-version "$version"
+          # Fails here if the chart would not use exactly the image that was just built.
+          helm template kubepage "kubepage-$version.tgz" | grep -F "$image:$version@$digest"
           helm push "kubepage-$version.tgz" "oci://$charts" 2>&1 | tee pushed.txt
           echo "chart_digest=$(sed -n 's/^Digest: //p' pushed.txt)" >> "$GITHUB_ENV"
+        env:
+          digest: ${{ steps.image.outputs.digest }}
       - name: Sign the chart
         run: cosign sign --yes "$charts/kubepage@${chart_digest:?}"
