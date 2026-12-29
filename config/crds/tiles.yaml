@@ -615,6 +615,19 @@ spec:
                           type: string
                           pattern: ^https?://
                           maxLength: 2048
+                    alertmanager:
+                      description:
+                        Alerts that are firing, how many of those are critical or a warning, and alerts that
+                        are silenced. Leaves out inhibited alerts and those with the severity none,
+                        such as the Watchdog of kube-prometheus-stack.
+                      type: object
+                      required: [url]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
                 monitor:
                   description: Shows whether an address answers. Use it for things without pods, or beside podLabels.
                   type: object

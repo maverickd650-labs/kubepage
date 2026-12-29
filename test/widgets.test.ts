@@ -93,6 +93,7 @@ const all = (url: string): Required<Widget> => ({
   },
   externalSecrets: { clusterSecretStore: "vault" },
   renovateOperator: { url: `${url}/renovateOperator` },
+  alertmanager: { url: `${url}/alertmanager` },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -129,6 +130,7 @@ describe("each app", () => {
     ["prometheusQuery", [148, { percent: 12.34 }, { bytes: 3e12 }, null]],
     ["externalSecrets", [4, 2, 1, { seconds: expect.closeTo(600, 0) }]],
     ["renovateOperator", [3, 8, 5, 1]],
+    ["alertmanager", [4, 1, 2, 1]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(
@@ -264,6 +266,11 @@ describe("each app", () => {
       expect(
         await answer("renovateOperator", { "/renovatejobs": [{ projects }] }),
       ).toEqual([1, null, null, 0]);
+    });
+    it("Alertmanager has no alerts", async () => {
+      expect(await answer("alertmanager", { "/api/v2/alerts": [] })).toEqual([
+        0, 0, 0, 0,
+      ]);
     });
     it("Paperless-ngx has no inbox tag", async () => {
       expect(

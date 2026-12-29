@@ -323,6 +323,40 @@ export const mockApps: Record<string, MockApp> = {
       ],
     },
   },
+  alertmanager: {
+    paths: {
+      "/api/v2/alerts": ({ url }: { url: URL }) =>
+        [
+          { severity: "critical" },
+          { severity: "warning" },
+          { severity: "warning" },
+          {},
+          { severity: "critical", silencedBy: ["silence"] },
+          { severity: "warning", inhibitedBy: ["alert"] },
+          { severity: "none" },
+        ]
+          .filter(
+            ({ severity, inhibitedBy }) =>
+              !(inhibitedBy && url.searchParams.get("inhibited") === "false") &&
+              !(
+                severity === "none" &&
+                url.searchParams.get("filter") === 'severity!="none"'
+              ),
+          )
+          .map(({ severity, silencedBy = [], inhibitedBy = [] }) => ({
+            labels: { alertname: "Example", ...(severity && { severity }) },
+            status: {
+              state:
+                silencedBy.length + inhibitedBy.length > 0
+                  ? "suppressed"
+                  : "active",
+              silencedBy,
+              inhibitedBy,
+              mutedBy: [],
+            },
+          })),
+    },
+  },
 };
 
 /** TrueNAS answers over a WebSocket. */
