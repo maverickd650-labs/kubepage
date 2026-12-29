@@ -93,6 +93,10 @@ helm template kubepage chart --include-crds \
   --set 'readableSecrets.default={kubepage}' \
   --set listExternalSecrets=true \
   --set route.main.enabled=true --set 'route.main.parentRefs[0].name=internal'
+# A released chart has the image's digest after its tag.
+pinned="0.0.0@sha256:$(printf '%064d' 0)"
+helm template kubepage chart --set "controllers.main.containers.main.image.tag=$pinned" |
+  grep -F "ghcr.io/maverickd650-labs/kubepage:$pinned"
 '''
 
 [tasks.test-e2e]

@@ -248,7 +248,7 @@ spec:
 To use the chart from a clone, run `scripts/prepare-chart.sh` first.
 
 To release, merge the pull request that release-please keeps open. It makes the tag, which publishes the image, for
-amd64 and arm64, and the chart, both signed.
+amd64 and arm64, and the chart, both signed. The published chart pins the image to its digest.
 
 ## Run it locally
 

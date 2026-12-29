@@ -26,6 +26,7 @@ controllers:
       main:
         image:
           repository: ghcr.io/maverickd650-labs/kubepage
+          # The release workflow adds the digest of the image, as in 1.2.3@sha256:... Setting a tag replaces both.
           tag: "{{ .Chart.AppVersion }}"
         env:
           DASHBOARD_NAME: home
