@@ -11,5 +11,10 @@ Tasks are in `.mise/config.toml`, and CI runs the same ones: `mise run lint-fix`
 - No state on disk or in memory that another replica would not also have.
 - `mise run test` downloads a Kubernetes API server for the cluster tests and Chromium for the browser tests, which open
   the page in `dist/`. Plain `npm test` skips those without them, and does not build the page again.
+- Run one test file with `npm test -- test/page.test.tsx`, and add `-t "<name>"` for one test.
+- If a cloud session has no `mise`, `.claude/hooks/session-start.sh` did not run. Run it with `CLAUDE_CODE_REMOTE=true
+  CLAUDE_ENV_FILE=/tmp/kubepage.env` set, then `. /tmp/kubepage.env` in each new shell.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`). release-please makes the version and
   `CHANGELOG.md` from them; never edit those by hand.
+- `release.yml` must keep running from a `v*` tag. `home-operations` checks the chart's signature against that file and
+  tag, so a renamed file or another trigger makes it refuse new releases.
