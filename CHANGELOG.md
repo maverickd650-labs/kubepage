@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.5.0](https://github.com/maverickd650-labs/kubepage/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* add a Garage widget ([33d2c63](https://github.com/maverickd650-labs/kubepage/commit/33d2c637e8e53983852e44637d106bc4c1afa9f5))
+* add a Garage widget ([f01491b](https://github.com/maverickd650-labs/kubepage/commit/f01491b19e27f0993539d8130a86697994f78fc5))
+* add an Alertmanager widget ([e5dec5b](https://github.com/maverickd650-labs/kubepage/commit/e5dec5b6ae54be4279617e12735f465981a5abfc))
+* pin the image to its digest in the published chart ([4e533bc](https://github.com/maverickd650-labs/kubepage/commit/4e533bcb50c4dd063d134f073b561ce8577c2f36))
+* say when the page is out of date or the server is not ready ([#64](https://github.com/maverickd650-labs/kubepage/issues/64)) ([874a90d](https://github.com/maverickd650-labs/kubepage/commit/874a90de1ea25b586110f1288200cc39bf0ed827))
+
+
+### Bug Fixes
+
+* keep links when HTTPRoutes can't be read at startup ([#65](https://github.com/maverickd650-labs/kubepage/issues/65)) ([1c802ec](https://github.com/maverickd650-labs/kubepage/commit/1c802eca1bf921a5c70d2e8dc271ff11899cb895))
+* tidy up how the page starts, folds, sorts and opens links ([5fcc494](https://github.com/maverickd650-labs/kubepage/commit/5fcc4942ae7fa423283aaad5aa82a5e35f4ebd21))
+* tidy up how the page starts, folds, sorts and opens links ([41e5654](https://github.com/maverickd650-labs/kubepage/commit/41e5654df35e04987b06fbc8dfc8c93f8d168be0))
+
+
+### Code Refactoring
+
+* split buildPage into smaller functions ([359d19e](https://github.com/maverickd650-labs/kubepage/commit/359d19e5fbb571366a3607b526cd9dc219c10bbc))
+* split buildPage into smaller functions ([01013d6](https://github.com/maverickd650-labs/kubepage/commit/01013d6e2e2e82ad17d385b596e3f4d2e2ec93bc))
+* split resolveWidget into smaller functions ([cb63514](https://github.com/maverickd650-labs/kubepage/commit/cb63514ae621c1d6339b55dc6d448fc4c023aade))
+* split resolveWidget into smaller functions ([37c353e](https://github.com/maverickd650-labs/kubepage/commit/37c353ebadbfdb2bc1b0a966101425d78e00daf4))
+* split startServer into smaller parts ([d8b625b](https://github.com/maverickd650-labs/kubepage/commit/d8b625b0e261f6c58c4fc84d41d704305bc1925a))
+* split startServer into smaller parts ([7d65460](https://github.com/maverickd650-labs/kubepage/commit/7d65460410bdea8ee1525a899199e59eba173d56))
+* split the status writer into smaller functions ([e5e9a2e](https://github.com/maverickd650-labs/kubepage/commit/e5e9a2e62bbbc3404a9a2d7ba2e49b8a1d139f25))
+* split the status writer into smaller functions ([1a0f201](https://github.com/maverickd650-labs/kubepage/commit/1a0f201b729317adbc77ff9e7b4ee7e93ce04113))
+* split the TrueNAS call into smaller functions ([ed89cd2](https://github.com/maverickd650-labs/kubepage/commit/ed89cd2d2905e295063d3f68806f796e70790a71))
+* split the TrueNAS call into smaller functions ([61db32e](https://github.com/maverickd650-labs/kubepage/commit/61db32e4517d896438169e9b944b2b7ad59c8f91))
+
+
+### Documentation
+
+* add notes on single tests, cloud sessions and releases to CLAUDE.md ([06df543](https://github.com/maverickd650-labs/kubepage/commit/06df543f4a689d1ca63802d16aea26f6857c5d1d))
+* explain tabs, bookmarks, colours and header styles ([#62](https://github.com/maverickd650-labs/kubepage/issues/62)) ([9243178](https://github.com/maverickd650-labs/kubepage/commit/9243178cda4d1465f46393ac3833cf5b60ca8cf5))
+
+
+### Tests
+
+* cover Ctrl+Enter when quick launch finds nothing ([08c78a1](https://github.com/maverickd650-labs/kubepage/commit/08c78a12035323caca2c6fae7e16a317c540a8c5))
+* cover the background and plain header widgets in buildPage ([859d7e1](https://github.com/maverickd650-labs/kubepage/commit/859d7e18fbf7ea991c3054b1b6c39606d60df979))
+* move the rejected resources out of the test ([c2c7485](https://github.com/maverickd650-labs/kubepage/commit/c2c74853d23a73f0b4641b40b68131fb02d5ba4a))
+* move the rejected resources out of the test ([28595e8](https://github.com/maverickd650-labs/kubepage/commit/28595e803b61f2cd48c1bdf8aa98fbb998956e59))
+* split the cluster tests into smaller files ([b5dc498](https://github.com/maverickd650-labs/kubepage/commit/b5dc49897b388eb0e79cb4554a2522abe51ed1f0))
+* split the cluster tests into smaller files ([c3f1416](https://github.com/maverickd650-labs/kubepage/commit/c3f1416306b54c23266dea016285ec26054fcdc7))
+
+
+### Miscellaneous Chores
+
+* **deps:** update jdx/mise-action action to v5.8.0 ([bc18262](https://github.com/maverickd650-labs/kubepage/commit/bc182622bb68c74417d3131dcfbacadb917aefc2))
+* simplify the resource watching code ([6a8fb17](https://github.com/maverickd650-labs/kubepage/commit/6a8fb1702cc3da39ea95cdde88e0e895c1c47ff2))
+* simplify the resource watching code ([af6318f](https://github.com/maverickd650-labs/kubepage/commit/af6318f8a8f70b41c63983532ebfcc40459f32ea))
+* split quick launch into smaller functions ([70b8464](https://github.com/maverickd650-labs/kubepage/commit/70b84641acc694d4a48792e1461defc70eaa97f4))
+* split quick launch into smaller functions ([84fc2b9](https://github.com/maverickd650-labs/kubepage/commit/84fc2b9725782c16af8d1c830c327e2e3a335e05))
+* split the browser tests into smaller functions ([403b30f](https://github.com/maverickd650-labs/kubepage/commit/403b30ff1dd70151a9ebe043719dec878ed828bf))
+* split the browser tests into smaller functions ([c4dabd3](https://github.com/maverickd650-labs/kubepage/commit/c4dabd3c3b256c96812c1bef2342d0382d9ba618))
+* split the page header into smaller components ([e85e7b1](https://github.com/maverickd650-labs/kubepage/commit/e85e7b152fe2bc4084633b999211c5eafcb55eee))
+* split the page header into smaller components ([ef11435](https://github.com/maverickd650-labs/kubepage/commit/ef114356646264f9ec024520075e7b8b9ed36f87))
+* split the search box into smaller functions ([e3d5860](https://github.com/maverickd650-labs/kubepage/commit/e3d586080cabfd1a9b01b6d14b135e8a56a7c761))
+* split the search box into smaller functions ([dc65d37](https://github.com/maverickd650-labs/kubepage/commit/dc65d37fff6ca837ed4493164e57668f0da1568f))
+* split the tile link and pod status into smaller functions ([3b9c105](https://github.com/maverickd650-labs/kubepage/commit/3b9c1058b8d2d8d388b93d1eab7cd85939277f6b))
+* split the tile link and pod status into smaller functions ([8a83bc0](https://github.com/maverickd650-labs/kubepage/commit/8a83bc0470e7ffd81ce03f6b9fcde78c36c7c466))
+
 ## [0.4.0](https://github.com/maverickd650-labs/kubepage/compare/v0.3.0...v0.4.0) (2026-12-28)
 
 
