@@ -104,6 +104,20 @@ describe("buildPage", () => {
     expect(page.bookmarks).toEqual(bookmarks);
   });
 
+  it("shows the background at full strength unless the Dashboard says otherwise", () => {
+    const image = "https://example.com/a.jpg";
+    const background = (opacity?: number) =>
+      buildPage(dashboard({ background: { image, opacity } }), []).background;
+    expect(background()).toEqual({ image, opacity: 100 });
+    expect(background(0)).toEqual({ image, opacity: 0 });
+    expect(buildPage(dashboard(), []).background).toBeUndefined();
+  });
+
+  it("passes on header widgets that hold nothing private as they are", () => {
+    const header = [{ datetime: { hour12: false } }, { cluster: {} }];
+    expect(buildPage(dashboard({ header }), []).header).toEqual(header);
+  });
+
   it("has quick launch unless the Dashboard turns it off", () => {
     expect(buildPage(dashboard(), []).quickLaunch).toBe(true);
     expect(buildPage(dashboard({ quickLaunch: false }), []).quickLaunch).toBe(
