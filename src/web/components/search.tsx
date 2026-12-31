@@ -2,13 +2,7 @@
 // biome-ignore-all lint/a11y/noNoninteractiveElementToInteractiveRole: the suggestions are a combobox's listbox, which HTML has no element for
 // biome-ignore-all lint/a11y/useFocusableInteractive: the focus stays in the combobox, and aria-activedescendant names the option
 // biome-ignore-all lint/a11y/useKeyWithClickEvents: the combobox handles the keys
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import type { HeaderWidget } from "../../shared/page";
 
 export type Options = NonNullable<HeaderWidget["search"]>;
@@ -53,40 +47,22 @@ export function SearchGlyph({ className }: { className: string }) {
 
 export function Search(options: Options) {
   const [words, setWords] = useState("");
-  const [chosen, setChosen] = useState(-1);
-  const [open, setOpen] = useState(false);
-  const suggestions = useSuggestions(options.suggestions && open ? words : "");
-  const id = useId();
-  const showing = open && suggestions.length > 0;
+  const list = useSuggestionList(words, options.suggestions);
 
   const search = (text: string) => {
     if (!text.trim()) return;
-    setOpen(false);
+    list.close();
     searchWeb(text.trim(), options);
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    search((showing && suggestions[chosen]) || words);
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!showing) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setOpen(false);
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      // One position more than there are suggestions, for the words as typed.
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      const positions = suggestions.length + 1;
-      setChosen(((chosen + 1 + step + positions) % positions) - 1);
-    }
   };
 
   return (
     <form
       role="search"
-      onSubmit={submit}
-      onBlur={() => setOpen(false)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        search(list.selected || words);
+      }}
+      onBlur={list.close}
       className="relative flex h-8 rounded-md border border-page-300 bg-white/50 focus-within:border-page-500 dark:border-page-200/50 dark:bg-white/10 dark:focus-within:border-page-200"
     >
       <input
@@ -97,18 +73,10 @@ export function Search(options: Options) {
         value={words}
         onChange={(event) => {
           setWords(event.target.value);
-          setChosen(-1);
-          setOpen(true);
+          list.open();
         }}
-        onKeyDown={onKeyDown}
-        {...(options.suggestions && {
-          role: "combobox",
-          "aria-autocomplete": "list",
-          "aria-expanded": showing,
-          "aria-controls": id,
-          "aria-activedescendant":
-            showing && chosen >= 0 ? `${id}-${chosen}` : undefined,
-        })}
+        onKeyDown={list.onKeyDown}
+        {...(options.suggestions && list.comboboxProps)}
         className="min-w-0 grow px-3 text-xs text-page-900 outline-none placeholder:text-page-900 dark:text-white dark:placeholder:text-white/80"
       />
       <button
@@ -118,41 +86,115 @@ export function Search(options: Options) {
       >
         <SearchGlyph className="size-3.5" />
       </button>
-      {showing && (
-        <ul
-          id={id}
-          role="listbox"
-          aria-label="Suggestions"
-          className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md bg-page-50 py-1 text-xs text-page-900 shadow-lg dark:bg-page-800 dark:text-white"
-        >
-          {suggestions.map((suggestion, index) => (
-            <li
-              key={suggestion}
-              id={`${id}-${index}`}
-              role="option"
-              aria-selected={index === chosen}
-              // Keeps the focus in the box, so that the list is still there for the click.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                setWords(suggestion);
-                search(suggestion);
-              }}
-              className="cursor-pointer truncate px-3 py-1.5 hover:bg-page-300/30 aria-selected:bg-page-300/40 dark:hover:bg-white/10 dark:aria-selected:bg-white/10"
-            >
-              {suggestion}
-            </li>
-          ))}
-        </ul>
+      {list.showing && (
+        <SuggestionList
+          id={list.id}
+          suggestions={list.suggestions}
+          chosen={list.chosen}
+          onPick={(suggestion) => {
+            setWords(suggestion);
+            search(suggestion);
+          }}
+        />
       )}
     </form>
   );
 }
 
+function SuggestionList({
+  id,
+  suggestions,
+  chosen,
+  onPick,
+}: {
+  id: string;
+  suggestions: string[];
+  chosen: number;
+  onPick: (suggestion: string) => void;
+}) {
+  return (
+    <ul
+      id={id}
+      role="listbox"
+      aria-label="Suggestions"
+      className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md bg-page-50 py-1 text-xs text-page-900 shadow-lg dark:bg-page-800 dark:text-white"
+    >
+      {suggestions.map((suggestion, index) => (
+        <li
+          key={suggestion}
+          id={optionId(id, index)}
+          role="option"
+          aria-selected={index === chosen}
+          // Keeps the focus in the box, so that the list is still there for the click.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onPick(suggestion)}
+          className="cursor-pointer truncate px-3 py-1.5 hover:bg-page-300/30 aria-selected:bg-page-300/40 dark:hover:bg-white/10 dark:aria-selected:bg-white/10"
+        >
+          {suggestion}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const optionId = (listId: string, index: number) => `${listId}-${index}`;
+
+const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+
+/** Whether the list under the box is open, and which suggestion the keys have chosen. */
+function useSuggestionList(words: string, enabled = false) {
+  const id = useId();
+  const [isOpen, setIsOpen] = useState(false);
+  // -1 is the words as typed.
+  const [chosen, setChosen] = useState(-1);
+  const suggestions = useSuggestions(words, enabled && isOpen);
+  const showing = isOpen && suggestions.length > 0;
+  const selected = showing ? suggestions[chosen] : undefined;
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!showing) return;
+    const step = steps[event.key];
+    if (step) setChosen(moveChoice(chosen, step, suggestions.length));
+    else if (event.key === "Escape") setIsOpen(false);
+    else return;
+    event.preventDefault();
+  };
+
+  return {
+    id,
+    suggestions,
+    chosen,
+    selected,
+    showing,
+    open: () => {
+      setChosen(-1);
+      setIsOpen(true);
+    },
+    close: () => setIsOpen(false),
+    onKeyDown,
+    comboboxProps: {
+      role: "combobox",
+      "aria-autocomplete": "list",
+      "aria-expanded": showing,
+      "aria-controls": id,
+      "aria-activedescendant":
+        selected === undefined ? undefined : optionId(id, chosen),
+    } as const,
+  };
+}
+
+/** The next choice, going round past either end. */
+function moveChoice(chosen: number, step: number, count: number): number {
+  // One position more than there are suggestions, for the words as typed.
+  const positions = count + 1;
+  return ((chosen + 1 + step + positions) % positions) - 1;
+}
+
 /** Asks the server once typing pauses. Keeps the last suggestions until new ones arrive. */
-function useSuggestions(words: string): string[] {
+function useSuggestions(words: string, asking: boolean): string[] {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   useEffect(() => {
-    if (!words.trim()) {
+    if (!asking || !words.trim()) {
       setSuggestions([]);
       return;
     }
@@ -173,6 +215,6 @@ function useSuggestions(words: string): string[] {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [words]);
+  }, [words, asking]);
   return suggestions;
 }
