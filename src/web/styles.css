@@ -10,6 +10,9 @@
   }
 }
 
+/* Over a background picture, which would show through the cards and behind their text. */
+@custom-variant picture (&:where(.picture *));
+
 @theme {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 }
@@ -49,10 +52,35 @@
 
 @utility card {
   @apply rounded-md bg-page-100/20 shadow-md shadow-page-900/10 dark:bg-white/5 dark:shadow-page-900/20;
+  @variant picture {
+    background-color: --alpha(var(--page-50) / 85%);
+    @variant dark {
+      background-color: --alpha(
+        color-mix(in oklab, var(--page-800), white 8%) /
+        80%
+      );
+    }
+  }
 }
 
 @utility card-link {
   @apply card transition-colors hover:bg-page-300/20 dark:hover:bg-white/10;
+  @variant picture {
+    &:hover {
+      background-color: --alpha(
+        color-mix(in oklab, var(--page-50), var(--page-300) 30%) /
+        85%
+      );
+    }
+    @variant dark {
+      &:hover {
+        background-color: --alpha(
+          color-mix(in oklab, var(--page-800), white 15%) /
+          80%
+        );
+      }
+    }
+  }
 }
 
 /* Tiles of a full-width group: one column on phones, two on tablets, then the chosen number. */

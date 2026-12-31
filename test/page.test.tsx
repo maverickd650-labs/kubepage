@@ -370,39 +370,71 @@ describe("tiles", () => {
     expect(screen.queryAllByRole("definition")).toEqual([]);
   });
 
-  it("show the pods and the monitor", () => {
+  const statusOf = (name: string) =>
+    card(name)
+      .queryAllByText(/^(Up|Pods running|Site:|Pods:)/)
+      .map((words) => words.parentElement?.textContent);
+
+  it("have a dot while all is well, once all of it is known", () => {
     show({
       groups: [
         group("Media", [
-          tile("A", { pods: "running", monitored: true }),
-          tile("B", { pods: "partial", monitored: true }),
+          tile("Both", { pods: "running", monitored: true }),
+          tile("Site", { monitored: true }),
+          tile("Pods", { pods: "running" }),
+          tile("Neither"),
         ]),
       ],
     });
-    expect(card("A").queryByText(/Site/)).toBeNull();
+    expect(["Both", "Site", "Pods", "Neither"].map(statusOf)).toEqual([
+      [],
+      [],
+      ["Pods running"],
+      [],
+    ]);
     sendWidgets({
       monitors: {
-        "default/A": { values: { up: true, milliseconds: 12 } },
-        "default/B": { values: { up: false } },
+        "default/Both": { values: { up: true, milliseconds: 12 } },
+        "default/Site": { values: { up: true } },
       },
     });
-    const badges = (name: string) =>
-      card(name)
-        .getAllByText(/^(Pods|Site):/)
-        .map((label) => label.parentElement);
-    expect(badges("A").map((badge) => badge?.textContent)).toEqual([
-      "Site: Up 12 ms",
-      "Pods: running",
+    expect(["Both", "Site"].map(statusOf)).toEqual([
+      ["Up, 12 ms. Pods running"],
+      ["Up"],
     ]);
-    expect(badges("A")[0]?.title).toBe("12 ms");
-    expect(badges("B").map((badge) => badge?.textContent)).toEqual([
-      "Site: Down",
-      "Pods: partial",
-    ]);
-    sendWidgets({
-      monitors: { "default/B": { values: { up: false, untrusted: true } } },
+    screen.getByTitle("Up, 12 ms. Pods running");
+  });
+
+  it("say only what is wrong", () => {
+    show({
+      groups: [
+        group("Media", [
+          tile("Offline", { pods: "running", monitored: true }),
+          tile("Partial", { pods: "partial", monitored: true }),
+          tile("Both", { pods: "down", monitored: true }),
+          tile("Certificate", { monitored: true }),
+        ]),
+      ],
     });
-    expect(badges("B")[0]?.textContent).toBe("Site: Bad certificate");
+    // The pods don't wait for the site.
+    expect(statusOf("Partial")).toEqual(["Pods: partial"]);
+    sendWidgets({
+      monitors: {
+        "default/Offline": { values: { up: false } },
+        "default/Partial": { values: { up: true, milliseconds: 12 } },
+        "default/Both": { values: { up: false } },
+        "default/Certificate": { values: { up: false, untrusted: true } },
+      },
+    });
+    expect(["Offline", "Partial", "Both", "Certificate"].map(statusOf)).toEqual(
+      [
+        ["Site: Down"],
+        ["Pods: partial"],
+        ["Site: Down", "Pods: down"],
+        ["Site: Bad certificate"],
+      ],
+    );
+    screen.getByTitle("The TLS certificate is not trusted");
   });
 
   it("leave a gap for an icon that does not load, until the icon changes", () => {

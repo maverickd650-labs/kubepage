@@ -285,6 +285,53 @@ it("puts the tiles of a row next to each other", async () => {
   expect(third.x).toBeGreaterThan(second.x);
 });
 
+it("puts two header widgets next to each other on a phone, but all nodes in a row of their own", async () => {
+  const header = [
+    { cluster: {} },
+    { weather: { label: "Amsterdam" } },
+    { weather: { label: "Oslo" } },
+    { search: { suggestions: false } },
+    { datetime: {} },
+  ];
+  serve({ header });
+  const tab = await open(390);
+  const boxes = async () => {
+    const parts = await tab.locator("header > *").all();
+    return Promise.all(parts.map(visibleBox));
+  };
+  const [cluster, , town, search, clock] = await boxes();
+  if (!cluster || !town || !search || !clock) throw new Error("no header");
+  const middle = ({ y, height }: typeof clock) => y + height / 2;
+  expect(clock.x).toBeGreaterThan(town.x);
+  expect(Math.abs(middle(clock) - middle(town))).toBeLessThan(2);
+  expect(search.y).toBeGreaterThan(clock.y);
+  expect(cluster.width).toBeLessThan(search.width / 2);
+
+  serve({ header: [{ cluster: { nodes: true } }, ...header.slice(1)] });
+  await expect.poll(async () => (await boxes())[0]?.width).toBe(search.width);
+});
+
+it("has cards that hide most of a background picture", async () => {
+  const tab = await open();
+  const card = tab.getByRole("link", { name: "Plex" });
+  /** From 0, clear, to 255, solid. */
+  const solidity = () =>
+    card.evaluate((element) => {
+      const canvas = document.createElement("canvas").getContext("2d");
+      if (!canvas) throw new Error("no canvas");
+      canvas.fillStyle = getComputedStyle(element).backgroundColor;
+      canvas.fillRect(0, 0, 1, 1);
+      return canvas.getImageData(0, 0, 1, 1).data[3];
+    });
+  expect(await solidity()).toBeLessThan(50);
+  serve({
+    background: { image: "https://pictures.example.com/a.svg", opacity: 40 },
+  });
+  await expect.poll(solidity).toBeGreaterThan(190);
+  await card.hover();
+  await expect.poll(solidity).toBeGreaterThan(190);
+});
+
 it("puts the tiles of a column below each other, and columns side by side", async () => {
   const tab = await open();
   const above = await tileBox(tab, "Mealie");

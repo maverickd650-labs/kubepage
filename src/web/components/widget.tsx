@@ -22,8 +22,10 @@ export function Widget({
           key={label}
           className="m-1 flex flex-1 flex-col-reverse justify-end rounded-sm bg-page-200/50 p-1 text-center dark:bg-page-900/20"
         >
-          <dt className="text-xs font-bold uppercase">{label}</dt>
-          <dd className="text-sm font-thin">
+          <dt className="text-[11px] leading-4 font-medium text-page-600 dark:text-page-300">
+            {label}
+          </dt>
+          <dd className="text-base leading-5 font-semibold">
             {formatValue(state?.values[index] ?? null)}
           </dd>
         </div>
