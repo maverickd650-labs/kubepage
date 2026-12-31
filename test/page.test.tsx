@@ -596,7 +596,7 @@ describe("the header", () => {
   const disks = { disks: [{ name: "longhorn", free: 6e11, total: 1e12 }] };
   const weather = { weather: { temperature: 7.5, code: 61, day: true } };
   const header = [
-    { cluster: {} },
+    { cluster: { nodes: true } },
     { longhorn: {} },
     { weather: { label: "Town" } },
   ];
