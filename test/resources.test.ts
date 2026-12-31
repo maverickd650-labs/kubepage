@@ -10,7 +10,8 @@ const informer = vi.hoisted(() => {
     list: () => [],
     on: (event: string, listener: (error: unknown) => void) =>
       void listeners.set(event, listener),
-    fail: () => listeners.get("error")?.(new Error("connection lost")),
+    fail: (error: unknown = new Error("connection lost")) =>
+      listeners.get("error")?.(error),
   };
 });
 vi.mock("@kubernetes/client-node", () => ({ makeInformer: () => informer }));
@@ -59,6 +60,29 @@ it("never waits longer than 30 seconds between retries", async () => {
     expect(informer.start).toHaveBeenCalledTimes(before);
     await vi.advanceTimersByTimeAsync(1);
     expect(informer.start).toHaveBeenCalledTimes(before + 1);
+  }
+  watched.stop();
+});
+
+it("tells a refusal from a failure that may pass, and says when that changes", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const onChange = vi.fn();
+  const watched = watchResources({} as KubeConfig, kind, {
+    ...options,
+    onChange,
+  });
+  const answers = [
+    { error: { code: 500 }, refused: false, changes: 1 },
+    { error: { code: 404 }, refused: true, changes: 2 },
+    { error: { code: 403 }, refused: true, changes: 2 },
+    { error: new Error("connection lost"), refused: false, changes: 3 },
+  ];
+  for (const { error, refused, changes } of answers) {
+    informer.fail(error);
+    expect(watched.tried()).toBe(true);
+    expect(watched.refused()).toBe(refused);
+    expect(onChange).toHaveBeenCalledTimes(changes);
+    await vi.advanceTimersByTimeAsync(30_000);
   }
   watched.stop();
 });

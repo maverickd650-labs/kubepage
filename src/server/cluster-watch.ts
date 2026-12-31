@@ -94,6 +94,7 @@ export class ClusterWatch {
   resolveTiles(dashboard: DashboardResource | undefined): ResolvedTile[] {
     const cluster = {
       routes: listIfRead(this.#routes),
+      routesRefused: this.#routes.refused(),
       pods: listIfRead(this.#pods),
       readSecret: this.#secrets.read,
       listExternalSecrets: this.#listExternalSecrets,
@@ -131,6 +132,7 @@ function combine<T>(sources: Watched<T>[]): Watched<T> {
     list: () => sources.flatMap((source) => source.list()),
     read: () => sources.every((source) => source.read()),
     tried: () => sources.every((source) => source.tried()),
+    refused: () => sources.some((source) => source.refused()),
     stop: () => {
       for (const source of sources) source.stop();
     },
