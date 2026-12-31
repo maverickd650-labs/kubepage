@@ -58,18 +58,17 @@ function resolveLink(
 ): Pick<ResolvedTile, "href" | "problem" | "pending"> {
   const { metadata, spec } = resource;
   if (!spec.routeRef) return { href: spec.href };
-  if (!routes && !routesRefused)
-    return { href: lastLink(resource), pending: true };
   const { name, path = "/", scheme = "https" } = spec.routeRef;
+  if (!routes && !routesRefused)
+    return { href: lastLink(resource, scheme), pending: true };
   const found = findHostname(name, metadata?.namespace, routes);
   if (typeof found !== "string") return { problem: found };
   return { href: `${scheme}://${found}${path}` };
 }
 
 /** The link in the Tile's status, unless the Tile has changed since it was written. */
-function lastLink({ metadata, spec, status }: TileResource) {
+function lastLink({ metadata, status }: TileResource, scheme: string) {
   if (status?.observedGeneration !== metadata?.generation) return undefined;
-  const { scheme = "https" } = spec.routeRef ?? {};
   // The API server checks the addresses in a spec, but not this one.
   return status?.href?.startsWith(`${scheme}://`) ? status.href : undefined;
 }
