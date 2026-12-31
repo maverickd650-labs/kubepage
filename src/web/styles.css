@@ -30,10 +30,16 @@
 
 @layer base {
   html {
-    @apply bg-page-50 text-page-700 dark:bg-page-800 dark:text-page-200;
+    @apply bg-page-50 text-page-700 dark:text-page-200;
   }
-  html.dark {
-    color-scheme: dark;
+  /* Not with the dark variant, whose class is only there once the script runs. */
+  html[data-theme="dark"] {
+    @apply bg-page-800 scheme-dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      @apply bg-page-800 scheme-dark;
+    }
   }
   :focus-visible {
     outline: 2px solid var(--page-500);

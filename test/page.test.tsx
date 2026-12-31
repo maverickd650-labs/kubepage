@@ -398,10 +398,10 @@ describe("tabs", () => {
   it("show their own groups and those without a tab", async () => {
     show({ groups });
     expect(shown()).toEqual(["Always", "Plex"]);
-    await userEvent.click(screen.getByRole("button", { name: "Work" }));
+    await userEvent.click(screen.getByRole("link", { name: "Work" }));
     await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
     expect(
-      screen.getByRole("button", { name: "Work" }).getAttribute("aria-current"),
+      screen.getByRole("link", { name: "Work" }).getAttribute("aria-current"),
     ).toBe("page");
     expect(window.location.hash).toBe("#Work");
   });
@@ -410,9 +410,9 @@ describe("tabs", () => {
     show({ groups });
     const heading = () => screen.getByRole("button", { name: "Media" });
     await userEvent.click(heading());
-    await userEvent.click(screen.getByRole("button", { name: "Work" }));
+    await userEvent.click(screen.getByRole("link", { name: "Work" }));
     await waitFor(() => expect(shown()).toEqual(["Always", "Grafana"]));
-    await userEvent.click(screen.getByRole("button", { name: "Fun & games" }));
+    await userEvent.click(screen.getByRole("link", { name: "Fun & games" }));
     await waitFor(() =>
       expect(heading().getAttribute("aria-expanded")).toBe("false"),
     );
@@ -698,20 +698,30 @@ describe("quick launch", () => {
   ];
 
   const start = async (page: Partial<Page> = {}) => {
-    const assign = vi.fn();
     show({ groups: [media, tools], bookmarks, quickLaunch: true, ...page });
-    vi.stubGlobal("location", { assign, hash: "" });
     // It is loaded apart from the page, and shows nothing until it opens.
     await act(() => vi.dynamicImportSettled());
-    return assign;
   };
+  /** The addresses of the links that were followed. jsdom can't open them. */
+  let opened: string[];
+  const follow = (event: Event) => {
+    const link = (event.target as Element).closest("a");
+    if (!link) return;
+    event.preventDefault();
+    opened.push(link.href);
+  };
+  beforeEach(() => {
+    opened = [];
+    window.addEventListener("click", follow);
+  });
+  afterEach(() => window.removeEventListener("click", follow));
   const input = () =>
     screen.queryByRole<HTMLInputElement>("combobox", { name: "Quick launch" });
   const options = () =>
     screen.queryAllByRole("option").map(({ textContent }) => textContent);
 
   it("opens the best match for what is typed anywhere on the page", async () => {
-    const assign = await start();
+    await start();
     expect(input()).toBeNull();
     await userEvent.keyboard("ple");
     expect(input()?.value).toBe("ple");
@@ -720,12 +730,12 @@ describe("quick launch", () => {
       "PaperlessDocumentsApp",
     ]);
     await userEvent.keyboard("{Enter}");
-    expect(assign.mock.calls).toEqual([["https://plex.example.com"]]);
+    expect(opened).toEqual(["https://plex.example.com/"]);
     expect(input()).toBeNull();
   });
 
   it("opens with Ctrl+K and lists what has an address, on every tab", async () => {
-    const assign = await start();
+    await start();
     await userEvent.keyboard("{Control>}k{/Control}");
     expect(options()).toEqual([
       "PaperlessDocumentsApp",
@@ -735,20 +745,20 @@ describe("quick launch", () => {
       "K8Kubernetes docsBookmark",
     ]);
     await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-    expect(assign).toHaveBeenCalledWith("https://grafana.example.com");
+    expect(opened).toEqual(["https://grafana.example.com/"]);
   });
 
   it("opens with the button for touchscreens, ready to type", async () => {
-    const assign = await start();
+    await start();
     await userEvent.click(screen.getByRole("button", { name: "Quick launch" }));
     expect(document.activeElement).toBe(input());
     await userEvent.keyboard("graf{Enter}");
-    expect(assign.mock.calls).toEqual([["https://grafana.example.com"]]);
+    expect(opened).toEqual(["https://grafana.example.com/"]);
     expect(input()).toBeNull();
   });
 
   it("goes round with the arrow keys, and opens a click", async () => {
-    const assign = await start();
+    await start();
     await userEvent.keyboard("{Control>}k{/Control}{ArrowUp}");
     const selected = () =>
       document.querySelector("[role=option][data-highlighted]")?.textContent;
@@ -756,7 +766,7 @@ describe("quick launch", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(selected()).toBe("PaperlessDocumentsApp");
     await userEvent.click(screen.getByRole("option", { name: /GitHub/ }));
-    expect(assign.mock.calls).toEqual([["https://github.com"]]);
+    expect(opened).toEqual(["https://github.com/"]);
     expect(input()).toBeNull();
   });
 
@@ -781,10 +791,10 @@ describe("quick launch", () => {
   });
 
   it("does not open anything for a space", async () => {
-    const assign = await start();
+    await start();
     await userEvent.keyboard("{Control>}k{/Control} ");
     expect(input()?.value).toBe(" ");
-    expect(assign).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
   });
 
   it("finds descriptions too, and says when there is nothing", async () => {
@@ -805,13 +815,38 @@ describe("quick launch", () => {
   });
 
   it("searches the web last, the way the search box does", async () => {
-    const assign = await start({
+    await start({
       header: [{ search: { suggestions: false } }],
     });
     await userEvent.keyboard("ple");
     expect(options().at(-1)).toBe("DuckDuckGo searchSearch");
     await userEvent.keyboard(" jobs{Enter}");
-    expect(assign).toHaveBeenCalledWith("https://duckduckgo.com/?q=ple%20jobs");
+    expect(opened).toEqual(["https://duckduckgo.com/?q=ple%20jobs"]);
+  });
+
+  it("opens a new browser tab with Ctrl+Enter, and for a search that asks for it", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    await start({ header: [{ search: { suggestions: false, newTab: true } }] });
+    await userEvent.keyboard("graf{Control>}{Enter}{/Control}");
+    expect(open.mock.calls).toEqual([
+      ["https://grafana.example.com/", "_blank", "noopener"],
+    ]);
+    expect(opened).toEqual([]);
+    const target = (name: RegExp) =>
+      screen.getByRole<HTMLAnchorElement>("option", { name }).target;
+    expect(target(/DuckDuckGo/)).toBe("_blank");
+    expect(target(/Grafana/)).toBe("");
+  });
+
+  it("opens nothing with Ctrl+Enter when nothing is found", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    await start();
+    await userEvent.keyboard("xyz{Control>}{Enter}{/Control}");
+    screen.getByText("Nothing found");
+    expect(open).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
   });
 
   it("leaves shortcuts, the space bar and typing in the search box alone", async () => {

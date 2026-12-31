@@ -33,6 +33,21 @@ describe("buildPage", () => {
     expect(names(buildPage(dashboard(), tiles.reverse()))).toEqual(expected);
   });
 
+  it("sorts numbers in names by their value", () => {
+    const tiles = ["App 10", "App 2", "App 1", "App 01"].map((name) =>
+      tile(name, { group: name }),
+    );
+    const sorted = [["App 01"], ["App 1"], ["App 2"], ["App 10"]];
+    const groups = (page: ReturnType<typeof buildPage>) =>
+      page.groups.map(({ name }) => [name]);
+    expect(groups(buildPage(dashboard(), tiles))).toEqual(sorted);
+    expect(groups(buildPage(dashboard(), tiles.reverse()))).toEqual(sorted);
+    const together = tiles.map(({ resource }) => tile(resource.metadata.name));
+    expect(names(buildPage(dashboard(), together))).toEqual([
+      ["Apps", ...sorted.flat()],
+    ]);
+  });
+
   it("puts listed groups first, then the others by name, and leaves out empty ones", () => {
     const page = buildPage(
       dashboard({ groups: [{ name: "Z" }, { name: "Empty" }] }),
