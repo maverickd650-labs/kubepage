@@ -371,6 +371,21 @@ export const mockApps: Record<string, MockApp> = {
       },
     },
   },
+  smtp2go: {
+    auth: ["x-smtp2go-api-key", "smtp2go-key"],
+    paths: {
+      "/v3/stats/email_cycle": {
+        request_id: "aa253464-0bd0-467a-b24b-6159dcd7be60",
+        data: {
+          cycle_start: "2026-12-01T00:00:00+00:00",
+          cycle_end: "2026-12-31T23:59:59+00:00",
+          cycle_used: 214,
+          cycle_remaining: 786,
+          cycle_max: 1000,
+        },
+      },
+    },
+  },
 };
 
 /** TrueNAS answers over a WebSocket. */

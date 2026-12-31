@@ -32,14 +32,18 @@ beforeAll(async () => {
 });
 afterAll(() => void mock.server.close());
 
-const cloudflare = "https://api.cloudflare.com/";
-const request: Request = (url, options) =>
-  requestWithin(2_000)(
-    url.startsWith(cloudflare)
-      ? url.replace(cloudflare, `${mock.url}/cloudflared/`)
-      : url,
+/** The apps with an address of their own, which these tests send to the stand-ins. */
+const services: [address: string, name: string][] = [
+  ["https://api.cloudflare.com", "cloudflared"],
+  ["https://api.smtp2go.com", "smtp2go"],
+];
+const request: Request = (url, options) => {
+  const service = services.find(([address]) => url.startsWith(`${address}/`));
+  return requestWithin(2_000)(
+    service ? url.replace(service[0], `${mock.url}/${service[1]}`) : url,
     options,
   );
+};
 
 type Widget = NonNullable<TileSpec["widget"]>;
 const synced = (status: "True" | "False", secondsAgo: number) => ({
@@ -95,6 +99,7 @@ const all = (url: string): Required<Widget> => ({
   renovateOperator: { url: `${url}/renovateOperator` },
   alertmanager: { url: `${url}/alertmanager` },
   garage: { url: `${url}/garage`, apiKeySecretRef },
+  smtp2go: { apiKeySecretRef },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -133,6 +138,7 @@ describe("each app", () => {
     ["renovateOperator", [3, 8, 5, 1]],
     ["alertmanager", [4, 1, 2, 1]],
     ["garage", [6, 48210, { bytes: 3e11 }, { bytes: 8e12 }]],
+    ["smtp2go", [214, 786]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(
@@ -195,6 +201,23 @@ describe("each app", () => {
       "http://stash/graphql",
       expect.objectContaining({ headers: {} }),
     );
+  });
+
+  it.each([
+    [undefined, "https://api.smtp2go.com/v3/stats/email_cycle"],
+    ["eu" as const, "https://eu-api.smtp2go.com/v3/stats/email_cycle"],
+  ])("asks SMTP2GO in the region %s with POST", async (region, address) => {
+    const ask = vi.fn<Request>(async () => ({
+      data: { cycle_used: 1, cycle_remaining: 999 },
+    }));
+    const widget: Widget = {
+      smtp2go: { ...(region && { region }), apiKeySecretRef },
+    };
+    await resolve(widget, secretFor("smtp2go"))?.read?.(ask);
+    expect(ask).toHaveBeenCalledExactlyOnceWith(address, {
+      headers: { "X-Smtp2go-Api-Key": "smtp2go-key" },
+      body: {},
+    });
   });
 
   it("does not pick one of several answers to a Prometheus query", async () => {
