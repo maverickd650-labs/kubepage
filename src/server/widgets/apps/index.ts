@@ -13,6 +13,7 @@ import { pocketid } from "./pocketid";
 import { prometheus } from "./prometheus";
 import { prometheusQuery } from "./prometheusQuery";
 import { renovateOperator } from "./renovateOperator";
+import { smtp2go } from "./smtp2go";
 import { stash } from "./stash";
 import { truenas } from "./truenas";
 import { unifi } from "./unifi";
@@ -37,4 +38,5 @@ export const apps = {
   renovateOperator,
   alertmanager,
   garage,
+  smtp2go,
 };
