@@ -295,33 +295,98 @@ it("puts the tiles of a column below each other, and columns side by side", asyn
   expect(beside.y).toBe(above.y);
 });
 
+/** The page's background colour as red, green and blue, whatever way the browser writes it. */
+const backgroundOf = (tab: Tab): Promise<number[]> =>
+  tab.evaluate(() => {
+    const canvas = document.createElement("canvas").getContext("2d");
+    if (!canvas) throw new Error("no canvas");
+    const root = getComputedStyle(document.documentElement);
+    canvas.fillStyle = root.backgroundColor;
+    canvas.fillRect(0, 0, 1, 1);
+    return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  });
+
 it("has its own font, and colours that follow the system", async () => {
-  const look = async (colorScheme: "light" | "dark") => {
-    const tab = await open(1440, colorScheme);
-    return tab.evaluate(() => {
-      const { backgroundColor, fontFamily } = getComputedStyle(
-        document.documentElement,
-      );
-      // Its first channel, lightness, whatever way the browser writes the colour.
-      const canvas = document.createElement("canvas").getContext("2d");
-      if (!canvas) throw new Error("no canvas");
-      canvas.fillStyle = backgroundColor;
-      canvas.fillRect(0, 0, 1, 1);
-      return {
-        brightness: canvas.getImageData(0, 0, 1, 1).data[0] ?? 0,
-        font: fontFamily.split(",")[0],
-        loaded: [...document.fonts].some(
-          ({ family, status }) =>
-            family.includes("Manrope") && status === "loaded",
-        ),
-      };
+  const tab = await open(1440, "light");
+  const font = await tab.evaluate(() => ({
+    name: getComputedStyle(document.documentElement).fontFamily.split(",")[0],
+    loaded: [...document.fonts].some(
+      ({ family, status }) => family.includes("Manrope") && status === "loaded",
+    ),
+  }));
+  expect(font).toEqual({ name: '"Manrope Variable"', loaded: true });
+  expect(Math.min(...(await backgroundOf(tab)))).toBeGreaterThan(200);
+  await tab.emulateMedia({ colorScheme: "dark" });
+  await expect
+    .poll(async () => Math.max(...(await backgroundOf(tab))))
+    .toBeLessThan(80);
+});
+
+it.each([
+  ["dark", "light", true],
+  ["light", "dark", false],
+  ["auto", "dark", true],
+  ["auto", "light", false],
+] as const)(
+  "starts out in the %s theme on a %s device, before any script or data",
+  async (theme, colorScheme, dark) => {
+    serve({ theme, color: "red" });
+    const context = await browser.newContext({
+      colorScheme,
+      javaScriptEnabled: false,
     });
+    const tab = await context.newPage();
+    await tab.goto(address);
+    const [red = 0, green = 0] = await backgroundOf(tab);
+    expect(green < 130).toBe(dark);
+    // Not the usual slate, which is more green than red.
+    expect(red).toBeGreaterThan(green);
+  },
+);
+
+const openQuickLaunch = async (tab: Tab): Promise<Locator> => {
+  // Its script arrives a moment after the page, and nothing shows when it listens.
+  const dialog = tab.getByRole("dialog");
+  await expect
+    .poll(async () => {
+      await tab.keyboard.press("Control+k");
+      return dialog.isVisible();
+    })
+    .toBe(true);
+  return dialog;
+};
+
+it("opens a tab and a quick launch result in a new browser tab", async () => {
+  const app = `${address}favicon.svg`;
+  serve({
+    groups: [
+      fullPage.groups[0] as Group,
+      group("Other", [tile("Grafana", { href: app })], { tab: "Monitoring" }),
+    ],
+  });
+  const tab = await open();
+  const opened = async (act: () => Promise<void>) => {
+    const [other] = await Promise.all([
+      tab.context().waitForEvent("page"),
+      act(),
+    ]);
+    await other.waitForURL(/^http/);
+    return other.url();
   };
-  const light = await look("light");
-  const dark = await look("dark");
-  expect(light).toMatchObject({ font: '"Manrope Variable"', loaded: true });
-  expect(light.brightness).toBeGreaterThan(200);
-  expect(dark.brightness).toBeLessThan(80);
+  const click = { modifiers: ["ControlOrMeta" as const] };
+  expect(
+    await opened(() =>
+      tab.getByRole("link", { name: "Monitoring" }).click(click),
+    ),
+  ).toBe(`${address}#Monitoring`);
+  await tab.getByText("Plex", { exact: true }).waitFor();
+
+  const result = tab.getByRole("option", { name: "Grafana" });
+  await openQuickLaunch(tab);
+  await tab.keyboard.type("graf");
+  expect(await opened(() => tab.keyboard.press("Control+Enter"))).toBe(app);
+  expect(await opened(() => result.click(click))).toBe(app);
+  expect(tab.url()).toBe(address);
 });
 
 it("shows one tab at a time, and folds a group away", async () => {
@@ -331,7 +396,7 @@ it("shows one tab at a time, and folds a group away", async () => {
   await plex.waitFor({ state: "hidden" });
   await tab.getByRole("button", { name: "Media" }).click();
   await plex.waitFor();
-  await tab.getByRole("button", { name: "Monitoring" }).click();
+  await tab.getByRole("link", { name: "Monitoring" }).click();
   await tab.getByText("Grafana").waitFor();
   await plex.waitFor({ state: "hidden" });
 });
@@ -340,14 +405,7 @@ it.each([390, 1440])(
   "opens quick launch on the screen at %i pixels",
   async (width) => {
     const tab = await open(width);
-    // Its script arrives a moment after the page, and nothing shows when it listens.
-    const dialog = tab.getByRole("dialog");
-    await expect
-      .poll(async () => {
-        await tab.keyboard.press("Control+k");
-        return dialog.isVisible();
-      })
-      .toBe(true);
+    const dialog = await openQuickLaunch(tab);
     await tab.keyboard.type("graf");
     await dialog.getByRole("option", { name: "Grafana" }).waitFor();
     const box = await visibleBox(dialog);

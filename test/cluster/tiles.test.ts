@@ -86,7 +86,10 @@ it("pushes a change to an open browser", async () => {
   await cluster.api.apply(
     tile("pushed", { group: "Home", name: "Pushed" }, "kube-system"),
   );
-  expect((await reader.read()).value).toContain('"kube-system/pushed"');
+  // An answer from the widget in the examples can come in between.
+  let pushed = "";
+  while (!pushed.includes('"kube-system/pushed"'))
+    pushed += (await reader.read()).value;
   abort.abort();
 });
 

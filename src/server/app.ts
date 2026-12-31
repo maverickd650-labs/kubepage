@@ -5,6 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { streamSSE } from "hono/streaming";
+import type { PageMessage } from "../shared/page";
 import type { Feed } from "./feed";
 
 /** An event rather than a comment, so that the page can tell a quiet connection from a dead one. */
@@ -38,7 +39,8 @@ export function createApp(
   { page, widgets, suggest, onWatched }: Feeds,
   webRoot: string,
 ): Hono {
-  const version = webVersion(webRoot);
+  const index = readIndex(webRoot);
+  const version = index && versionOf(index);
   let browsers = 0;
   const app = new Hono();
   // HSTS is a choice for whoever terminates TLS.
@@ -119,19 +121,33 @@ export function createApp(
     if (!c.res.headers.has("Cache-Control"))
       c.header("Cache-Control", "no-cache");
   });
+  if (index) app.get("/", (c) => c.html(withLook(index, page.latest)));
   app.use("*", serveStatic({ root: webRoot, precompressed: true }));
   return app;
 }
 
-/** Changes with every build, because the page names its scripts and styles by their content. */
-function webVersion(webRoot: string): string | undefined {
+function readIndex(webRoot: string): string | undefined {
   try {
-    return createHash("sha256")
-      .update(readFileSync(join(webRoot, "index.html")))
-      .digest("hex")
-      .slice(0, 16);
+    return readFileSync(join(webRoot, "index.html"), "utf8");
   } catch {
     // In development Vite serves the page.
     return undefined;
   }
+}
+
+/** Changes with every build, because the page names its scripts and styles by their content. */
+const versionOf = (index: string) =>
+  createHash("sha256").update(index).digest("hex").slice(0, 16);
+
+/** Puts the Dashboard's theme and colour in place of the usual ones, for the moment before the page's script runs. */
+function withLook(index: string, latest: string | undefined): string {
+  const message: PageMessage | undefined = latest && JSON.parse(latest);
+  if (!message?.page) return index;
+  // The API server only takes a Dashboard whose theme and colour are on its lists, so they need no escaping.
+  const { theme, color } = message.page;
+  return index.replace(/<html[^>]*>/, (tag) =>
+    tag
+      .replace('data-theme="auto"', `data-theme="${theme}"`)
+      .replaceAll("slate", color),
+  );
 }

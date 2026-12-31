@@ -5,7 +5,7 @@ import type { Group, Page } from "../../shared/page";
 import { matchName } from "../match-name";
 import { LinkIcon } from "./bookmarks";
 import { Icon } from "./icon";
-import { type Options, SearchGlyph, searchWeb } from "./search";
+import { type Options, SearchGlyph, searchAddress } from "./search";
 
 interface Choice {
   /** Unique among the choices. */
@@ -14,7 +14,8 @@ interface Choice {
   description?: string;
   icon?: ReactNode;
   kind: "App" | "Bookmark" | "Search";
-  open: () => void;
+  href: string;
+  newTab?: boolean;
 }
 
 /** Finds a tile or bookmark by typing anywhere on the page, or with a button on touchscreens. */
@@ -126,6 +127,11 @@ function Popup({
             onKeyDown={(event) => {
               // Otherwise a space opens the first choice while nothing is typed.
               if (event.key === " ") event.preventBaseUIHandler();
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventBaseUIHandler();
+                const link = highlightedLink(event.currentTarget);
+                if (link) window.open(link.href, "_blank", "noopener");
+              }
             }}
             className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
           />
@@ -135,14 +141,7 @@ function Popup({
             </Autocomplete.Empty>
             <Autocomplete.List className="overflow-y-auto p-2 empty:hidden">
               {(choice: Choice) => (
-                <Item
-                  key={choice.id}
-                  choice={choice}
-                  onSelect={() => {
-                    onClose();
-                    choice.open();
-                  }}
-                />
+                <Item key={choice.id} choice={choice} onSelect={onClose} />
               )}
             </Autocomplete.List>
           </div>
@@ -152,11 +151,24 @@ function Popup({
   );
 }
 
+/** The link that Enter would open. */
+const highlightedLink = (input: HTMLElement) =>
+  document.querySelector<HTMLAnchorElement>(
+    `a[id="${input.getAttribute("aria-activedescendant")}"]`,
+  );
+
 function Item({ choice, onSelect }: { choice: Choice; onSelect: () => void }) {
-  const { icon, name, description, kind } = choice;
+  const { icon, name, description, kind, href, newTab } = choice;
   return (
     <Autocomplete.Item
       value={choice}
+      render={
+        <a
+          href={href}
+          target={newTab ? "_blank" : undefined}
+          rel={newTab ? "noopener" : undefined}
+        />
+      }
       onClick={onSelect}
       className="flex h-12 cursor-pointer items-center gap-4 rounded-md px-4 data-highlighted:bg-page-300/50 dark:data-highlighted:bg-page-700/50"
     >
@@ -193,7 +205,8 @@ function searchChoices({ header }: Page, words: string): Choice[] {
       id: "search",
       name: searchName(search),
       kind: "Search",
-      open: () => searchWeb(words, search),
+      href: searchAddress(words, search),
+      newTab: search.newTab,
     },
   ];
 }
@@ -207,7 +220,7 @@ function choicesOf({ groups, bookmarks }: Page): Choice[] {
         name: link.name,
         icon: <LinkIcon link={link} />,
         kind: "Bookmark",
-        open: () => window.location.assign(link.href),
+        href: link.href,
       }),
     );
   const inGroup = (group: Group): Choice[] => [
@@ -221,7 +234,7 @@ function choicesOf({ groups, bookmarks }: Page): Choice[] {
               description,
               icon: icon && <Icon icon={icon} size={20} />,
               kind: "App",
-              open: () => window.location.assign(href),
+              href,
             },
           ]
         : [],

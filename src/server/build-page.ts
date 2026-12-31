@@ -174,6 +174,10 @@ function toTile({ resource, href, pods, widget }: ResolvedTile): Tile {
 }
 
 // A fixed locale, so every replica puts the tiles in the same order.
+const byLetter = new Intl.Collator("en");
+const byNumber = new Intl.Collator("en", { numeric: true });
+
+/** Puts "App 2" before "App 10". By letter when that finds no difference, as between "App 1" and "App 01". */
 function compare(a: string, b: string): number {
-  return a.localeCompare(b, "en");
+  return byNumber.compare(a, b) || byLetter.compare(a, b);
 }
