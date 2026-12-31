@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/maverickd650-labs/kubepage/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* add an SMTP2GO widget ([#71](https://github.com/maverickd650-labs/kubepage/issues/71)) ([55d29b3](https://github.com/maverickd650-labs/kubepage/commit/55d29b3358d6be38e69d5068553a36f1e9220616))
+* make numbers and problems stand out, and shorten the header on phones ([#72](https://github.com/maverickd650-labs/kubepage/issues/72)) ([d0f0090](https://github.com/maverickd650-labs/kubepage/commit/d0f0090893189b0eb4f25fc4b9e7919c07f660ca))
+
+
+### Miscellaneous Chores
+
+* **deps:** lock file maintenance ([#70](https://github.com/maverickd650-labs/kubepage/issues/70)) ([b456aa1](https://github.com/maverickd650-labs/kubepage/commit/b456aa159d41727bbba997a92792f32760d8b9ec))
+* **deps:** update dependency hono to v5.0.7 ([#66](https://github.com/maverickd650-labs/kubepage/issues/66)) ([2d1ff79](https://github.com/maverickd650-labs/kubepage/commit/2d1ff79fa20ec837a8f8e1a76efd570b16b2139b))
+* **deps:** update dependency tsx to v4.23.18 ([#67](https://github.com/maverickd650-labs/kubepage/issues/67)) ([73ad587](https://github.com/maverickd650-labs/kubepage/commit/73ad587df6ed68d877e6cd73f04c5d789662d168))
+* **deps:** update jdx/mise-action action to v5.9.0 ([#68](https://github.com/maverickd650-labs/kubepage/issues/68)) ([7b41b60](https://github.com/maverickd650-labs/kubepage/commit/7b41b6070553218693a15554101c49ee665a7fc7))
+
 ## [0.5.0](https://github.com/maverickd650-labs/kubepage/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
