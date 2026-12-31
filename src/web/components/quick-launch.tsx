@@ -24,34 +24,11 @@ export default function QuickLaunch({ page }: { page: Page }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        setOpen(true);
-        return;
-      }
-      // Space scrolls the page and presses buttons. Other keys that write nothing have longer names.
-      if (
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.key.length !== 1 ||
-        event.key === " "
-      )
-        return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest("input, textarea, select, [contenteditable]")
-      )
-        return;
+      const typed = event.defaultPrevented ? undefined : typedBy(event);
+      if (typed === undefined) return;
       event.preventDefault();
       setOpen(true);
-      setWords((words) => words + event.key);
+      setWords((words) => words + typed);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -61,16 +38,6 @@ export default function QuickLaunch({ page }: { page: Page }) {
     setOpen(false);
     setWords("");
   };
-  const search = page.header.find(({ search }) => search)?.search;
-  const text = words.trim();
-  const choices = open ? findChoices(choicesOf(page), text) : [];
-  if (search && text)
-    choices.push({
-      id: "search",
-      name: searchName(search),
-      kind: "Search",
-      open: () => searchWeb(text, search),
-    });
 
   return (
     <Dialog.Root open={open} onOpenChange={close}>
@@ -86,55 +53,102 @@ export default function QuickLaunch({ page }: { page: Page }) {
       </button>
       {/* Otherwise it stays for a moment after it closes, and takes letters that are typed then. */}
       {open && (
-        <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-20 bg-page-500/50 dark:bg-page-900/50" />
-          <Dialog.Popup
-            aria-label="Quick launch"
-            className="fixed inset-x-4 top-[min(6.875rem,10vh)] z-20 mx-auto max-w-[27.5rem] overflow-hidden rounded-md bg-page-50 text-page-900 shadow-lg outline-none dark:bg-page-800 dark:text-page-200"
-          >
-            <Autocomplete.Root
-              inline
-              open
-              items={choices}
-              filter={null}
-              value={words}
-              onValueChange={setWords}
-              autoHighlight="always"
-              keepHighlight
-            >
-              <Autocomplete.Input
-                // The dialog moves the focus a moment later, and what is typed until then would be lost.
-                autoFocus
-                aria-label="Quick launch"
-                placeholder="Open..."
-                onKeyDown={(event) => {
-                  // Otherwise a space opens the first choice while nothing is typed.
-                  if (event.key === " ") event.preventBaseUIHandler();
-                }}
-                className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
-              />
-              <div className="flex max-h-[60vh] flex-col touch:max-h-[35vh] border-t border-page-300 dark:border-page-700">
-                <Autocomplete.Empty className="px-6 py-5 text-sm empty:hidden">
-                  Nothing found
-                </Autocomplete.Empty>
-                <Autocomplete.List className="overflow-y-auto p-2 empty:hidden">
-                  {(choice: Choice) => (
-                    <Item
-                      key={choice.id}
-                      choice={choice}
-                      onSelect={() => {
-                        close();
-                        choice.open();
-                      }}
-                    />
-                  )}
-                </Autocomplete.List>
-              </div>
-            </Autocomplete.Root>
-          </Dialog.Popup>
-        </Dialog.Portal>
+        <Popup
+          page={page}
+          words={words}
+          onWordsChange={setWords}
+          onClose={close}
+        />
       )}
     </Dialog.Root>
+  );
+}
+
+/** What a key adds to the words: nothing for the shortcut, and undefined if it doesn't open quick launch. */
+function typedBy(event: KeyboardEvent): string | undefined {
+  if (isShortcut(event)) return "";
+  return writesLetter(event) && !isInField(event) ? event.key : undefined;
+}
+
+const isShortcut = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) &&
+  !event.altKey &&
+  !event.shiftKey &&
+  event.key.toLowerCase() === "k";
+
+/** Space scrolls the page and presses buttons. Other keys that write nothing have longer names. */
+const writesLetter = ({ ctrlKey, metaKey, altKey, key }: KeyboardEvent) =>
+  !ctrlKey && !metaKey && !altKey && key.length === 1 && key !== " ";
+
+const isInField = ({ target }: KeyboardEvent) =>
+  target instanceof Element &&
+  target.closest("input, textarea, select, [contenteditable]") !== null;
+
+function Popup({
+  page,
+  words,
+  onWordsChange,
+  onClose,
+}: {
+  page: Page;
+  words: string;
+  onWordsChange: (words: string) => void;
+  onClose: () => void;
+}) {
+  const text = words.trim();
+  const choices = [
+    ...findChoices(choicesOf(page), text),
+    ...searchChoices(page, text),
+  ];
+
+  return (
+    <Dialog.Portal>
+      <Dialog.Backdrop className="fixed inset-0 z-20 bg-page-500/50 dark:bg-page-900/50" />
+      <Dialog.Popup
+        aria-label="Quick launch"
+        className="fixed inset-x-4 top-[min(6.875rem,10vh)] z-20 mx-auto max-w-[27.5rem] overflow-hidden rounded-md bg-page-50 text-page-900 shadow-lg outline-none dark:bg-page-800 dark:text-page-200"
+      >
+        <Autocomplete.Root
+          inline
+          open
+          items={choices}
+          filter={null}
+          value={words}
+          onValueChange={onWordsChange}
+          autoHighlight="always"
+          keepHighlight
+        >
+          <Autocomplete.Input
+            // The dialog moves the focus a moment later, and what is typed until then would be lost.
+            autoFocus
+            aria-label="Quick launch"
+            placeholder="Open..."
+            onKeyDown={(event) => {
+              // Otherwise a space opens the first choice while nothing is typed.
+              if (event.key === " ") event.preventBaseUIHandler();
+            }}
+            className="block h-15 w-full px-4 text-xl outline-none placeholder:text-page-500 dark:placeholder:text-page-400"
+          />
+          <div className="flex max-h-[60vh] flex-col touch:max-h-[35vh] border-t border-page-300 dark:border-page-700">
+            <Autocomplete.Empty className="px-6 py-5 text-sm empty:hidden">
+              Nothing found
+            </Autocomplete.Empty>
+            <Autocomplete.List className="overflow-y-auto p-2 empty:hidden">
+              {(choice: Choice) => (
+                <Item
+                  key={choice.id}
+                  choice={choice}
+                  onSelect={() => {
+                    onClose();
+                    choice.open();
+                  }}
+                />
+              )}
+            </Autocomplete.List>
+          </div>
+        </Autocomplete.Root>
+      </Dialog.Popup>
+    </Dialog.Portal>
   );
 }
 
@@ -169,6 +183,20 @@ const searchNames = {
 };
 const searchName = ({ provider = "duckduckgo" }: Options) =>
   `${searchNames[provider]} search`;
+
+/** Searches the web for the words, if the page has a search box. */
+function searchChoices({ header }: Page, words: string): Choice[] {
+  const search = header.find(({ search }) => search)?.search;
+  if (!search || !words) return [];
+  return [
+    {
+      id: "search",
+      name: searchName(search),
+      kind: "Search",
+      open: () => searchWeb(words, search),
+    },
+  ];
+}
 
 /** Everything on the page that can be opened, on every tab, in the order of the page. */
 function choicesOf({ groups, bookmarks }: Page): Choice[] {
