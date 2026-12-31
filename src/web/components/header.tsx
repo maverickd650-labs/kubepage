@@ -1,6 +1,7 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: the order is that of the Dashboard and names can repeat, so the place is the identity
 import type {
   HeaderState,
+  HeaderValues,
   HeaderWidget,
   Page,
   WidgetsMessage,
@@ -17,61 +18,61 @@ interface Props {
   style: Page["headerStyle"];
 }
 
+// min-h sets the height of a row that has only low widgets, such as the search box.
+const frames = {
+  underlined:
+    "sm:-mt-4 sm:mb-5 sm:gap-y-0 sm:min-h-[5.125rem] border-b-2 border-page-800 pb-4 dark:border-page-200/50",
+  clean: "sm:-mt-4 sm:min-h-16 sm:gap-y-0",
+  boxed: "card -mt-4 p-3 sm:gap-y-0 sm:min-h-[5.5rem]",
+  boxedWidgets: "-mt-4 sm:-mt-10 sm:gap-y-2",
+};
+
 export function Header({ widgets, states, style }: Props) {
-  // min-h sets the height of a row that has only low widgets, such as the search box.
-  const frame = {
-    underlined:
-      "sm:-mt-4 sm:mb-5 sm:gap-y-0 sm:min-h-[5.125rem] border-b-2 border-page-800 pb-4 dark:border-page-200/50",
-    clean: "sm:-mt-4 sm:min-h-16 sm:gap-y-0",
-    boxed: "card -mt-4 p-3 sm:gap-y-0 sm:min-h-[5.5rem]",
-    boxedWidgets: "-mt-4 sm:-mt-10 sm:gap-y-2",
-  }[style];
-  // Usage stays on the left. The weather and clock after it go to the right, unless a search box fills the gap.
-  const firstOnRight = widgets.some(({ search }) => search)
-    ? -1
-    : widgets.findIndex(({ weather, datetime }) => weather || datetime);
+  const firstOnRight = findFirstOnRight(widgets);
   return (
     <header
-      className={`mb-4 flex flex-col gap-4 text-page-800 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 dark:text-page-200 ${frame}`}
+      className={`mb-4 flex flex-col gap-4 text-page-800 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 dark:text-page-200 ${frames[style]}`}
     >
       {widgets.map((widget, index) => (
         <div
           key={`${index}-${Object.keys(widget)[0]}`}
           className={`${widget.search ? "sm:min-w-64 sm:flex-1" : ""} ${index > 0 && index === firstOnRight ? "sm:ml-auto" : ""} ${style === "boxedWidgets" ? "card flex min-h-20 items-center p-3 *:grow" : ""}`}
         >
-          {widget.search && <Search {...widget.search} />}
-          {widget.datetime && <Clock {...widget.datetime} />}
-          {(widget.cluster || widget.longhorn || widget.weather) && (
-            <Reading widget={widget} state={states[index]} />
-          )}
+          <Content widget={widget} state={states[index]} />
         </div>
       ))}
     </header>
   );
 }
 
-/** A widget whose numbers come from the server. Shows nothing until they arrive. */
-function Reading({
-  widget,
-  state,
-}: {
+/** Usage stays on the left. The weather and clock after it go to the right, unless a search box fills the gap. */
+function findFirstOnRight(widgets: HeaderWidget[]): number {
+  return widgets.some(({ search }) => search)
+    ? -1
+    : widgets.findIndex(({ weather, datetime }) => weather || datetime);
+}
+
+interface WidgetProps {
   widget: HeaderWidget;
   state: HeaderState | undefined;
-}) {
+}
+
+function Content({ widget, state }: WidgetProps) {
+  if (widget.search) return <Search {...widget.search} />;
+  if (widget.datetime) return <Clock {...widget.datetime} />;
+  return <Reading widget={widget} state={state} />;
+}
+
+/** A widget whose numbers come from the server. Shows nothing until they arrive. */
+function Reading({ widget, state }: WidgetProps) {
   if (!state) return null;
-  if ("error" in state) {
-    const name = widget.cluster
-      ? "Cluster"
-      : widget.longhorn
-        ? "Longhorn"
-        : "Weather";
+  if ("error" in state)
     return (
       <div className="flex items-center gap-2 text-xs">
         <Glyph icon="mdi-alert-circle-outline" size={20} />
-        {name}: {state.error}
+        {nameOf(widget)}: {state.error}
       </div>
     );
-  }
   const { values } = state;
   // After an edit of the Dashboard, the old numbers can be there for a moment.
   if ("weather" in values)
@@ -80,19 +81,37 @@ function Reading({
     ) : null;
   return (
     <div className="flex flex-wrap gap-x-7 sm:px-4">
-      {"usage" in values
-        ? widget.cluster &&
-          values.usage.map((usage, index) => (
-            <UsageBlock
-              key={index}
-              {...usage}
-              icon={index === 0 ? "mdi-kubernetes" : "mdi-server-outline"}
-            />
-          ))
-        : widget.longhorn &&
-          values.disks.map((disk, index) => (
-            <DiskBlock key={index} {...disk} />
-          ))}
+      <Blocks widget={widget} values={values} />
     </div>
+  );
+}
+
+function nameOf({ cluster, longhorn }: HeaderWidget): string {
+  if (cluster) return "Cluster";
+  return longhorn ? "Longhorn" : "Weather";
+}
+
+/** The cluster and its nodes, or Longhorn's disks. */
+function Blocks({
+  widget,
+  values,
+}: {
+  widget: HeaderWidget;
+  values: Exclude<HeaderValues, { weather: unknown }>;
+}) {
+  if ("usage" in values)
+    return (
+      widget.cluster &&
+      values.usage.map((usage, index) => (
+        <UsageBlock
+          key={index}
+          {...usage}
+          icon={index === 0 ? "mdi-kubernetes" : "mdi-server-outline"}
+        />
+      ))
+    );
+  return (
+    widget.longhorn &&
+    values.disks.map((disk, index) => <DiskBlock key={index} {...disk} />)
   );
 }
