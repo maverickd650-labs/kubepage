@@ -58,6 +58,8 @@ interface Answer {
   error?: { code?: unknown };
 }
 
+type Ask = (method: string, params?: unknown[]) => Promise<Answer>;
+
 /** Signs in to TrueNAS and calls some of its methods. It has only a WebSocket API for this. */
 export function callTrueNas(
   url: string,
@@ -73,17 +75,6 @@ export function callTrueNas(
       rejectUnauthorized: !insecureSkipVerify,
       maxPayload: maxSize,
     });
-    /** What to do with the answer to each request that has none yet, by its id. */
-    const waiting = new Map<unknown, (answer: Answer) => void>();
-    let requests = 0;
-    let size = 0;
-    const ask = (method: string, params: unknown[] = []) =>
-      new Promise<Answer>((answered) => {
-        const id = requests++;
-        waiting.set(id, answered);
-        socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
-      });
-
     const stop = () => {
       clearTimeout(timer);
       socket.terminate();
@@ -97,21 +88,9 @@ export function callTrueNas(
       timeout,
     );
 
-    const signIn = () =>
-      // TrueNAS 28 drops the first way, which works without knowing whose key it is.
-      username === undefined
-        ? ask("auth.login_with_api_key", [key])
-        : ask("auth.login_ex", [
-            {
-              mechanism: "API_KEY_PLAIN",
-              username,
-              api_key: key,
-              login_options: { user_info: false },
-            },
-          ]);
+    const ask = requestsOver(socket, fail);
     const read = async () => {
-      const problem = loginProblem(await signIn());
-      if (problem) throw new WidgetError(problem);
+      await signIn(ask, key, username);
       return Promise.all(
         methods.map(async (method) => resultOf(await ask(method))),
       );
@@ -129,27 +108,63 @@ export function callTrueNas(
         resolve(results);
       }, fail),
     );
-    socket.on("message", (data: Buffer) => {
-      // maxPayload only limits each message.
-      size += data.length;
-      if (size > maxSize) {
-        fail(new WidgetError("The answer is too large"));
-        return;
-      }
-      let answer: Answer | null;
-      try {
-        answer = JSON.parse(String(data));
-      } catch {
-        fail(new Error("not JSON"));
-        return;
-      }
-      // Events have no id, so nothing waits for them.
-      const answered = waiting.get(answer?.id);
-      if (!answer || typeof answered !== "function") return;
-      waiting.delete(answer.id);
-      answered(answer);
-    });
   });
+}
+
+/** Gives a function that sends a request and waits for its answer. `fail` hears of messages that can't be used. */
+function requestsOver(socket: WebSocket, fail: (error: Error) => void): Ask {
+  /** What to do with the answer to each request that has none yet, by its id. */
+  const waiting = new Map<unknown, (answer: Answer) => void>();
+  let requests = 0;
+  let size = 0;
+
+  socket.on("message", (data: Buffer) => {
+    // maxPayload only limits each message.
+    size += data.length;
+    if (size > maxSize) {
+      fail(new WidgetError("The answer is too large"));
+      return;
+    }
+    let answer: Answer | null;
+    try {
+      answer = JSON.parse(String(data));
+    } catch {
+      fail(new Error("not JSON"));
+      return;
+    }
+    // Events have no id, so nothing waits for them.
+    const answered = waiting.get(answer?.id);
+    if (!answer || typeof answered !== "function") return;
+    waiting.delete(answer.id);
+    answered(answer);
+  });
+
+  return (method, params = []) =>
+    new Promise((answered) => {
+      const id = requests++;
+      waiting.set(id, answered);
+      socket.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+    });
+}
+
+async function signIn(
+  ask: Ask,
+  key: string,
+  username: string | undefined,
+): Promise<void> {
+  // TrueNAS 28 drops the first way, which works without knowing whose key it is.
+  const answer = await (username === undefined
+    ? ask("auth.login_with_api_key", [key])
+    : ask("auth.login_ex", [
+        {
+          mechanism: "API_KEY_PLAIN",
+          username,
+          api_key: key,
+          login_options: { user_info: false },
+        },
+      ]));
+  const problem = loginProblem(answer);
+  if (problem) throw new WidgetError(problem);
 }
 
 function resultOf({ result, error }: Answer): unknown {
