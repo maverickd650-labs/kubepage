@@ -8,6 +8,7 @@ import { streamSSE } from "hono/streaming";
 import type { PageMessage } from "../shared/page";
 import type { Feed } from "./feed";
 
+/** An event rather than a comment, so that the page can tell a quiet connection from a dead one. */
 const heartbeat = 20_000;
 /** Each open page takes some memory, so more than this could stop the server for everyone. */
 const maxBrowsers = 500;
@@ -104,7 +105,7 @@ export function createApp(
         });
         clearTimeout(timer);
         if (!pending.size && !stream.aborted)
-          await stream.write(": keep-alive\n\n");
+          await stream.writeSSE({ event: "alive", data: "" });
       }
     });
   });

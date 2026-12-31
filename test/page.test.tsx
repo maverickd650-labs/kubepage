@@ -68,6 +68,9 @@ const send = (
         new MessageEvent(event, { data: JSON.stringify(message) }),
       ),
   );
+/** Lets time pass. Needs fake timers. */
+const pass = (milliseconds: number) =>
+  act(() => void vi.advanceTimersByTime(milliseconds));
 const sendPage = (page: Partial<Page>) =>
   send("page", {
     dashboard: { namespace: "default", name: "home" },
@@ -159,7 +162,7 @@ describe("the page", () => {
     vi.useFakeTimers();
     const { unmount } = render(<App />);
     Events.current.onerror();
-    vi.advanceTimersByTime(60_000);
+    act(() => void vi.advanceTimersByTime(40_000));
     expect(Events.opened).toHaveLength(1);
 
     Events.current.readyState = Events.CLOSED;
@@ -221,6 +224,73 @@ describe("the page", () => {
     sendWidgets({});
     expect(screen.queryByText("413")).toBeNull();
     screen.getByText("977");
+  });
+
+  it("says that it waits for the server when that has no page yet", () => {
+    vi.useFakeTimers();
+    const { container } = render(<App />);
+    pass(1_900);
+    expect(container.innerHTML).toBe("");
+    pass(200);
+    screen.getByRole("heading", { name: "Waiting for the server" });
+    sendPage({ groups: [group("Media", [tile("Plex")])] });
+    screen.getByText("Plex");
+    expect(screen.queryByText("Waiting for the server")).toBeNull();
+  });
+
+  it("says since when it is out of date, until the server sends it again", () => {
+    vi.useFakeTimers({ now: new Date(2026, 0, 2, 14, 32) });
+    show({ groups: [group("Media", [tile("Plex")])] });
+    const status = () => screen.getByRole("status").textContent;
+    Events.current.onerror();
+    pass(9_000);
+    expect(status()).toBe("");
+    pass(24 * 60 * 60_000);
+    screen.getByText("Plex");
+    expect(status()).toMatch(/^Connection lost\. Last updated .*2026.*32/);
+
+    // A server that has not read the resources yet is no better.
+    act(() => void Events.current.dispatchEvent(new Event("open")));
+    expect(status()).not.toBe("");
+    sendPage({});
+    expect(status()).toBe("");
+  });
+
+  it("shows only the time when it went out of date today, and nothing for a short break", () => {
+    vi.useFakeTimers({ now: new Date(2026, 0, 2, 14, 32) });
+    show({});
+    const status = () => screen.getByRole("status").textContent;
+    Events.current.onerror();
+    pass(9_000);
+    sendPage({});
+    pass(9_000);
+    expect(status()).toBe("");
+    Events.current.onerror();
+    pass(11_000);
+    expect(status()).toMatch(/32/);
+    expect(status()).not.toMatch(/2026/);
+  });
+
+  it("replaces a connection that has gone silent, but not a quiet one", () => {
+    vi.useFakeTimers();
+    show({});
+    const [first] = Events.opened;
+    for (let beat = 0; beat < 5; beat++) {
+      pass(20_000);
+      act(
+        () =>
+          void Events.current.dispatchEvent(
+            new MessageEvent("alive", { data: "" }),
+          ),
+      );
+    }
+    expect(Events.opened).toHaveLength(1);
+    pass(46_000);
+    expect(Events.opened).toHaveLength(2);
+    expect(first?.readyState).toBe(Events.CLOSED);
+    expect(screen.getByRole("status").textContent).toBe("");
+    pass(10_000);
+    expect(screen.getByRole("status").textContent).not.toBe("");
   });
 
   it("follows the theme, or the system when that is auto", () => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PageMessage, WidgetsMessage } from "../shared/page";
+import { followServer } from "./follow-server";
 
 const none: WidgetsMessage = { tiles: {}, header: {}, monitors: {} };
 
@@ -7,34 +8,31 @@ const none: WidgetsMessage = { tiles: {}, header: {}, monitors: {} };
 export function usePage(): {
   message: PageMessage | undefined;
   widgets: WidgetsMessage;
+  /** Set while the server can't be reached or has no page to send. */
+  staleSince: Date | undefined;
 } {
   const [message, setMessage] = useState<PageMessage>();
   const [widgets, setWidgets] = useState(none);
+  const [staleSince, setStaleSince] = useState<Date>();
 
   useEffect(() => {
-    let source: EventSource | undefined;
-    let retry: ReturnType<typeof setTimeout> | undefined;
     let version: string | undefined;
     // What the page shows, and what of that the server has not sent again since the page last connected.
     let shown = none;
     let old = none;
-    const connect = () => {
-      const opened = new EventSource("/api/events");
-      source = opened;
-      // Also when the browser has reconnected by itself, perhaps to a server that has read nothing yet.
-      opened.addEventListener("open", () => {
+    return followServer({
+      // Perhaps to a server that has read nothing yet.
+      onOpen: () => {
         old = shown;
-      });
-      opened.addEventListener("version", (event) => {
+      },
+      onVersion: (sent) => {
         // The server was upgraded while this page was open.
-        if (version && version !== event.data) window.location.reload();
-        version = event.data;
-      });
-      opened.addEventListener("page", (event) =>
-        setMessage(JSON.parse(event.data)),
-      );
-      opened.addEventListener("widgets", (event) => {
-        const sent: WidgetsMessage = JSON.parse(event.data);
+        if (version && version !== sent) window.location.reload();
+        version = sent;
+      },
+      onPage: (json) => setMessage(JSON.parse(json)),
+      onWidgets: (json) => {
+        const sent: WidgetsMessage = JSON.parse(json);
         // The server forgets numbers while nobody looks. Dashes until it has read them again would only flicker.
         shown = {
           tiles: { ...old.tiles, ...sent.tiles },
@@ -48,32 +46,12 @@ export function usePage(): {
           monitors: without(old.monitors, sent.monitors),
         };
         setWidgets(shown);
-      });
-      opened.onerror = () => {
-        // The browser reconnects by itself after a dropped connection, but gives up on an HTTP error.
-        if (opened.readyState === EventSource.CLOSED)
-          retry = setTimeout(connect, 5_000);
-      };
-    };
-    const disconnect = () => {
-      clearTimeout(retry);
-      source?.close();
-      source = undefined;
-    };
-    // The server asks the apps for numbers for as long as a page is connected, so a hidden one is not.
-    const follow = () => {
-      disconnect();
-      if (document.visibilityState !== "hidden") connect();
-    };
-    follow();
-    document.addEventListener("visibilitychange", follow);
-    return () => {
-      document.removeEventListener("visibilitychange", follow);
-      disconnect();
-    };
+      },
+      onStale: setStaleSince,
+    });
   }, []);
 
-  return { message, widgets };
+  return { message, widgets, staleSince };
 }
 
 function without<T>(

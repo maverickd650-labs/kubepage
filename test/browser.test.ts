@@ -136,6 +136,9 @@ const serve = (next: Partial<Page>) => {
   page.refresh();
 };
 
+const listen = (port = 0) =>
+  new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+
 beforeAll(async () => {
   page.refresh();
   widgets.refresh();
@@ -144,7 +147,7 @@ beforeAll(async () => {
     webRoot,
   );
   server = createServer(getRequestListener(app.fetch));
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await listen();
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
   browser = await chromium.launch({ executablePath: browserPath });
 }, 60_000);
@@ -420,3 +423,23 @@ it("follows a change without a reload", async () => {
   await tab.getByText("Immich").waitFor();
   await tab.getByText("Mealie").waitFor({ state: "detached" });
 });
+
+it("says so while the server is gone, beside the quick launch button of a phone", async () => {
+  const tab = await open(320);
+  const notice = tab.getByText("Connection lost");
+  const { port } = server.address() as AddressInfo;
+  server.close();
+  server.closeAllConnections();
+  // Later than the ten seconds that it waits.
+  await notice.waitFor({ timeout: 20_000 });
+  const box = await visibleBox(notice);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  // The button takes up the last 68 pixels.
+  expect(box.x + box.width).toBeLessThanOrEqual(320 - 68);
+  await tab.getByText("Plex", { exact: true }).waitFor();
+
+  await listen(port);
+  await notice.waitFor({ state: "detached" });
+  // Those of the connections that failed.
+  problems = problems.filter((text) => !text.includes("net::ERR_"));
+}, 40_000);
