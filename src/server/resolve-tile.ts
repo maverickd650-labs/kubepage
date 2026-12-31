@@ -56,40 +56,44 @@ function resolveLink(
 ): Pick<ResolvedTile, "href" | "problem"> {
   if (!spec.routeRef) return { href: spec.href };
   const { name, path = "/", scheme = "https" } = spec.routeRef;
+  const found = findHostname(name, metadata?.namespace, routes);
+  if (typeof found !== "string") return { problem: found };
+  return { href: `${scheme}://${found}${path}` };
+}
+
+/** The hostname to link to, or why the HTTPRoute doesn't give one. */
+function findHostname(
+  name: string,
+  namespace: string | undefined,
+  routes: HttpRoute[] | undefined,
+): string | Problem {
   if (!routes) {
     return {
-      problem: {
-        reason: "RoutesUnavailable",
-        message:
-          "HTTPRoutes can't be read. Check the Gateway API is installed and kubepage may list them.",
-      },
+      reason: "RoutesUnavailable",
+      message:
+        "HTTPRoutes can't be read. Check the Gateway API is installed and kubepage may list them.",
     };
   }
   const route = routes.find(
-    (route) =>
-      route.metadata?.name === name &&
-      route.metadata.namespace === metadata?.namespace,
+    ({ metadata }) =>
+      metadata?.name === name && metadata.namespace === namespace,
   );
   if (!route) {
     return {
-      problem: {
-        reason: "RouteNotFound",
-        message: `There is no HTTPRoute named ${name} in this namespace.`,
-      },
+      reason: "RouteNotFound",
+      message: `There is no HTTPRoute named ${name} in this namespace.`,
     };
   }
-  const hostname = route.spec?.hostnames?.find(
-    (hostname) => !hostname.startsWith("*"),
+  return (
+    exactHostname(route) ?? {
+      reason: "RouteHasNoHostname",
+      message: `HTTPRoute ${name} has no exact hostname to link to. Set href instead.`,
+    }
   );
-  if (!hostname) {
-    return {
-      problem: {
-        reason: "RouteHasNoHostname",
-        message: `HTTPRoute ${name} has no exact hostname to link to. Set href instead.`,
-      },
-    };
-  }
-  return { href: `${scheme}://${hostname}${path}` };
+}
+
+function exactHostname({ spec }: HttpRoute): string | undefined {
+  return spec?.hostnames?.find((hostname) => !hostname.startsWith("*"));
 }
 
 function podStatus(
@@ -97,23 +101,42 @@ function podStatus(
   pods: Pod[] | undefined,
 ): PodStatus | undefined {
   if (!spec.podLabels || !pods) return undefined;
-  const wanted = Object.entries(spec.podLabels);
+  return summarize(findPods(spec.podLabels, metadata?.namespace, pods));
+}
+
+/** The pods that say how the app is doing now. */
+function findPods(
+  labels: Record<string, string>,
+  namespace: string | undefined,
+  pods: Pod[],
+): Pod[] {
   const labelled = pods.filter(
     (pod) =>
-      pod.metadata?.namespace === metadata?.namespace &&
+      pod.metadata?.namespace === namespace &&
       // A finished Job's pod is not something that should be running.
       pod.status?.phase !== "Succeeded" &&
-      wanted.every(([key, value]) => pod.metadata?.labels?.[key] === value),
+      hasLabels(pod, labels),
   );
   // Kubernetes keeps a pod that was evicted, or stopped with its node, long after another took its place.
   const current = labelled.filter((pod) => pod.status?.phase !== "Failed");
-  const matching = current.length > 0 ? current : labelled;
-  if (matching.length === 0) return "not found";
-  const ready = matching.filter((pod) =>
-    pod.status?.conditions?.some(
-      ({ type, status }) => type === "Ready" && status === "True",
-    ),
+  return current.length > 0 ? current : labelled;
+}
+
+function hasLabels({ metadata }: Pod, wanted: Record<string, string>): boolean {
+  return Object.entries(wanted).every(
+    ([key, value]) => metadata?.labels?.[key] === value,
   );
-  if (ready.length === matching.length) return "running";
-  return ready.length > 0 ? "partial" : "down";
+}
+
+function summarize(pods: Pod[]): PodStatus {
+  if (pods.length === 0) return "not found";
+  const ready = pods.filter(isReady).length;
+  if (ready === pods.length) return "running";
+  return ready > 0 ? "partial" : "down";
+}
+
+function isReady({ status }: Pod): boolean | undefined {
+  return status?.conditions?.some(
+    ({ type, status }) => type === "Ready" && status === "True",
+  );
 }
