@@ -185,7 +185,7 @@ describe("the HTTP server", () => {
     expect(await first.next()).toBe('event: page\ndata: {"page":2}\n\n');
     const quiet = first.next();
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(await quiet).toBe(": keep-alive\n\n");
+    expect(await quiet).toBe("event: alive\ndata: \n\n");
 
     const second = await connect();
     await first.leave();

@@ -5,6 +5,7 @@ import { Bookmarks } from "./components/bookmarks";
 import { Failure } from "./components/failure";
 import { Groups } from "./components/groups";
 import { Header } from "./components/header";
+import { Stale, Waiting } from "./components/stale";
 import { Tabs, useTab } from "./components/tabs";
 import { usePage } from "./use-page";
 
@@ -14,18 +15,24 @@ const QuickLaunch = lazy<ComponentType<{ page: Page }>>(() =>
 );
 
 export function App() {
-  const { message, widgets } = usePage();
+  const { message, widgets, staleSince } = usePage();
   useAppearance(
     message?.page?.theme ?? "auto",
     message?.page?.color ?? "slate",
   );
 
-  if (!message) return null;
-  if (!message.page) return <NoDashboard {...message.dashboard} />;
+  if (!message) return staleSince ? <Waiting /> : null;
   return (
-    <Failure data={message}>
-      <PageView page={message.page} widgets={widgets} />
-    </Failure>
+    <>
+      {message.page ? (
+        <Failure data={message}>
+          <PageView page={message.page} widgets={widgets} />
+        </Failure>
+      ) : (
+        <NoDashboard {...message.dashboard} />
+      )}
+      <Stale since={staleSince} />
+    </>
   );
 }
 
