@@ -1,9 +1,12 @@
 import type { DashboardSpec } from "../crds/dashboard";
-import type { Group, Page, Tile } from "../shared/page";
+import type { Group, HeaderWidget, Page, Tile } from "../shared/page";
 import type { DashboardResource, TileResource } from "./kinds";
 import type { ResolvedTile } from "./resolve-tile";
 
 type GroupSpec = NonNullable<DashboardSpec["groups"]>[number];
+
+/** By name, in the order they appear. */
+type Groups = Map<string, Group>;
 
 export function belongsTo(
   tile: TileResource,
@@ -30,11 +33,28 @@ export function withoutDashboard(
 
 /** Puts the dashboard's own tiles into its groups. */
 export function buildPage(
-  dashboard: DashboardResource,
+  { spec }: DashboardResource,
   tiles: ResolvedTile[],
 ): Page {
-  const { spec } = dashboard;
-  const newGroup = (name: string, options: Partial<GroupSpec> = {}): Group => ({
+  const listed = spec.groups ?? [];
+  const groups: Groups = new Map(
+    listed.map((group) => [group.name, newGroup(group.name, group)]),
+  );
+  // Before the tiles, which add groups that take no bookmarks.
+  const bookmarks = addBookmarks(groups, spec.bookmarks ?? []);
+  addTiles(groups, tiles);
+
+  return {
+    ...toSettings(spec),
+    header: (spec.header ?? []).map(toHeaderWidget),
+    groups: nestGroups(groups, listed),
+    bookmarks,
+    background: spec.background && toBackground(spec.background),
+  };
+}
+
+function newGroup(name: string, options: Partial<GroupSpec> = {}): Group {
+  return {
     name,
     showName: options.showName ?? true,
     icon: options.icon,
@@ -44,26 +64,23 @@ export function buildPage(
     tiles: [],
     links: [],
     groups: [],
-  });
-  const groups = new Map(
-    (spec.groups ?? []).map((group) => [
-      group.name,
-      newGroup(group.name, group),
-    ]),
-  );
-  const parents = new Map(
-    (spec.groups ?? []).map(({ name, parent }) => [
-      name,
-      parent && groups.get(parent),
-    ]),
-  );
+  };
+}
 
-  const bookmarks = (spec.bookmarks ?? []).filter(({ group, links }) => {
+/** Returns the bookmarks that have no group to go in. */
+function addBookmarks(
+  groups: Groups,
+  bookmarks: Page["bookmarks"],
+): Page["bookmarks"] {
+  return bookmarks.filter(({ group, links }) => {
     groups.get(group)?.links.push(...links);
     return !groups.has(group);
   });
+}
 
-  const own = tiles
+/** Adds the groups that only the tiles name after the others, by name. */
+function addTiles(groups: Groups, tiles: ResolvedTile[]): void {
+  const sorted = tiles
     .map((tile) => ({
       tile: toTile(tile),
       group: tile.resource.spec.group,
@@ -76,48 +93,65 @@ export function buildPage(
         compare(a.tile.id, b.tile.id),
     );
 
-  const unlisted = [...new Set(own.map(({ group }) => group))].filter(
+  const unlisted = [...new Set(sorted.map(({ group }) => group))].filter(
     (name) => !groups.has(name),
   );
   for (const name of unlisted.sort(compare)) {
     groups.set(name, newGroup(name));
   }
-  for (const { tile, group } of own) groups.get(group)?.tiles.push(tile);
-  const hasItems = (group: Group) =>
-    group.tiles.length > 0 || group.links.length > 0;
+  for (const { tile, group } of sorted) groups.get(group)?.tiles.push(tile);
+}
+
+/** Puts groups inside their parents. Returns the outer ones, without those that have nothing to show. */
+function nestGroups(groups: Groups, listed: GroupSpec[]): Group[] {
+  const parents = new Map(
+    listed.map(({ name, parent }) => [name, parent && groups.get(parent)]),
+  );
   for (const [name, group] of groups) {
     const parent = parents.get(name);
     if (parent && hasItems(group)) parent.groups.push(group);
   }
+  return [...groups.values()].filter(
+    (group) =>
+      !parents.get(group.name) && (hasItems(group) || group.groups.length > 0),
+  );
+}
 
+const hasItems = ({ tiles, links }: Group) =>
+  tiles.length > 0 || links.length > 0;
+
+function toSettings(
+  spec: DashboardSpec,
+): Omit<Page, "header" | "groups" | "bookmarks" | "background"> {
   return {
     title: spec.title ?? "Home",
     theme: spec.theme ?? "auto",
     color: spec.color ?? "slate",
     headerStyle: spec.headerStyle ?? "underlined",
-    header: (spec.header ?? []).map(({ weather, search, ...widget }) => {
-      if (weather)
-        return { weather: { label: weather.label, units: weather.units } };
-      if (!search) return widget;
-      const { suggestionsUrl, ...options } = search;
-      return {
-        search: { ...options, suggestions: suggestionsUrl !== undefined },
-      };
-    }),
-    groups: [...groups.values()].filter(
-      (group) =>
-        !parents.get(group.name) &&
-        (hasItems(group) || group.groups.length > 0),
-    ),
-    bookmarks,
-    background: spec.background && {
-      image: spec.background.image,
-      opacity: spec.background.opacity ?? 100,
-    },
     fullWidth: spec.fullWidth ?? false,
     equalHeights: spec.equalHeights ?? false,
     quickLaunch: spec.quickLaunch ?? true,
   };
+}
+
+function toBackground({
+  image,
+  opacity = 100,
+}: NonNullable<DashboardSpec["background"]>): Page["background"] {
+  return { image, opacity };
+}
+
+/** Leaves out what whoever opens the page need not know. */
+function toHeaderWidget({
+  weather,
+  search,
+  ...widget
+}: NonNullable<DashboardSpec["header"]>[number]): HeaderWidget {
+  if (weather)
+    return { weather: { label: weather.label, units: weather.units } };
+  if (!search) return widget;
+  const { suggestionsUrl, ...options } = search;
+  return { search: { ...options, suggestions: suggestionsUrl !== undefined } };
 }
 
 /** Unique across the page. */
