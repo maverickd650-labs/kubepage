@@ -13,6 +13,8 @@ export interface Watched<T> {
   read(): boolean;
   /** True once reading them has been tried, whether or not that worked. */
   tried(): boolean;
+  /** True if the API server's answer was that they don't exist or may not be read, not that something went wrong. */
+  refused(): boolean;
   stop(): void;
 }
 
@@ -45,6 +47,7 @@ export function watchResources<T extends KubernetesObject>(
   let retryDelay = delays.watchRetry;
   let read = false;
   let tried = false;
+  let refused = false;
   let stopped = false;
   let retry: NodeJS.Timeout | undefined;
   let lastProblem: string | undefined;
@@ -56,6 +59,7 @@ export function watchResources<T extends KubernetesObject>(
     setImmediate(() => {
       if (lastProblem) log("info", `Watching ${plural} again`, { namespace });
       read = tried = true;
+      refused = false;
       retryDelay = delays.watchRetry;
       lastProblem = undefined;
       onChange();
@@ -83,8 +87,10 @@ export function watchResources<T extends KubernetesObject>(
         error: problem,
       });
     lastProblem = problem;
-    if (!tried) {
+    const refusal = isRefusal(error);
+    if (!tried || refused !== refusal) {
       tried = true;
+      refused = refusal;
       onChange();
     }
     retry = setTimeout(() => {
@@ -102,12 +108,19 @@ export function watchResources<T extends KubernetesObject>(
     list: () => [...informer.list()],
     read: () => read,
     tried: () => tried,
+    refused: () => refused,
     stop: () => {
       stopped = true;
       clearTimeout(retry);
       void informer.stop();
     },
   };
+}
+
+/** Forbidden or not found. Anything else, such as a timeout, is likely to pass. */
+function isRefusal(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  return code === 403 || code === 404;
 }
 
 export function describeError(error: unknown): string {

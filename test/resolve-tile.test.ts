@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TileSpec } from "../src/crds/tile";
-import type { Pod } from "../src/server/kinds";
+import type { Pod, Status } from "../src/server/kinds";
 import { resolveTile } from "../src/server/resolve-tile";
 import { nextStatus } from "../src/server/status";
 
@@ -37,6 +37,7 @@ describe("links", () => {
   ) => {
     const { href, problem } = resolveTile(tile(spec), {
       routes,
+      routesRefused: false,
       pods: [],
       readSecret,
       listExternalSecrets,
@@ -87,6 +88,46 @@ describe("links", () => {
   });
 });
 
+describe("links while the routes can't be read", () => {
+  const resolve = (routesRefused: boolean, status?: Status) => {
+    const { href, problem, pending } = resolveTile(
+      { ...tile({ routeRef: { name: "app" } }), status },
+      {
+        routes: undefined,
+        routesRefused,
+        pods: [],
+        readSecret,
+        listExternalSecrets,
+        mayListExternalSecrets,
+      },
+    );
+    return { href, reason: problem?.reason, pending };
+  };
+  const href = "https://a.example.com/";
+
+  it("keeps the last link and reports nothing while trying again", () => {
+    expect(resolve(false, { href, observedGeneration: 2 })).toEqual({
+      href,
+      pending: true,
+    });
+  });
+  it.each([
+    ["there is no last one", undefined],
+    ["the Tile has changed", { href, observedGeneration: 1 }],
+    [
+      "it is not a web address",
+      { href: "javascript:alert(1)", observedGeneration: 2 },
+    ],
+  ])("has no link if %s", (_, status) => {
+    expect(resolve(false, status)).toEqual({ pending: true });
+  });
+  it("reports it once the API server refuses", () => {
+    expect(resolve(true, { href, observedGeneration: 2 })).toEqual({
+      reason: "RoutesUnavailable",
+    });
+  });
+});
+
 describe("pod status", () => {
   const status = (
     pods: Pod[] | undefined,
@@ -94,6 +135,7 @@ describe("pod status", () => {
   ) =>
     resolveTile(tile({ podLabels }), {
       routes: [],
+      routesRefused: false,
       pods,
       readSecret,
       listExternalSecrets,

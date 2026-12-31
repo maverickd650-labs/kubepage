@@ -7,6 +7,8 @@ import { type ResolvedWidget, resolveWidget } from "./widgets/resolve";
 /** What tiles can refer to. Undefined means it could not be read. */
 export interface Cluster {
   routes: HttpRoute[] | undefined;
+  /** Whether the routes can't be read until someone changes the cluster. If not, reading them is still being tried. */
+  routesRefused: boolean;
   pods: Pod[] | undefined;
   readSecret: SecretReader;
   listExternalSecrets: ExternalSecretReader;
@@ -33,7 +35,7 @@ export function resolveTile(
   resource: TileResource,
   cluster: Cluster,
 ): ResolvedTile {
-  const { href, problem } = resolveLink(resource, cluster.routes);
+  const link = resolveLink(resource, cluster);
   const widget = resolveWidget(
     resource,
     cluster.readSecret,
@@ -42,23 +44,34 @@ export function resolveTile(
   );
   return {
     resource,
-    href,
+    href: link.href,
     pods: podStatus(resource, cluster.pods),
     widget,
-    problem: problem ?? widget?.problem,
-    pending: widget && !widget.read && !widget.problem,
+    problem: link.problem ?? widget?.problem,
+    pending: link.pending || (widget && !widget.read && !widget.problem),
   };
 }
 
 function resolveLink(
-  { metadata, spec }: TileResource,
-  routes: HttpRoute[] | undefined,
-): Pick<ResolvedTile, "href" | "problem"> {
+  resource: TileResource,
+  { routes, routesRefused }: Cluster,
+): Pick<ResolvedTile, "href" | "problem" | "pending"> {
+  const { metadata, spec } = resource;
   if (!spec.routeRef) return { href: spec.href };
+  if (!routes && !routesRefused)
+    return { href: lastLink(resource), pending: true };
   const { name, path = "/", scheme = "https" } = spec.routeRef;
   const found = findHostname(name, metadata?.namespace, routes);
   if (typeof found !== "string") return { problem: found };
   return { href: `${scheme}://${found}${path}` };
+}
+
+/** The link in the Tile's status, unless the Tile has changed since it was written. */
+function lastLink({ metadata, spec, status }: TileResource) {
+  if (status?.observedGeneration !== metadata?.generation) return undefined;
+  const { scheme = "https" } = spec.routeRef ?? {};
+  // The API server checks the addresses in a spec, but not this one.
+  return status?.href?.startsWith(`${scheme}://`) ? status.href : undefined;
 }
 
 /** The hostname to link to, or why the HTTPRoute doesn't give one. */
