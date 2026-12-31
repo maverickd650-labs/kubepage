@@ -95,6 +95,15 @@ describe("buildPage", () => {
     expect(page.bookmarks).toEqual([{ group: "Other", links }]);
   });
 
+  it("keeps bookmarks below the tiles when only a tile names their group", () => {
+    const bookmarks = [
+      { group: "Apps", links: [{ name: "Docs", href: "https://example.com" }] },
+    ];
+    const page = buildPage(dashboard({ bookmarks }), [tile("one")]);
+    expect(page.groups[0]?.links).toEqual([]);
+    expect(page.bookmarks).toEqual(bookmarks);
+  });
+
   it("has quick launch unless the Dashboard turns it off", () => {
     expect(buildPage(dashboard(), []).quickLaunch).toBe(true);
     expect(buildPage(dashboard({ quickLaunch: false }), []).quickLaunch).toBe(
