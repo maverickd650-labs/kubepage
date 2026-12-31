@@ -94,6 +94,7 @@ const all = (url: string): Required<Widget> => ({
   externalSecrets: { clusterSecretStore: "vault" },
   renovateOperator: { url: `${url}/renovateOperator` },
   alertmanager: { url: `${url}/alertmanager` },
+  garage: { url: `${url}/garage`, apiKeySecretRef },
 });
 const secretFor = (name: string): Secret => ({
   // With the newline that a key pasted into a file ends up with.
@@ -131,6 +132,7 @@ describe("each app", () => {
     ["externalSecrets", [4, 2, 1, { seconds: expect.closeTo(600, 0) }]],
     ["renovateOperator", [3, 8, 5, 1]],
     ["alertmanager", [4, 1, 2, 1]],
+    ["garage", [6, 48210, { bytes: 3e11 }, { bytes: 8e12 }]],
   ])("%s", async (name, values) => {
     expect(await read(name)).toEqual(values);
     expect(
@@ -271,6 +273,18 @@ describe("each app", () => {
       expect(await answer("alertmanager", { "/api/v2/alerts": [] })).toEqual([
         0, 0, 0, 0,
       ]);
+    });
+    it("Garage has too many buckets to count the objects", async () => {
+      expect(
+        await answer("garage", {
+          "/GetClusterStatistics": { freeform: "", bucketCount: 1000 },
+        }),
+      ).toEqual([1000, null, null, null]);
+    });
+    it("Garage is older than 2.3", async () => {
+      await expect(
+        answer("garage", { "/GetClusterStatistics": { freeform: "" } }),
+      ).rejects.toThrow("Needs Garage 2.3 or later");
     });
     it("Paperless-ngx has no inbox tag", async () => {
       expect(

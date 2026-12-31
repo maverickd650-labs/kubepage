@@ -357,6 +357,20 @@ export const mockApps: Record<string, MockApp> = {
           })),
     },
   },
+  garage: {
+    auth: ["authorization", "Bearer garage-key"],
+    paths: {
+      "/v2/GetClusterStatistics": {
+        freeform: "Storage nodes:\n",
+        dataAvail: 8e12,
+        metadataAvail: 1e11,
+        incompleteAvailInfo: false,
+        bucketCount: 6,
+        totalObjectCount: 48_210,
+        totalObjectBytes: 3e11,
+      },
+    },
+  },
 };
 
 /** TrueNAS answers over a WebSocket. */

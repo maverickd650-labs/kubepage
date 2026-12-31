@@ -71,6 +71,7 @@ that you [list when you install it](#install).
 | `externalSecrets`  | ExternalSecrets in total, synced and failing, time since the last sync   | No `url`, but a `clusterSecretStore` and [a permission](#external-secrets)                                                                                                                                                                      |
 | `renovateOperator` | Repositories, open pull requests, updates to approve, failed runs        | Nothing, but the [Renovate Operator](https://github.com/mogenius/renovate-operator) must allow anonymous reading if it has a login. A repository in two of its jobs counts twice                                                                |
 | `alertmanager`     | Alerts that are firing, critical, a warning, silenced                    | Nothing. Inhibited alerts and those with the severity `none`, such as the Watchdog of kube-prometheus-stack, are left out                                                                                                                       |
+| `garage`           | Buckets, objects, their size, space left                                 | The address of the admin API, port 3903 by default, and an [admin token](https://garagehq.deuxfleurs.fr/documentation/reference-manual/admin-api/) with the scope `GetClusterStatistics`. Garage 2.3 or later                                   |
 
 Numbers refresh every 30 seconds, and only while someone has the page showing: a browser tab in the background
 does not count. A changed Secret is picked up within a minute. Keys stay on the server: the browser only gets
@@ -183,8 +184,9 @@ its widget needs. The reason says what. It does not turn `False` because an app 
 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
 The tests run the widgets against stand-ins for the apps. Most widgets are also in use with the real ones.
-`filebrowser`, `pocketid` and `alertmanager` were tried once with File Browser Quantum 2.1.1, Pocket ID 3.4.0 and
-Alertmanager 0.35.1, and `externalSecrets` and `renovateOperator` have not run against the real ones yet.
+`filebrowser`, `pocketid`, `alertmanager` and `garage` were tried once with File Browser Quantum 2.1.1, Pocket ID
+3.4.0, Alertmanager 0.35.1 and Garage 2.6.0, and `externalSecrets` and `renovateOperator` have not run against the
+real ones yet.
 
 ## Install
 

@@ -628,6 +628,38 @@ spec:
                           type: string
                           pattern: ^https?://
                           maxLength: 2048
+                    garage:
+                      description:
+                        Buckets, objects, their size and the space left, from the admin API of Garage 2.3 or
+                        later. The size is before compression, deduplication and replication.
+                      type: object
+                      required: [url, apiKeySecretRef]
+                      properties:
+                        url:
+                          description: Address that kubepage can reach, such as http://app.namespace.svc:8080.
+                          type: string
+                          pattern: ^https?://
+                          maxLength: 2048
+                        apiKeySecretRef:
+                          description: The Secret that holds the API key. kubepage must be allowed to read it.
+                          type: object
+                          required: [name, key]
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              pattern: ^[a-z0-9]([-.a-z0-9]*[a-z0-9])?$
+                              maxLength: 253
+                            namespace:
+                              description: Where the Secret is. The Tile's own namespace when left out.
+                              type: string
+                              pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                              maxLength: 63
+                            key:
+                              type: string
+                              minLength: 1
+                              pattern: ^[-._a-zA-Z0-9]+$
+                              maxLength: 253
                 monitor:
                   description: Shows whether an address answers. Use it for things without pods, or beside podLabels.
                   type: object

@@ -2,6 +2,7 @@ import { alertmanager } from "./alertmanager";
 import { cloudflared } from "./cloudflared";
 import { externalSecrets } from "./externalSecrets";
 import { filebrowser } from "./filebrowser";
+import { garage } from "./garage";
 import { grafana } from "./grafana";
 import { homeassistant } from "./homeassistant";
 import { linkwarden } from "./linkwarden";
@@ -35,4 +36,5 @@ export const apps = {
   externalSecrets,
   renovateOperator,
   alertmanager,
+  garage,
 };
