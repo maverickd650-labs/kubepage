@@ -122,6 +122,28 @@ one that answers 404 or a server error is down.
 If the certificate of an `https` address is not trusted, the page says so in place of up or down. For a
 self-signed one, set `insecureSkipVerify: true` beside `url`, or use an `http` address inside the cluster.
 
+## Colours and header style
+
+```yaml
+spec:
+  theme: dark # or light. auto, the default, follows the browser
+  color: emerald # slate if left out
+  headerStyle: boxedWidgets
+```
+
+`color` tints the whole page: the text, the cards and what is behind them. It is one of Tailwind's palettes:
+
+- Greys: `slate`, `gray`, `zinc`, `neutral`, `stone`
+- Colours: `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`,
+  `violet`, `purple`, `fuchsia`, `pink`, `rose`
+
+| `headerStyle`  | The [header widgets](#header-widgets) are |
+| -------------- | ----------------------------------------- |
+| `underlined`   | Above a line. The default                 |
+| `boxed`        | Together in one card                      |
+| `clean`        | On the page, with no line or card         |
+| `boxedWidgets` | Each in a card of its own                 |
+
 ## Layout
 
 ```yaml
@@ -142,7 +164,54 @@ spec:
       parent: Media
 ```
 
-Groups go one level deep. Bookmarks with the name of one of these groups show in it; the others go below.
+Groups go one level deep. A group appears once it has a Tile or a bookmark. One that only a Tile names needs no
+entry here, and comes after those that have one.
+
+### Tabs
+
+Give groups a `tab` to spread them over tabs:
+
+```yaml
+spec:
+  groups:
+    - name: Favourites # no tab, so it shows on every one
+    - name: Media
+      tab: Apps
+    - name: Home
+      tab: Apps
+    - name: Network
+      tab: System
+```
+
+The tabs are in the order that `groups` first names them, and the page opens on the first. A group inside another
+is on its parent's tab, whatever its own `tab` says. Each tab has its own address to link to, such as
+`https://home.example.com/#System`.
+
+### Bookmarks
+
+Bookmarks are plain links, smaller than a Tile, and are written in the Dashboard itself:
+
+```yaml
+spec:
+  groups:
+    - name: Reading
+      tab: Apps
+      style: row
+      columns: 3
+  bookmarks:
+    - group: Reading # one of the groups above, so these show there
+      links:
+        - name: Hacker News
+          href: https://news.ycombinator.com
+          abbreviation: HN # shown in place of an icon
+    - group: Developer # not one of them, so this goes below the tiles, on every tab
+      links:
+        - name: GitHub
+          href: https://github.com
+          icon: mdi-github # as in a Tile
+```
+
+With neither `icon` nor `abbreviation`, a bookmark shows the first two letters of its name.
 
 ## Quick launch
 
@@ -186,8 +255,7 @@ its widget needs. The reason says what. It does not turn `False` because an app 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
 The tests run the widgets against stand-ins for the apps. Most widgets are also in use with the real ones.
 `filebrowser`, `pocketid`, `alertmanager` and `garage` were tried once with File Browser Quantum 2.1.1, Pocket ID
-3.4.0, Alertmanager 0.35.1 and Garage 2.6.0, and `externalSecrets` and `renovateOperator` have not run against the
-real ones yet.
+3.4.0, Alertmanager 0.35.1 and Garage 2.6.0.
 
 ## Install
 
