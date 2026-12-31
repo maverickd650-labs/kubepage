@@ -2,8 +2,13 @@ import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { getRequestListener } from "@hono/node-server";
-import { type Browser, chromium, type Page as Tab } from "playwright-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  type Browser,
+  chromium,
+  type Locator,
+  type Page as Tab,
+} from "playwright-core";
+import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { createApp } from "../src/server/app";
 import { Feed } from "../src/server/feed";
 import type {
@@ -19,6 +24,7 @@ const browserPath = process.env.BROWSER_PATH ?? chromium.executablePath();
 // `mise run test` makes both. CI fails without them instead of skipping these tests.
 const ready =
   Boolean(process.env.CI) || (existsSync(webRoot) && existsSync(browserPath));
+const it = test.skipIf(!ready);
 
 const long = "a name that is much too long for the space that a tile has";
 const tile = (name: string, options: Partial<Tile> = {}): Tile => ({
@@ -113,223 +119,246 @@ const fullWidgets: WidgetsMessage = {
   },
 };
 
-describe.skipIf(!ready)("the built page in a browser", () => {
-  let browser: Browser;
-  let server: Server;
-  let address: string;
-  let shown: Page = fullPage;
-  const page = new Feed(
-    (): PageMessage => ({
-      dashboard: { namespace: "default", name: "home" },
-      page: shown,
-    }),
+let browser: Browser;
+let server: Server;
+let address: string;
+let shown: Page = fullPage;
+const page = new Feed(
+  (): PageMessage => ({
+    dashboard: { namespace: "default", name: "home" },
+    page: shown,
+  }),
+);
+const widgets = new Feed(() => fullWidgets);
+/** Puts another page on the server, which sends it to the open ones. */
+const serve = (next: Partial<Page>) => {
+  shown = { ...fullPage, ...next };
+  page.refresh();
+};
+
+beforeAll(async () => {
+  page.refresh();
+  widgets.refresh();
+  const app = createApp(
+    { page, widgets, suggest: async () => [], onWatched: () => {} },
+    webRoot,
   );
-  const widgets = new Feed(() => fullWidgets);
-  /** Puts another page on the server, which sends it to the open ones. */
-  const serve = (next: Partial<Page>) => {
-    shown = { ...fullPage, ...next };
-    page.refresh();
-  };
+  server = createServer(getRequestListener(app.fetch));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  browser = await chromium.launch({ executablePath: browserPath });
+}, 60_000);
+afterAll(async () => {
+  await browser?.close();
+  server?.closeAllConnections();
+  server?.close();
+});
 
-  beforeAll(async () => {
-    page.refresh();
-    widgets.refresh();
-    const app = createApp(
-      { page, widgets, suggest: async () => [], onWatched: () => {} },
-      webRoot,
-    );
-    server = createServer(getRequestListener(app.fetch));
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
-    );
-    address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-    browser = await chromium.launch({ executablePath: browserPath });
-  }, 60_000);
-  afterAll(async () => {
-    await browser?.close();
-    server?.closeAllConnections();
-    server?.close();
+/** What went wrong in the tabs of the running test, such as a script that the security policy refused. */
+let problems: string[] = [];
+afterEach(async () => {
+  for (const context of browser.contexts()) await context.close();
+  serve({});
+  const found = problems;
+  problems = [];
+  expect(found).toEqual([]);
+});
+
+const open = async (
+  width = 1440,
+  colorScheme: "light" | "dark" = "dark",
+): Promise<Tab> => {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    colorScheme,
   });
-
-  /** What went wrong in the tabs of the running test, such as a script that the security policy refused. */
-  let problems: string[] = [];
-  afterEach(async () => {
-    for (const context of browser.contexts()) await context.close();
-    serve({});
-    const found = problems;
-    problems = [];
-    expect(found).toEqual([]);
+  const tab = await context.newPage();
+  tab.setDefaultTimeout(10_000);
+  tab.on("pageerror", (error) => problems.push(error.message));
+  tab.on("console", (message) => {
+    if (["error", "warning"].includes(message.type()))
+      problems.push(message.text());
   });
-
-  const open = async (
-    width = 1440,
-    colorScheme: "light" | "dark" = "dark",
-  ): Promise<Tab> => {
-    const context = await browser.newContext({
-      viewport: { width, height: 900 },
-      colorScheme,
-    });
-    const tab = await context.newPage();
-    tab.setDefaultTimeout(10_000);
-    tab.on("pageerror", (error) => problems.push(error.message));
-    tab.on("console", (message) => {
-      if (["error", "warning"].includes(message.type()))
-        problems.push(message.text());
-    });
-    // The icons are on the internet, which the test must not need.
-    await context.route(
-      (url) => url.origin !== new URL(address).origin,
-      (route) =>
-        route.fulfill({
-          contentType: "image/svg+xml",
-          headers: { "Access-Control-Allow-Origin": "*" },
-          body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>',
-        }),
-    );
-    await tab.goto(address);
-    // The numbers come last.
-    await tab.getByText("15,000").waitFor();
-    await tab.evaluate(() => document.fonts.ready.then(() => {}));
-    return tab;
-  };
-
-  const boxOf = async (tab: Tab, name: string) => {
-    const box = await tab
-      .locator("li", { has: tab.getByText(name, { exact: true }) })
-      .boundingBox();
-    if (!box) throw new Error(`${name} is not visible`);
-    return box;
-  };
-
-  // A small phone, a phone, a tablet, a laptop and a large screen.
-  it.each([320, 390, 768, 1280, 2560])(
-    "fits everything side by side or below each other at %i pixels",
-    async (width) => {
-      const tab = await open(width);
-      const { wrong, tiles } = await tab.evaluate(() => {
-        const wrong: string[] = [];
-        const width = document.documentElement.clientWidth;
-        if (document.documentElement.scrollWidth > width)
-          wrong.push("the page scrolls sideways");
-        const parts = [
-          ...document.querySelectorAll("header > *, nav, h2, main li"),
-        ]
-          .filter((element) => element.checkVisibility())
-          .map((element) => ({
-            name: element.textContent?.trim().slice(0, 40),
-            inList: element.matches("li"),
-            box: element.getBoundingClientRect(),
-          }));
-        // A pixel of room, because sizes are rounded.
-        for (const [index, { name, box }] of parts.entries()) {
-          if (box.width < 20 || box.height < 10)
-            wrong.push(`${name} has no room`);
-          if (box.left < -1 || box.right > width + 1)
-            wrong.push(`${name} is partly off the screen`);
-          for (const other of parts.slice(index + 1))
-            if (
-              box.left < other.box.right - 1 &&
-              other.box.left < box.right - 1 &&
-              box.top < other.box.bottom - 1 &&
-              other.box.top < box.bottom - 1
-            )
-              wrong.push(`${name} is on top of ${other.name}`);
-        }
-        const tiles = parts.filter(({ inList }) => inList).length;
-        return { wrong, tiles };
-      });
-      expect(wrong).toEqual([]);
-      // 7 on the first tab, and 2 bookmarks.
-      expect(tiles).toBe(9);
-    },
+  // The icons are on the internet, which the test must not need.
+  await context.route(
+    (url) => url.origin !== new URL(address).origin,
+    (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>',
+      }),
   );
+  await tab.goto(address);
+  // The numbers come last.
+  await tab.getByText("15,000").waitFor();
+  await tab.evaluate(() => document.fonts.ready.then(() => {}));
+  return tab;
+};
 
-  it("puts the tiles of a row next to each other and those of a column below each other", async () => {
-    const tab = await open();
-    const [first, second, third] = await Promise.all(
-      ["Plex", "Jellyfin", "Broken app"].map((name) => boxOf(tab, name)),
-    );
-    expect(second?.y).toBe(first?.y);
-    expect(third?.y).toBe(first?.y);
-    expect(second?.x).toBeGreaterThan(first?.x ?? 0);
-    expect(third?.x).toBeGreaterThan(second?.x ?? 0);
+const visibleBox = async (part: Locator) => {
+  const box = await part.boundingBox();
+  if (!box) throw new Error(`${part} is not visible`);
+  return box;
+};
+const tileBox = (tab: Tab, name: string) =>
+  visibleBox(tab.locator("li", { has: tab.getByText(name, { exact: true }) }));
 
-    const [above, below, beside] = await Promise.all(
-      ["Mealie", "Router", long].map((name) => boxOf(tab, name)),
-    );
-    expect(below?.x).toBe(above?.x);
-    expect(below?.y).toBeGreaterThan(above?.y ?? 0);
-    expect(beside?.y).toBe(above?.y);
-  });
-
-  it("has its own font, and colours that follow the system", async () => {
-    const look = async (colorScheme: "light" | "dark") => {
-      const tab = await open(1440, colorScheme);
-      return tab.evaluate(() => {
-        const { backgroundColor, fontFamily } = getComputedStyle(
-          document.documentElement,
-        );
-        // Its first channel, lightness, whatever way the browser writes the colour.
-        const canvas = document.createElement("canvas").getContext("2d");
-        if (!canvas) throw new Error("no canvas");
-        canvas.fillStyle = backgroundColor;
-        canvas.fillRect(0, 0, 1, 1);
+interface Part {
+  name: string;
+  inList: boolean;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+/** Everything on the page that must not cover anything else. */
+const partsOf = (tab: Tab): Promise<Part[]> =>
+  tab.evaluate(() =>
+    [...document.querySelectorAll("header > *, nav, h2, main li")]
+      .filter((element) => element.checkVisibility())
+      .map((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        const name = element.textContent.trim().slice(0, 40);
         return {
-          brightness: canvas.getImageData(0, 0, 1, 1).data[0] ?? 0,
-          font: fontFamily.split(",")[0],
-          loaded: [...document.fonts].some(
-            ({ family, status }) =>
-              family.includes("Manrope") && status === "loaded",
-          ),
+          name,
+          inList: element.matches("li"),
+          left,
+          right,
+          top,
+          bottom,
         };
-      });
-    };
-    const light = await look("light");
-    const dark = await look("dark");
-    expect(light).toMatchObject({ font: '"Manrope Variable"', loaded: true });
-    expect(light.brightness).toBeGreaterThan(200);
-    expect(dark.brightness).toBeLessThan(80);
-  });
-
-  it("shows one tab at a time, and folds a group away", async () => {
-    const tab = await open();
-    const plex = tab.getByText("Plex", { exact: true });
-    await tab.getByRole("button", { name: "Media" }).click();
-    await plex.waitFor({ state: "hidden" });
-    await tab.getByRole("button", { name: "Media" }).click();
-    await plex.waitFor();
-    await tab.getByRole("button", { name: "Monitoring" }).click();
-    await tab.getByText("Grafana").waitFor();
-    await plex.waitFor({ state: "hidden" });
-  });
-
-  it.each([390, 1440])(
-    "opens quick launch on the screen at %i pixels",
-    async (width) => {
-      const tab = await open(width);
-      // Its script arrives a moment after the page, and nothing shows when it listens.
-      const dialog = tab.getByRole("dialog");
-      await expect
-        .poll(async () => {
-          await tab.keyboard.press("Control+k");
-          return dialog.isVisible();
-        })
-        .toBe(true);
-      await tab.keyboard.type("graf");
-      await dialog.getByRole("option", { name: "Grafana" }).waitFor();
-      const box = await dialog.boundingBox();
-      expect(box?.x).toBeGreaterThanOrEqual(0);
-      expect(box?.y).toBeGreaterThanOrEqual(0);
-      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
-      await tab.keyboard.press("Escape");
-      await dialog.waitFor({ state: "detached" });
-    },
+      }),
   );
 
-  it("follows a change without a reload", async () => {
-    const tab = await open();
-    serve({ groups: [group("New", [tile("Immich")])] });
-    await tab.getByText("Immich").waitFor();
-    await tab.getByText("Mealie").waitFor({ state: "detached" });
-  });
+const hasNoRoom = (part: Part) =>
+  part.right - part.left < 20 || part.bottom - part.top < 10;
+// This and `overlap` leave a pixel of room, because sizes are rounded.
+const isOffScreen = (part: Part, width: number) =>
+  part.left < -1 || part.right > width + 1;
+const overlap = (one: Part, other: Part) =>
+  one.left < other.right - 1 &&
+  other.left < one.right - 1 &&
+  one.top < other.bottom - 1 &&
+  other.top < one.bottom - 1;
+
+/** What is wrong with where the parts are, on a page of this width. */
+const layoutProblems = (parts: Part[], width: number) =>
+  parts.flatMap((part, index) => [
+    ...(hasNoRoom(part) ? [`${part.name} has no room`] : []),
+    ...(isOffScreen(part, width)
+      ? [`${part.name} is partly off the screen`]
+      : []),
+    ...parts
+      .slice(index + 1)
+      .filter((other) => overlap(part, other))
+      .map((other) => `${part.name} is on top of ${other.name}`),
+  ]);
+
+// A small phone, a phone, a tablet, a laptop and a large screen.
+it.each([320, 390, 768, 1280, 2560])(
+  "fits everything side by side or below each other at %i pixels",
+  async (width) => {
+    const tab = await open(width);
+    const root = await tab.evaluate(() => {
+      const { clientWidth, scrollWidth } = document.documentElement;
+      return { clientWidth, scrollWidth };
+    });
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+    const parts = await partsOf(tab);
+    expect(layoutProblems(parts, root.clientWidth)).toEqual([]);
+    // 7 on the first tab, and 2 bookmarks.
+    expect(parts.filter(({ inList }) => inList)).toHaveLength(9);
+  },
+);
+
+it("puts the tiles of a row next to each other", async () => {
+  const tab = await open();
+  const first = await tileBox(tab, "Plex");
+  const second = await tileBox(tab, "Jellyfin");
+  const third = await tileBox(tab, "Broken app");
+  expect([second.y, third.y]).toEqual([first.y, first.y]);
+  expect(second.x).toBeGreaterThan(first.x);
+  expect(third.x).toBeGreaterThan(second.x);
+});
+
+it("puts the tiles of a column below each other, and columns side by side", async () => {
+  const tab = await open();
+  const above = await tileBox(tab, "Mealie");
+  const below = await tileBox(tab, "Router");
+  const beside = await tileBox(tab, long);
+  expect(below.x).toBe(above.x);
+  expect(below.y).toBeGreaterThan(above.y);
+  expect(beside.y).toBe(above.y);
+});
+
+it("has its own font, and colours that follow the system", async () => {
+  const look = async (colorScheme: "light" | "dark") => {
+    const tab = await open(1440, colorScheme);
+    return tab.evaluate(() => {
+      const { backgroundColor, fontFamily } = getComputedStyle(
+        document.documentElement,
+      );
+      // Its first channel, lightness, whatever way the browser writes the colour.
+      const canvas = document.createElement("canvas").getContext("2d");
+      if (!canvas) throw new Error("no canvas");
+      canvas.fillStyle = backgroundColor;
+      canvas.fillRect(0, 0, 1, 1);
+      return {
+        brightness: canvas.getImageData(0, 0, 1, 1).data[0] ?? 0,
+        font: fontFamily.split(",")[0],
+        loaded: [...document.fonts].some(
+          ({ family, status }) =>
+            family.includes("Manrope") && status === "loaded",
+        ),
+      };
+    });
+  };
+  const light = await look("light");
+  const dark = await look("dark");
+  expect(light).toMatchObject({ font: '"Manrope Variable"', loaded: true });
+  expect(light.brightness).toBeGreaterThan(200);
+  expect(dark.brightness).toBeLessThan(80);
+});
+
+it("shows one tab at a time, and folds a group away", async () => {
+  const tab = await open();
+  const plex = tab.getByText("Plex", { exact: true });
+  await tab.getByRole("button", { name: "Media" }).click();
+  await plex.waitFor({ state: "hidden" });
+  await tab.getByRole("button", { name: "Media" }).click();
+  await plex.waitFor();
+  await tab.getByRole("button", { name: "Monitoring" }).click();
+  await tab.getByText("Grafana").waitFor();
+  await plex.waitFor({ state: "hidden" });
+});
+
+it.each([390, 1440])(
+  "opens quick launch on the screen at %i pixels",
+  async (width) => {
+    const tab = await open(width);
+    // Its script arrives a moment after the page, and nothing shows when it listens.
+    const dialog = tab.getByRole("dialog");
+    await expect
+      .poll(async () => {
+        await tab.keyboard.press("Control+k");
+        return dialog.isVisible();
+      })
+      .toBe(true);
+    await tab.keyboard.type("graf");
+    await dialog.getByRole("option", { name: "Grafana" }).waitFor();
+    const box = await visibleBox(dialog);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await tab.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+  },
+);
+
+it("follows a change without a reload", async () => {
+  const tab = await open();
+  serve({ groups: [group("New", [tile("Immich")])] });
+  await tab.getByText("Immich").waitFor();
+  await tab.getByText("Mealie").waitFor({ state: "detached" });
 });
