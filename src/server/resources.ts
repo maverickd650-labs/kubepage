@@ -23,6 +23,13 @@ export interface Kind<T extends KubernetesObject> {
   list(namespace: string | undefined): Promise<KubernetesListObject<T>>;
 }
 
+export interface WatchOptions {
+  /** Undefined for all of them. */
+  namespace: string | undefined;
+  onChange: () => void;
+  delays?: Delays;
+}
+
 /** An error this long after the last one is a new problem. Well over the time between two retries. */
 const newProblemAfter = 5 * 60_000;
 
@@ -30,9 +37,7 @@ const newProblemAfter = 5 * 60_000;
 export function watchResources<T extends KubernetesObject>(
   kubeConfig: KubeConfig,
   { plural, apiPath, list }: Kind<T>,
-  namespace: string | undefined,
-  onChange: () => void,
-  delays: Delays = usualDelays,
+  { namespace, onChange, delays = usualDelays }: WatchOptions,
 ): Watched<T> {
   const path = namespace
     ? `${apiPath}/namespaces/${encodeURIComponent(namespace)}/${plural}`
@@ -106,13 +111,7 @@ export function watchResources<T extends KubernetesObject>(
 }
 
 export function describeError(error: unknown): string {
-  if (
-    error &&
-    typeof error === "object" &&
-    "code" in error &&
-    typeof error.code === "number"
-  ) {
-    return `HTTP ${error.code}`;
-  }
+  const code = (error as { code?: unknown } | null | undefined)?.code;
+  if (typeof code === "number") return `HTTP ${code}`;
   return error instanceof Error ? error.message : String(error);
 }

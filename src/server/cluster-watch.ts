@@ -42,7 +42,7 @@ export class ClusterWatch {
     ) =>
       combine(
         (namespaces.length ? namespaces : [undefined]).map((namespace) =>
-          watchResources(kubeConfig, kind, namespace, onChange, delays),
+          watchResources(kubeConfig, kind, { namespace, onChange, delays }),
         ),
       );
 
