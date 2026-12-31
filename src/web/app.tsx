@@ -15,10 +15,7 @@ const QuickLaunch = lazy<ComponentType<{ page: Page }>>(() =>
 
 export function App() {
   const { message, widgets } = usePage();
-  useAppearance(
-    message?.page?.theme ?? "auto",
-    message?.page?.color ?? "slate",
-  );
+  useAppearance(message?.page ?? undefined);
 
   if (!message) return null;
   if (!message.page) return <NoDashboard {...message.dashboard} />;
@@ -31,7 +28,7 @@ export function App() {
 
 function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
   const tabs = [...new Set(page.groups.flatMap(({ tab }) => tab ?? []))];
-  const [tab, setTab] = useTab(tabs);
+  const tab = useTab(tabs);
 
   useEffect(() => {
     document.title = page.title;
@@ -50,7 +47,7 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
           style={page.headerStyle}
         />
       )}
-      {tabs.length > 0 && <Tabs tabs={tabs} current={tab} onSelect={setTab} />}
+      {tabs.length > 0 && <Tabs tabs={tabs} current={tab} />}
       <Groups
         groups={page.groups}
         tab={tab}
