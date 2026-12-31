@@ -839,6 +839,16 @@ describe("quick launch", () => {
     expect(target(/Grafana/)).toBe("");
   });
 
+  it("opens nothing with Ctrl+Enter when nothing is found", async () => {
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    await start();
+    await userEvent.keyboard("xyz{Control>}{Enter}{/Control}");
+    screen.getByText("Nothing found");
+    expect(open).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
+  });
+
   it("leaves shortcuts, the space bar and typing in the search box alone", async () => {
     await start({ header: [{ search: { suggestions: false } }] });
     await userEvent.keyboard("{Control>}a{/Control}{Alt>}a{/Alt} {ArrowDown}");
