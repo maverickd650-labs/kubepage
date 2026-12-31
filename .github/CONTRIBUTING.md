@@ -28,8 +28,14 @@ mise run test
 
 ## Security-sensitive paths
 
-`src/server/secrets.ts` and `src/server/widgets/request.ts` handle the keys of other apps. Don't weaken the checks in
-them. Report a vulnerability as [SECURITY.md](SECURITY.md) says, not in a public issue.
+Don't weaken the checks in these files:
+
+- `src/server/secrets.ts` reads the keys of other apps.
+- `src/server/widgets/request.ts` sends them.
+- `src/server/widgets/apps/truenas.ts` sends one too, over a WebSocket of its own that `request.ts` does not cover.
+- `src/server/suggestions.ts` sends a request with whatever a visitor types.
+
+Report a vulnerability as [SECURITY.md](SECURITY.md) says, not in a public issue.
 
 ## Commit messages and pull requests
 

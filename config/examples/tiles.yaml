@@ -47,6 +47,14 @@ spec:
   description: Recipes
   icon: mdi-silverware-fork-knife
   href: https://mealie.example.com
+  # Live numbers from Mealie. They need an API token, in a Secret that kubepage may read:
+  #   kubectl create secret generic kubepage --from-literal=MEALIE_API_KEY=<token>
+  # widget:
+  #   mealie:
+  #     url: http://mealie.default.svc:9000
+  #     apiKeySecretRef:
+  #       name: kubepage
+  #       key: MEALIE_API_KEY
 ---
 apiVersion: kubepage.maverickd650.dev/v1alpha1
 kind: Tile
@@ -97,3 +105,6 @@ spec:
   icon: mdi-fire
   href: https://prometheus.example.com
   order: 1
+  widget:
+    prometheus: # needs no key
+      url: http://prometheus-operated.observability.svc:9090 # as kubepage reaches it
