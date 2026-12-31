@@ -254,8 +254,7 @@ its widget needs. The reason says what. It does not turn `False` because an app 
 Early. The page, header, tabs, themes, bookmarks, quick launch, HTTPRoute links, pod status and monitors work.
 The tests run the widgets against stand-ins for the apps. Most widgets are also in use with the real ones.
 `filebrowser`, `pocketid`, `alertmanager` and `garage` were tried once with File Browser Quantum 2.1.1, Pocket ID
-3.4.0, Alertmanager 0.35.1 and Garage 2.6.0, and `externalSecrets` and `renovateOperator` have not run against the
-real ones yet.
+3.4.0, Alertmanager 0.35.1 and Garage 2.6.0.
 
 ## Install
 
