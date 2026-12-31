@@ -43,7 +43,7 @@ function PageView({ page, widgets }: { page: Page; widgets: WidgetsMessage }) {
 
   return (
     <main
-      className={`px-5 pt-9 pb-8 sm:px-9 sm:pt-[3.25rem] ${page.quickLaunch ? "touch:pb-20" : ""} ${page.fullWidth ? "" : "container mx-auto min-[112rem]:max-w-[112rem]"}`}
+      className={`px-5 pt-9 pb-8 sm:px-9 sm:pt-[3.25rem] ${page.quickLaunch ? "touch:pb-20" : ""} ${page.background ? "picture" : ""} ${page.fullWidth ? "" : "container mx-auto min-[112rem]:max-w-[112rem]"}`}
     >
       {page.background && <Background {...page.background} />}
       <h1 className="sr-only">{page.title}</h1>

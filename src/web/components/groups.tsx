@@ -104,17 +104,7 @@ interface TileProps {
 function TileCard({ tile, state, monitor }: TileProps) {
   const content = (
     <>
-      <div className="absolute top-0 right-2 flex gap-2">
-        {tile.monitored && <MonitorBadge state={monitor} />}
-        {tile.pods && (
-          <Badge
-            label="Pods"
-            color={tile.pods === "running" ? "green" : "orange"}
-          >
-            {tile.pods}
-          </Badge>
-        )}
-      </div>
+      <Status tile={tile} monitor={monitor} />
       <div className="flex">
         <div className="flex w-12 shrink-0 items-center justify-center">
           {tile.icon && <Icon icon={tile.icon} size={32} />}
@@ -140,39 +130,51 @@ function TileCard({ tile, state, monitor }: TileProps) {
   );
 }
 
-function MonitorBadge({ state }: { state: State<Monitor> | undefined }) {
-  // Nothing to say until the first answer.
-  if (!state || "error" in state) return null;
-  const { up, milliseconds, untrusted } = state.values;
-  if (untrusted) {
+/** A dot while all is well, and words for what is not. */
+function Status({ tile, monitor }: Omit<TileProps, "state">) {
+  const site = monitor && "values" in monitor ? monitor.values : undefined;
+  const podsWrong = tile.pods && tile.pods !== "running";
+  if (site?.up === false || podsWrong) {
     return (
-      <Badge
-        label="Site"
-        color="red"
-        title="The TLS certificate is not trusted"
-      >
-        Bad certificate
-      </Badge>
+      <div className="absolute top-0 right-2 flex gap-2">
+        {site?.up === false && (
+          <Badge label="Site" color="red">
+            {site.untrusted ? (
+              <span title="The TLS certificate is not trusted">
+                Bad certificate
+              </span>
+            ) : (
+              "Down"
+            )}
+          </Badge>
+        )}
+        {podsWrong && (
+          <Badge label="Pods" color="orange">
+            {tile.pods}
+          </Badge>
+        )}
+      </div>
     );
   }
+  // Nothing to say until all of it is known.
+  if (tile.monitored ? !site : !tile.pods) return null;
+  const time = site?.milliseconds;
+  const words = [
+    site && `Up${time === undefined ? "" : `, ${time} ms`}`,
+    tile.pods && "Pods running",
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
-    <Badge
-      label="Site"
-      color={up ? "green" : "red"}
-      title={milliseconds === undefined ? undefined : `${milliseconds} ms`}
-    >
-      {up ? "Up" : "Down"}
-      {milliseconds !== undefined && (
-        <span className="hidden normal-case touch:inline">
-          {` ${milliseconds} ms`}
-        </span>
-      )}
-    </Badge>
+    // Larger than the dot, to be easy to point at.
+    <span title={words} className="absolute top-0 right-0 p-2">
+      <span className="block size-2 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+      <span className="sr-only">{words}</span>
+    </span>
   );
 }
 
 const badgeColors = {
-  green: "text-emerald-700 dark:text-emerald-400",
   orange: "text-orange-800 dark:text-orange-400",
   red: "text-rose-700 dark:text-rose-400",
 };
@@ -180,15 +182,13 @@ const badgeColors = {
 interface BadgeProps {
   label: string;
   color: keyof typeof badgeColors;
-  title?: string;
   children: ReactNode;
 }
 
-function Badge({ label, color, title, children }: BadgeProps) {
+function Badge({ label, color, children }: BadgeProps) {
   return (
     <span
-      title={title}
-      className={`h-4 rounded-b-[3px] bg-page-500/10 px-1.5 py-0.5 text-[8px] leading-3 font-bold uppercase dark:bg-page-900/50 ${badgeColors[color]}`}
+      className={`h-4.5 rounded-b-[3px] bg-page-500/10 px-1.5 text-[10px] leading-4.5 font-bold uppercase dark:bg-page-900/50 ${badgeColors[color]}`}
     >
       <span className="sr-only">{label}: </span>
       {children}

@@ -31,18 +31,26 @@ export function Header({ widgets, states, style }: Props) {
   const firstOnRight = findFirstOnRight(widgets);
   return (
     <header
-      className={`mb-4 flex flex-col gap-4 text-page-800 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 dark:text-page-200 ${frames[style]}`}
+      className={`mb-4 flex flex-wrap items-center gap-4 text-page-800 sm:gap-x-2 dark:text-page-200 ${frames[style]}`}
     >
       {widgets.map((widget, index) => (
         <div
           key={`${index}-${Object.keys(widget)[0]}`}
-          className={`${widget.search ? "sm:min-w-64 sm:flex-1" : ""} ${index > 0 && index === firstOnRight ? "sm:ml-auto" : ""} ${style === "boxedWidgets" ? "card flex min-h-20 items-center p-3 *:grow" : ""}`}
+          className={`${placeOnPhone(widget)} ${widget.search ? "sm:min-w-64 sm:flex-1" : ""} ${index > 0 && index === firstOnRight ? "sm:ml-auto" : ""} ${style === "boxedWidgets" ? "card flex min-h-20 items-center p-3 *:grow" : ""}`}
         >
           <Content widget={widget} state={states[index]} />
         </div>
       ))}
     </header>
   );
+}
+
+/** Two next to each other, or one alone if it is wide. The search box goes below the rest. */
+function placeOnPhone({ search, cluster, longhorn }: HeaderWidget): string {
+  if (search) return "max-sm:order-last max-sm:basis-full";
+  return cluster?.nodes || longhorn?.nodes
+    ? "max-sm:basis-full"
+    : "max-sm:grow max-sm:basis-2/5";
 }
 
 /** Usage stays on the left. The weather and clock after it go to the right, unless a search box fills the gap. */

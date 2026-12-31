@@ -28,7 +28,7 @@ export function Clock(options: Options) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <time className="block text-xl whitespace-nowrap tabular-nums text-page-800 dark:text-page-200">
+    <time className="block text-sm text-balance sm:text-xl sm:whitespace-nowrap tabular-nums text-page-800 dark:text-page-200">
       {formatClock(now, options)}
     </time>
   );
