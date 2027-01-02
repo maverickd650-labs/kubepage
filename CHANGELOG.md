@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1](https://github.com/maverickd650-labs/kubepage/compare/v0.6.0...v0.6.1) (2027-01-02)
+
+
+### Miscellaneous Chores
+
+* **deps:** update dependency @fontsource-variable/manrope to v6.0.1 ([#73](https://github.com/maverickd650-labs/kubepage/issues/73)) ([08cff89](https://github.com/maverickd650-labs/kubepage/commit/08cff89e9848c20c098043ca032a8f56a3d7b142))
+* **deps:** update dependency hono to v5.0.8 ([#74](https://github.com/maverickd650-labs/kubepage/issues/74)) ([ecb1cf6](https://github.com/maverickd650-labs/kubepage/commit/ecb1cf60f5b413c467ee861744047877dbb5ceea))
+* **deps:** update jdx/mise-action action to v5.9.1 ([#76](https://github.com/maverickd650-labs/kubepage/issues/76)) ([e8ec79d](https://github.com/maverickd650-labs/kubepage/commit/e8ec79d34c2fc7e4747016a124efb40508bfac25))
+
 ## [0.6.0](https://github.com/maverickd650-labs/kubepage/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
